@@ -1,0 +1,617 @@
+{
+  "source": {
+    "engine": "PostgreSQL/PGlite",
+    "environment": "local: schemas auth/storage substitutos; não é validação Supabase remoto",
+    "appliedAt": "2026-11-27T23:24:27.812Z",
+    "migrations": [
+      {
+        "name": "202611270001_cloud.sql",
+        "sha256": "65b1cad0c8d2263893f4c57e7e7deeaf88012686e7abc683cd43c746f6207af0"
+      }
+    ]
+  },
+  "tables": [
+    {
+      "schema": "public",
+      "name": "perfis",
+      "description": "Perfil público mínimo vinculado à identidade gerenciada pelo Supabase Auth.",
+      "rls": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "description": "Identificador do perfil, também FK para auth.users.id; credenciais permanecem no Auth."
+        },
+        {
+          "name": "nome_exibicao",
+          "type": "character varying(100)",
+          "nullable": false,
+          "default": null,
+          "description": "Nome de apresentação, sem espaços externos, entre 1 e 100 caracteres."
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "description": "Data/hora UTC de criação, atribuída pelo banco."
+        },
+        {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "description": "Data/hora UTC da última alteração, atualizada por trigger."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "perfis_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE RESTRICT",
+          "columns": [
+            "id"
+          ],
+          "referencedSchema": "auth",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "perfis_nome_exibicao_check",
+          "type": "c",
+          "definition": "CHECK ((((nome_exibicao)::text = btrim((nome_exibicao)::text)) AND ((char_length((nome_exibicao)::text) >= 1) AND (char_length((nome_exibicao)::text) <= 100))))",
+          "columns": [
+            "nome_exibicao"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "perfis_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)",
+          "columns": [
+            "id"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "pastas",
+      "description": "Organização opcional de quadros de um proprietário, sem subpastas.",
+      "rls": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()",
+          "description": "Identificador UUID da pasta."
+        },
+        {
+          "name": "proprietario_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "description": "Perfil proprietário imutável da pasta."
+        },
+        {
+          "name": "nome",
+          "type": "character varying(100)",
+          "nullable": false,
+          "default": null,
+          "description": "Nome de 1 a 100 caracteres, único por proprietário sem diferenciar maiúsculas."
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "description": "Data/hora UTC de criação, atribuída pelo banco."
+        },
+        {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "description": "Data/hora UTC da última alteração, atualizada por trigger."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "pastas_id_proprietario_unique",
+          "type": "u",
+          "definition": "UNIQUE (id, proprietario_id)",
+          "columns": [
+            "id",
+            "proprietario_id"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "pastas_nome_check",
+          "type": "c",
+          "definition": "CHECK ((((nome)::text = btrim((nome)::text)) AND ((char_length((nome)::text) >= 1) AND (char_length((nome)::text) <= 100))))",
+          "columns": [
+            "nome"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "pastas_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)",
+          "columns": [
+            "id"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "pastas_proprietario_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (proprietario_id) REFERENCES perfis(id) ON DELETE RESTRICT",
+          "columns": [
+            "proprietario_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "perfis",
+          "referencedColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "quadros",
+      "description": "Quadro privado com uma cena corrente nativa Excalidraw e revisão de concorrência.",
+      "rls": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()",
+          "description": "Identificador UUID do quadro; pode ser gerado pelo cliente para repetir criação."
+        },
+        {
+          "name": "proprietario_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "description": "Perfil proprietário imutável; participa da FK composta da pasta."
+        },
+        {
+          "name": "pasta_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "description": "Pasta opcional do mesmo proprietário; NULL representa a raiz."
+        },
+        {
+          "name": "titulo",
+          "type": "character varying(200)",
+          "nullable": false,
+          "default": null,
+          "description": "Título de 1 a 200 caracteres, sem espaços externos; pode repetir."
+        },
+        {
+          "name": "conteudo",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{\"type\": \"excalidraw\", \"source\": \"excalidraw-cloud\", \"version\": 2, \"appState\": {}, \"elements\": []}'::jsonb",
+          "description": "Envelope JSONB nativo sem files/dataURL; imagens ficam no Storage e em arquivos_quadro."
+        },
+        {
+          "name": "revisao",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "description": "Contador não negativo incrementado a cada mutação; impede sobrescrita por versão antiga."
+        },
+        {
+          "name": "ultima_operacao_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "description": "UUID da última operação confirmada, usado para reconhecer repetição imediata."
+        },
+        {
+          "name": "estado",
+          "type": "text",
+          "nullable": false,
+          "default": "'ativo'::text",
+          "description": "ativo permite edição; excluindo bloqueia escrita e permite remoção dos binários."
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "description": "Data/hora UTC de criação, atribuída pelo banco."
+        },
+        {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "description": "Data/hora UTC da última alteração, atualizada por trigger."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "quadros_conteudo_formato_check",
+          "type": "c",
+          "definition": "CHECK (((jsonb_typeof(conteudo) = 'object'::text) AND (conteudo ?& ARRAY['type'::text, 'version'::text, 'source'::text, 'elements'::text, 'appState'::text]) AND (jsonb_typeof((conteudo -> 'type'::text)) = 'string'::text) AND ((conteudo ->> 'type'::text) = 'excalidraw'::text) AND (jsonb_typeof((conteudo -> 'version'::text)) = 'number'::text) AND (jsonb_typeof((conteudo -> 'source'::text)) = 'string'::text) AND (jsonb_typeof((conteudo -> 'elements'::text)) = 'array'::text) AND (jsonb_typeof((conteudo -> 'appState'::text)) = 'object'::text) AND (NOT (conteudo ? 'files'::text)) AND (octet_length((conteudo)::text) <= 5242880)))",
+          "columns": [
+            "conteudo"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "quadros_estado_check",
+          "type": "c",
+          "definition": "CHECK ((estado = ANY (ARRAY['ativo'::text, 'excluindo'::text])))",
+          "columns": [
+            "estado"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "quadros_pasta_mesmo_proprietario_fk",
+          "type": "f",
+          "definition": "FOREIGN KEY (pasta_id, proprietario_id) REFERENCES pastas(id, proprietario_id) ON DELETE RESTRICT",
+          "columns": [
+            "pasta_id",
+            "proprietario_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "pastas",
+          "referencedColumns": [
+            "id",
+            "proprietario_id"
+          ]
+        },
+        {
+          "name": "quadros_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)",
+          "columns": [
+            "id"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "quadros_proprietario_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (proprietario_id) REFERENCES perfis(id) ON DELETE RESTRICT",
+          "columns": [
+            "proprietario_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "perfis",
+          "referencedColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "quadros_revisao_check",
+          "type": "c",
+          "definition": "CHECK ((revisao >= 0))",
+          "columns": [
+            "revisao"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "quadros_titulo_check",
+          "type": "c",
+          "definition": "CHECK ((((titulo)::text = btrim((titulo)::text)) AND ((char_length((titulo)::text) >= 1) AND (char_length((titulo)::text) <= 200))))",
+          "columns": [
+            "titulo"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "arquivos_quadro",
+      "description": "Mapeamento imutável entre fileId nativo e objeto privado deduplicado por hash dentro do quadro.",
+      "rls": true,
+      "columns": [
+        {
+          "name": "quadro_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "description": "Quadro a que pertence o arquivo; também determina proprietário e caminho Storage."
+        },
+        {
+          "name": "file_id",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "description": "Identificador nativo referenciado pelos elementos de imagem; PK composta com quadro_id."
+        },
+        {
+          "name": "sha256",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "description": "SHA-256 hexadecimal dos bytes; objeto usa proprietário/quadro/hash como caminho."
+        },
+        {
+          "name": "mime_type",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "description": "Tipo MIME de imagem aceito pelo produto e pelo bucket."
+        },
+        {
+          "name": "tamanho_bytes",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "description": "Tamanho do arquivo em bytes, entre 1 byte e 10 MiB."
+        },
+        {
+          "name": "criado_nativo",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "description": "Timestamp em milissegundos do BinaryFileData.created, preservado na exportação."
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "description": "Data/hora UTC do registro no banco."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "arquivos_quadro_criado_nativo_check",
+          "type": "c",
+          "definition": "CHECK ((criado_nativo >= 0))",
+          "columns": [
+            "criado_nativo"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "arquivos_quadro_file_id_check",
+          "type": "c",
+          "definition": "CHECK (((char_length(file_id) >= 1) AND (char_length(file_id) <= 128)))",
+          "columns": [
+            "file_id"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "arquivos_quadro_mime_type_check",
+          "type": "c",
+          "definition": "CHECK ((mime_type = ANY (ARRAY['image/png'::text, 'image/jpeg'::text, 'image/webp'::text, 'image/gif'::text, 'image/svg+xml'::text, 'image/avif'::text])))",
+          "columns": [
+            "mime_type"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "arquivos_quadro_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (quadro_id, file_id)",
+          "columns": [
+            "quadro_id",
+            "file_id"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "arquivos_quadro_quadro_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (quadro_id) REFERENCES quadros(id) ON DELETE CASCADE",
+          "columns": [
+            "quadro_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "quadros",
+          "referencedColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "arquivos_quadro_sha256_check",
+          "type": "c",
+          "definition": "CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))",
+          "columns": [
+            "sha256"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "arquivos_quadro_tamanho_bytes_check",
+          "type": "c",
+          "definition": "CHECK (((tamanho_bytes >= 1) AND (tamanho_bytes <= 10485760)))",
+          "columns": [
+            "tamanho_bytes"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        }
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "schemaname": "public",
+      "tablename": "arquivos_quadro",
+      "policyname": "arquivos_ler_proprios",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM quadros q\n  WHERE ((q.id = arquivos_quadro.quadro_id) AND (q.proprietario_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pastas",
+      "policyname": "pastas_ler_proprias",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "(proprietario_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "perfis",
+      "policyname": "perfis_ler_proprio",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "(id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "quadros",
+      "policyname": "quadros_ler_proprios",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "(proprietario_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "cloud_imagens_excluir",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "DELETE",
+      "qual": "((bucket_id = 'quadros-imagens'::text) AND (EXISTS ( SELECT 1\n   FROM quadros q\n  WHERE ((q.proprietario_id = ( SELECT auth.uid() AS uid)) AND (q.estado = 'excluindo'::text) AND (split_part(objects.name, '/'::text, 1) = (q.proprietario_id)::text) AND (split_part(objects.name, '/'::text, 2) = (q.id)::text) AND (split_part(objects.name, '/'::text, 3) ~ '^[0-9a-f]{64}$'::text) AND (array_length(string_to_array(objects.name, '/'::text), 1) = 3)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "cloud_imagens_inserir",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'quadros-imagens'::text) AND (EXISTS ( SELECT 1\n   FROM quadros q\n  WHERE ((q.proprietario_id = ( SELECT auth.uid() AS uid)) AND (q.estado = 'ativo'::text) AND (split_part(objects.name, '/'::text, 1) = (q.proprietario_id)::text) AND (split_part(objects.name, '/'::text, 2) = (q.id)::text) AND (split_part(objects.name, '/'::text, 3) ~ '^[0-9a-f]{64}$'::text) AND (array_length(string_to_array(objects.name, '/'::text), 1) = 3)))))"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "cloud_imagens_ler",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'quadros-imagens'::text) AND (EXISTS ( SELECT 1\n   FROM quadros q\n  WHERE ((q.proprietario_id = ( SELECT auth.uid() AS uid)) AND (split_part(objects.name, '/'::text, 1) = (q.proprietario_id)::text) AND (split_part(objects.name, '/'::text, 2) = (q.id)::text) AND (split_part(objects.name, '/'::text, 3) ~ '^[0-9a-f]{64}$'::text) AND (array_length(string_to_array(objects.name, '/'::text), 1) = 3)))))",
+      "with_check": null
+    }
+  ],
+  "indexes": [
+    {
+      "schemaname": "public",
+      "tablename": "arquivos_quadro",
+      "indexname": "arquivos_quadro_hash_idx",
+      "indexdef": "CREATE INDEX arquivos_quadro_hash_idx ON public.arquivos_quadro USING btree (quadro_id, sha256)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "arquivos_quadro",
+      "indexname": "arquivos_quadro_pkey",
+      "indexdef": "CREATE UNIQUE INDEX arquivos_quadro_pkey ON public.arquivos_quadro USING btree (quadro_id, file_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pastas",
+      "indexname": "pastas_id_proprietario_unique",
+      "indexdef": "CREATE UNIQUE INDEX pastas_id_proprietario_unique ON public.pastas USING btree (id, proprietario_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pastas",
+      "indexname": "pastas_nome_proprietario_unique",
+      "indexdef": "CREATE UNIQUE INDEX pastas_nome_proprietario_unique ON public.pastas USING btree (proprietario_id, lower(btrim((nome)::text)))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pastas",
+      "indexname": "pastas_pkey",
+      "indexdef": "CREATE UNIQUE INDEX pastas_pkey ON public.pastas USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "perfis",
+      "indexname": "perfis_pkey",
+      "indexdef": "CREATE UNIQUE INDEX perfis_pkey ON public.perfis USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "quadros",
+      "indexname": "quadros_pasta_proprietario_idx",
+      "indexdef": "CREATE INDEX quadros_pasta_proprietario_idx ON public.quadros USING btree (pasta_id, proprietario_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "quadros",
+      "indexname": "quadros_pkey",
+      "indexdef": "CREATE UNIQUE INDEX quadros_pkey ON public.quadros USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "quadros",
+      "indexname": "quadros_proprietario_atualizado_idx",
+      "indexdef": "CREATE INDEX quadros_proprietario_atualizado_idx ON public.quadros USING btree (proprietario_id, atualizado_em DESC, id)"
+    }
+  ]
+}

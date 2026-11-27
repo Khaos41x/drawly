@@ -1,0 +1,6 @@
+-- Dados fictícios de domínio. Execute somente em ambiente de teste após cadastrar
+-- uma identidade de teste pelo Supabase Auth. Nunca inserir credenciais em SQL.
+-- Exemplo reproduzível autenticado: select public.criar_pasta('Estudos');
+-- O script scripts/test-db-local.mjs cria identidades fictícias SOMENTE nos stubs
+-- locais e valida o domínio. Scripts de integração remotos devem usar Auth Admin
+-- API com chave de teste em variável de ambiente, jamais no frontend ou no Git.

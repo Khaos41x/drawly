@@ -1,0 +1,52 @@
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
+
+export interface Scene {
+  type: "excalidraw";
+  version: number;
+  source: string;
+  elements: readonly ExcalidrawElement[];
+  appState: Partial<AppState>;
+}
+export interface Snapshot {
+  scene: Scene;
+  files: BinaryFiles;
+}
+export interface Board {
+  id: string;
+  proprietario_id: string;
+  pasta_id: string | null;
+  titulo: string;
+  revisao: number;
+  ultima_operacao_id: string;
+  estado: "ativo" | "excluindo";
+  criado_em: string;
+  atualizado_em: string;
+}
+export interface Folder {
+  id: string;
+  nome: string;
+  proprietario_id: string;
+}
+export interface StoredFile {
+  quadro_id: string;
+  file_id: string;
+  sha256: string;
+  mime_type: string;
+  tamanho_bytes: number;
+  criado_nativo: number;
+}
+export interface Draft extends Snapshot {
+  boardId: string;
+  userId: string;
+  baseRevision: number;
+  updatedAt: number;
+  pending: boolean;
+}
+export const emptyScene = (): Scene => ({
+  type: "excalidraw",
+  version: 2,
+  source: "excalidraw-cloud",
+  elements: [],
+  appState: { viewBackgroundColor: "#ffffff" },
+});

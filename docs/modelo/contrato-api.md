@@ -1,0 +1,39 @@
+# Contrato SQL/API — Excalidraw Cloud
+
+Versão de implementação: 1. Todas as RPCs abaixo exigem sessão Supabase autenticada. Retornos compostos são objetos JSON da linha retornada (PostgREST); funções de exclusão/validação retornam `void` ou boolean. Datas são ISO UTC; revisão é inteiro seguro no MVP. Nomes de argumentos fazem parte do contrato.
+
+## Leitura sob RLS
+
+- `perfis`: `id,nome_exibicao,criado_em,atualizado_em`.
+- `pastas`: `id,proprietario_id,nome,criado_em,atualizado_em`.
+- `quadros`: `id,proprietario_id,pasta_id,titulo,conteudo,revisao,ultima_operacao_id,estado,criado_em,atualizado_em`.
+- `arquivos_quadro`: `quadro_id,file_id,sha256,mime_type,tamanho_bytes,criado_nativo,criado_em`.
+
+Listagem de quadros deve selecionar metadados sem `conteudo`; para abrir buscar quadro por ID e arquivos por `quadro_id`. `estado` é `ativo` ou `excluindo`.
+
+## Escrita: somente RPC
+
+| Função | Argumentos | Retorno |
+|---|---|---|
+| `atualizar_perfil` | `p_nome text` | `perfis` |
+| `criar_pasta` | `p_nome text` | `pastas` |
+| `renomear_pasta` | `p_id uuid, p_nome text` | `pastas` |
+| `excluir_pasta` | `p_id uuid` | void; move quadros para raiz e incrementa revisões |
+| `criar_quadro` | `p_id uuid, p_titulo text, p_operacao_id uuid, p_pasta_id uuid DEFAULT NULL` | `quadros`; nova cena vazia, revisão 0; criação repetida retorna próprio quadro existente |
+| `salvar_quadro` | `p_id uuid, p_revisao bigint, p_operacao_id uuid, p_conteudo jsonb` | `quadros`; CAS, nova revisão; mesma última operação é idempotente |
+| `atualizar_quadro` | `p_id uuid, p_revisao bigint, p_operacao_id uuid, p_titulo text, p_pasta_id uuid DEFAULT NULL` | `quadros`; atualiza título/pasta juntos com CAS |
+| `registrar_arquivo` | `p_quadro_id uuid, p_file_id text, p_sha256 text, p_mime_type text, p_tamanho_bytes bigint, p_criado_nativo bigint` | `arquivos_quadro`; upload deve existir antes; mapeamento imutável/idempotente |
+| `iniciar_exclusao_quadro` | `p_id uuid, p_revisao bigint` | `quadros`; marca excluindo e incrementa revisão; repetir se excluindo retorna linha |
+| `finalizar_exclusao_quadro` | `p_id uuid` | void; só conclui se quadro próprio excluindo e sem objetos |
+
+Erros: SQLSTATE `42501` sem autorização ou objeto não acessível; `40001` conflito de revisão; `22023` entrada/estado inválidos; `23505` nome duplicado. Exibir mensagens compreensíveis; nunca repetir cegamente conflitos.
+
+## Cenas e arquivos
+
+`conteudo` é `{type:'excalidraw',version:2,source:string,elements:[],appState:{}}`, sem `files`/dataURL. `salvar_quadro` verifica referências de imagens ativas. Limite de JSON 5 MiB; 10 MiB por arquivo; 50 MiB por quadro (hashes únicos registrados).
+
+Bucket privado **`quadros-imagens`**. Caminho **`${user.id}/${quadro.id}/${sha256}`**, sem extensão. Upload com `upsert:false`; no caso de objeto já existente, reusar (registrar_arquivo confirma metadados e existência). MIME aceitos: `image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif`. Bytes não entram no JSONB. Download autenticado com Storage API e reconstituição de dataURL. `criado_nativo` conserva `BinaryFileData.created`.
+
+Exclusão: chamar iniciar_exclusao_quadro, listar objetos do prefixo `${user.id}/${quadro.id}` no Storage (paginado), removê-los pela Storage API e chamar finalizar_exclusao_quadro. Repetir em falha. Nenhum DELETE direto de quadros ou arquivos é concedido ao cliente.
+
+Não existe transferência de propriedade, compartilhamento nem histórico no MVP. Regras e constraints finais são as migrations aplicadas; testes remotos ainda precisam validar o serviço Storage real.

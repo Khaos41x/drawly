@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+work/
+public/excalidraw-assets/
+playwright-report/
+test-results/
+*.log
+*.dump
+*.backup
+*.tsbuildinfo
+outputs/*
+!outputs/.gitkeep

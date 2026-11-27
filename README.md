@@ -1,0 +1,63 @@
+# Excalidraw Cloud
+
+Editor oficial Excalidraw com quadros privados, pastas e persistência no Supabase. React, TypeScript e Vite; sem servidor permanente na máquina do usuário.
+
+## Estado da entrega
+
+Implementação local real, com migrations e integração Supabase. Consulte `PROGRESS.md` para os testes executados. A validação remota depende de preparar as sessões Supabase/GitHub conforme protocolo do usuário; não há simulação de cloud na aplicação. Sem variáveis de ambiente, a aplicação mostra instruções de configuração e não afirma estar conectada.
+
+## Executar
+
+Node 22.12 ou superior compatível; npm. O uso de npm e `package-lock.json` evita instalar Yarn na VM e é a alteração de ferramenta registrada no plano.
+
+```powershell
+npm ci
+Copy-Item .env.example .env.local
+# Preencher somente URL e chave publishable do projeto dedicado.
+npm run dev
+```
+
+Abrir o endereço exibido pelo Vite. O build final é estático; o processo dev só serve ao desenvolvimento e não precisa ficar ligado em produção. Fontes do editor são copiadas automaticamente no postinstall, sem CDN de fontes.
+
+```powershell
+npm run typecheck
+npm test
+npm run test:db:local
+npm run lint
+npm run build
+npm run preview
+```
+
+O teste de banco local usa PostgreSQL/PGlite e substitutos SQL mínimos de Auth/Storage, sem Docker. É prova de SQL/integridade/políticas, não de OAuth ou bytes no Supabase. Não aplicar os stubs locais em um projeto remoto.
+
+## Banco e autenticação
+
+Veja `supabase/README.md` e `docs/modelo/contrato-api.md`. Aplicar migrations somente em um projeto Supabase novo dedicado. Configurar GitHub OAuth, callback fornecido pelo Supabase e redirects do frontend; segredo OAuth fica no painel Supabase, nunca em VITE_*.
+
+Tabelas: `perfis`, `pastas`, `quadros`, `arquivos_quadro`. Auth mantém credenciais; cenas ficam em JSONB sem bytes, imagens em bucket privado. RLS impõe isolamento. Escritas via RPC validam proprietário e revisão; não conceder DML direto ao cliente.
+
+## Documentação acadêmica
+
+- `outputs/der-logico.brM3`: formato nativo editável brModelo, verificado com classes oficiais e interface desktop.
+- `outputs/der-logico.png`: exportação de alta resolução.
+- `outputs/documentacao-academica.docx` e `.pdf`: capa, Apresentação, DER lógico, Dicionário e Modelo Físico.
+- `outputs/modelo-fisico.sql`: migrations completas em sequência.
+- `docs/modelo/catalogo-local.json`: catálogo do PostgreSQL aplicado localmente; deverá ser substituído/regenerado com o catálogo remoto antes de declarar validação Supabase concluída.
+
+Campos de instituição/turma/integrantes da capa dependem dos dados fornecidos pelo usuário. Não há nomes acadêmicos inventados. Scripts de geração: `scripts/generate-academic.py` e `scripts/brmodelo_generate.py`. Os documentos são gerados, não editados como cópias independentes do esquema.
+
+## Limites e recuperação
+
+MVP sem compartilhamento, histórico ou colaboração simultânea. Arquivos até 10 MiB; imagens registradas somam até 50 MiB por quadro, contando hashes distintos. Imagens retiradas da cena permanecem até excluir o quadro, para preservar recuperação/undo. Cenas sem bytes até 5 MiB; importação até 100 MiB.
+
+Somente “Sincronizado” confirma nuvem. Rascunhos locais complementam recuperação; apagar dados do navegador antes da sincronização pode apagá-los. Duas abas com revisão diferente geram conflito; salvar cópia preserva o conteúdo. Exportar `.excalidraw` permite guardar backup fora do site.
+
+Supabase Free tem cotas e pausa por inatividade. Não é armazenamento ilimitado nem backup automático garantido. Veja limites e fontes no PLAN.md.
+
+## Implantação
+
+Cloudflare Pages: build `npm run build`, saída `dist`, Node compatível e variáveis públicas do Supabase. Configure redirects OAuth para a URL exata. `public/_redirects` mantém rotas SPA; `public/_headers` aplica cabeçalhos básicos. A publicação externa exige autorização específica e ainda não foi realizada.
+
+## Licenças
+
+Projeto independente, sem afiliação com Excalidraw/Excalidraw+. Editor MIT; avisos em `THIRD_PARTY_NOTICES.md` e `LICENSE-EXCALIDRAW`. O brModelo oficial é ferramenta externa GPL-3.0, baixada somente para geração do DER; seu JAR não é incorporado ao frontend.
