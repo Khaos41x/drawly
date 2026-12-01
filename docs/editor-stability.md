@@ -28,10 +28,24 @@ Arquivos baseline e after-local em outputs/text-investigation, com gravações W
 
 Não afirmar equivalência de versões: excalidraw.com tem recursos mais recentes do que o pacote npm estável; o projeto preserva as ferramentas disponibilizadas pela versão oficial fixada. Nenhuma mudança de schema ou nos quadros anteriores. Os limites Free e os limites de tamanho do produto continuam aplicáveis.
 
-### Resultado publicado
+### Primeira rodada publicada — cobertura insuficiente
 
 Produção validada em 01/12/2026: 17 cenários aprovados, 353 amostras de frames, nenhum pageerror e apenas um upload da imagem durante a sessão completa. A suíte cobre edição durante requisição atrasada, digitação contínua superior a 15 segundos, offline/reconexão, erro com retentativa, ferramentas nativas, temas, biblioteca, viewport móvel e recuperação integral em contexto novo. Relatório: `outputs/editor-stability-production/report.json`. Teste separado de duas abas e regressão de produção existente também passaram. OAuth real foi validado anteriormente; estes ensaios usam contas fictícias com sessões Supabase válidas.
 
 Instalação limpa, 12 testes Vitest, três testes geométricos, typecheck, lint, formatação e build passaram. Banco: 18 grupos locais e dez grupos Supabase reais, registrados separadamente. A ponte de tema controla somente transições nativas novas para evitar realimentação React; regras CSS escuras também excluem os controles do editor. Capturas desktop, escura e móvel inspecionadas.
 
 Os casos instrumentados de digitação dentro da área visível tiveram deslocamento interno zero. Textos que ultrapassam a área visível continuam usando a rolagem nativa para acompanhar o cursor. Não foram testados Firefox, Safari ou dispositivos físicos. A pequena adaptação do pacote permanece vinculada à versão 0.18.1 e deve ser reavaliada na próxima atualização.
+
+### Reabertura a partir do relato e da gravação do usuário
+
+A primeira rodada não resolveu a experiência relatada. O vídeo fornecido em 01/12/2026 foi examinado em sequência e em frames: em torno de 6,5 segundos, a inserção de uma letra em “Opa” corta momentaneamente o início da palavra, que volta no frame seguinte. A gravação original permanece na localização fornecida; as extrações ficam apenas em `work/`, sem envio ao repositório ou serviço externo.
+
+A instrumentação ampliada reproduziu `scrollLeft=10/11` no próprio evento input da publicação anterior. O teste anterior amostrava principalmente requestAnimationFrame, depois que a caixa já havia crescido. Por isso os frames medidos em zero não demonstravam ausência do defeito transitório. Linhas sem quebra ainda mantinham rolagem interna de até 653 px: outro caso não coberto pelos parágrafos com quebras intencionais.
+
+A segunda correção preserva a geometria ancorada e acrescenta dimensionamento antes de o navegador inserir o caractere (`beforeinput`), espaço para o cursor e altura suficiente aos glifos. O texto livre recebe sua largura real, sem ser limitado à largura restante da tela. Um viewport separado acompanha o cursor por movimentação do canvas. Home/End e a substituição de texto longo também retornam à área visível, considerando o painel de propriedades. O texto e seu histórico continuam sob controle do editor nativo; o mecanismo não troca a cena, não esconde a edição nem desabilita o cursor.
+
+O posicionamento básico e a ideia do viewport têm referência no código oficial citado acima. A antecipação do dimensionamento e a adaptação à API da versão 0.18.1 são código específico deste projeto, em `scripts/editor-caret.mjs`; não devem ser descritos como cópia integral de uma correção oficial. O postinstall verifica cada ponto de integração em dev/prod e exige reavaliação na atualização do pacote.
+
+Regressões novas: comparação dos pixels da primeira linha enquanto outra cresce, três fontes × três alinhamentos, medição durante input e nos frames seguintes, linha maior que a tela, Home/End, substituição por texto curto e reprodução do prefixo da gravação. A suíte admite `CLOUD_TEST_DEVICE_SCALE=1.25` e `CLOUD_TEST_CPU_RATE=4` para testar escala fracionária e main thread mais lenta. Resultados finais desta rodada constam em PROGRESS.md e no relatório gerado após a execução, sem reaproveitar a aprovação da suíte anterior como prova desta correção.
+
+Resultado final em produção: **20 cenários aprovados; 7.600 medições; zero rolagem interna no evento input e nos frames; zero pageerrors**. O primeiro “O” permaneceu pixel a pixel igual após cada tecla da reprodução. Autosave, recuperação, imagens, importação/exportação e concorrência passaram novamente no endereço público. Build publicado: `index-CUxHBsQn.js`; implantação Cloudflare `e5518604-aad1-4d77-a912-698ebe5e1d5d`. Os resultados completos e limites do ensaio de CPU/escala estão em PROGRESS.md. O vídeo original do usuário permanece privado e não integra o pacote de evidências versionado.

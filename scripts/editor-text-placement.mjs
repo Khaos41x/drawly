@@ -13,7 +13,7 @@ export function textEditorPlacement({
   angle,
   zoom,
 }) {
-  const w = wraps ? boxWidth : Math.ceil(boxWidth);
+  const w = wraps ? boxWidth : Math.ceil(boxWidth) + 2;
   const ratio = align === "center" ? 0.5 : align === "right" ? 1 : 0;
   const dx = width * (ratio - 0.5),
     dy = -height / 2;

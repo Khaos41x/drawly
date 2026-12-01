@@ -4,6 +4,8 @@ Data da investigação: **27/11/2026**. Estado: **aprovado pelo usuário; implem
 
 ### Ajustes registrados na implementação
 
+- Reabertura da digitação após relato/vídeo do usuário: complementada a geometria com reserva de largura antes de input e viewport de caret, pois a primeira medição após renderização não capturava o recorte transitório. Integração específica e validada para 0.18.1; prebuild exige correspondência com o fonte. Vinte cenários finais aprovados em produção; detalhes e limitações em PROGRESS.md. Arquitetura e schema preservados.
+
 - Estabilização de 01/12/2026: autosave como ação padrão, sem botão manual principal; menu/Ctrl+S opcionais preservados. Componente nativo isolado do estado de persistência e backport localizado do posicionamento de texto oficial para a versão 0.18.1, aplicado e verificado no postinstall. Diagnóstico, fontes e resultados reais em docs/editor-stability.md e PROGRESS.md. Nenhuma mudança de schema.
 
 - A comparação de cenas normaliza ordem de propriedades JSONB e vínculos vazios restaurados pelo editor; abrir uma cena existente não deve criar uma revisão artificial. Concorrência real e salvamento de cópia validados em duas abas no domínio público. OAuth GitHub real configurado e validado.

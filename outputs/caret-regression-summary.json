@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-01",
+  "description": "Before the caret correction: real Chromium keyboard input, installed package isolated, published app, and official original",
+  "before": {
+    "published": {
+      "capture": {
+        "samples": 213,
+        "maxInternalScroll": 645,
+        "shortTextMax": 11
+      },
+      "microtask": {
+        "samples": 213,
+        "maxInternalScroll": 645,
+        "shortTextMax": 11
+      },
+      "timeout": {
+        "samples": 213,
+        "maxInternalScroll": 653,
+        "shortTextMax": 0
+      },
+      "frame1": {
+        "samples": 213,
+        "maxInternalScroll": 653,
+        "shortTextMax": 0
+      },
+      "frame8": {
+        "samples": 213,
+        "maxInternalScroll": 653,
+        "shortTextMax": 0
+      }
+    },
+    "isolated": {
+      "capture": {
+        "samples": 213,
+        "maxInternalScroll": 645,
+        "shortTextMax": 11
+      },
+      "microtask": {
+        "samples": 213,
+        "maxInternalScroll": 645,
+        "shortTextMax": 11
+      },
+      "timeout": {
+        "samples": 213,
+        "maxInternalScroll": 653,
+        "shortTextMax": 0
+      },
+      "frame1": {
+        "samples": 213,
+        "maxInternalScroll": 653,
+        "shortTextMax": 0
+      },
+      "frame8": {
+        "samples": 213,
+        "maxInternalScroll": 653,
+        "shortTextMax": 0
+      }
+    },
+    "original": {
+      "capture": {
+        "samples": 213,
+        "maxInternalScroll": 10,
+        "shortTextMax": 10
+      },
+      "microtask": {
+        "samples": 213,
+        "maxInternalScroll": 10,
+        "shortTextMax": 10
+      },
+      "timeout": {
+        "samples": 213,
+        "maxInternalScroll": 0,
+        "shortTextMax": 0
+      },
+      "frame1": {
+        "samples": 213,
+        "maxInternalScroll": 0,
+        "shortTextMax": 0
+      },
+      "frame8": {
+        "samples": 213,
+        "maxInternalScroll": 0,
+        "shortTextMax": 0
+      }
+    }
+  },
+  "afterReport": "editor-stability-production/report.json"
+}

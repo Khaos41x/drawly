@@ -57,6 +57,7 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({
   storageState,
   viewport: { width: 1440, height: 1000 },
+  deviceScaleFactor: Number(e.CLOUD_TEST_DEVICE_SCALE || 1),
   recordVideo: { dir },
   acceptDownloads: true,
 });
@@ -84,7 +85,7 @@ await context.addInitScript(() => {
       if (!event.target.matches("textarea.excalidraw-wysiwyg")) return;
       const area = event.target;
       let f = 0;
-      function sample() {
+      function sample(phase = "paint") {
         const rect = area.getBoundingClientRect();
         probe.frames.push({
           scrollLeft: area.scrollLeft,
@@ -92,10 +93,13 @@ await context.addInitScript(() => {
           origin: getComputedStyle(area).transformOrigin,
           focused: document.activeElement === area,
           connected: area.isConnected,
+          phase,
+          scrollTop: area.scrollTop,
         });
-        if (++f < 4) requestAnimationFrame(sample);
+        if (phase === "paint" && ++f < 4) requestAnimationFrame(() => sample());
       }
-      requestAnimationFrame(sample);
+      sample("input");
+      requestAnimationFrame(() => sample());
     },
     true,
   );
@@ -103,6 +107,12 @@ await context.addInitScript(() => {
 const page = await context.newPage(),
   errors = [],
   network = { saves: 0, uploads: 0 };
+if (e.CLOUD_TEST_CPU_RATE) {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", {
+    rate: Number(e.CLOUD_TEST_CPU_RATE),
+  });
+}
 page.on("pageerror", (x) => errors.push(x.message));
 page.on("request", (r) => {
   if (r.url().endsWith("/rpc/salvar_quadro")) network.saves++;
@@ -177,6 +187,29 @@ try {
   await text().pressSequentially("Ação", { delay: 90 });
   await expect.poll(textRemote, { timeout: 40000 }).toBe("Ação");
   await saved();
+  // Replay the beginning shown in the user's 50 fps recording. The first
+  // glyph must never be clipped when the next character reveals the caret.
+  await text().press("Control+a");
+  await text().pressSequentially("O", { delay: 150 });
+  const firstGlyphRect = await text().boundingBox();
+  const glyphClip = {
+    x: Math.floor(firstGlyphRect.x),
+    y: Math.floor(firstGlyphRect.y),
+    width: 10,
+    height: 24,
+  };
+  const firstGlyph = await page.screenshot({ clip: glyphClip });
+  for (const character of "pa codex, teste") {
+    await text().pressSequentially(character, { delay: 100 });
+    assert.deepEqual(
+      await page.screenshot({ clip: glyphClip }),
+      firstGlyph,
+      "Initial O moved or was clipped on the next key",
+    );
+  }
+  pass(
+    "Reprodução do vídeo: primeiro glifo permanece idêntico a cada tecla de Opa codex, teste",
+  );
   const bounds = await page.locator(".editor-canvas").boundingBox();
   const counts = await page.evaluate(() => ({
     t: window.editorProbe.removedTextareas,
@@ -211,9 +244,100 @@ try {
   pass(
     "Digitação real: acentos, espaços, exclusão e linhas em zoom 50/80/100/130/200%; zero deslocamento interno nos frames",
   );
+  // Exercise the instant of insertion, not just frames after native autosizing.
+  for (const font of ["Hand-drawn", "Normal", "Code"])
+    for (const align of ["Esquerda", "Centralizar", "Direita"]) {
+      await page.getByRole("button", { name: font, exact: true }).click();
+      await page
+        .locator("label")
+        .filter({
+          has: page.getByTestId(
+            {
+              Esquerda: "align-left",
+              Centralizar: "align-horizontal-center",
+              Direita: "align-right",
+            }[align],
+          ),
+        })
+        .click();
+      await text().press("Control+0");
+      await text().press("Control+-");
+      await text().press("Control+-");
+      await text().press("Control+a");
+      await text().pressSequentially("Referência estável\nx", { delay: 35 });
+      const rect = await text().boundingBox();
+      const line = await text().evaluate((el) =>
+        parseFloat(getComputedStyle(el).lineHeight),
+      );
+      const clip = {
+        x: 250,
+        y: Math.ceil(rect.y),
+        width: 1100,
+        height: Math.floor(line * 0.8 * 0.85),
+      };
+      const firstLine = await page.screenshot({ clip });
+      const start = await page.evaluate(() => window.editorProbe.frames.length);
+      await text().pressSequentially(" digitando mais letras e palavras", {
+        delay: 45,
+      });
+      const lastLine = await page.screenshot({ clip });
+      assert.deepEqual(
+        lastLine,
+        firstLine,
+        `First line moved while typing: ${font}/${align}`,
+      );
+      const frames = await page.evaluate(
+        (start) => window.editorProbe.frames.slice(start),
+        start,
+      );
+      assert(
+        frames.every((f) => f.scrollLeft === 0 && f.scrollTop === 0),
+        `Caret scrolled on input: ${font}/${align}`,
+      );
+    }
+  pass(
+    "Três fontes e três alinhamentos: pixels da primeira linha estáveis e zero rolagem no próprio evento input",
+  );
+  await page.getByRole("button", { name: "Hand-drawn", exact: true }).click();
+  await page
+    .locator("label")
+    .filter({ has: page.getByTestId("align-left") })
+    .click();
+  await text().press("Control+0");
+  await text().press("Control+a");
+  const longLine = "Linha sem quebras com acentuação e espaços. ".repeat(6);
+  const startLong = await page.evaluate(() => window.editorProbe.frames.length);
+  await text().pressSequentially(longLine, { delay: 15 });
+  await expect(text()).toHaveValue(longLine);
+  const longFrames = await page.evaluate(
+    (start) => window.editorProbe.frames.slice(start),
+    startLong,
+  );
+  assert(
+    longFrames.every((f) => f.scrollLeft === 0),
+    "Long line scrolled inside textarea",
+  );
+  await expect.poll(textRemote, { timeout: 40000 }).toBe(longLine);
+  pass(
+    "Linha sem quebras ultrapassa a tela: canvas acompanha cursor sem deslocar texto dentro da caixa; conteúdo remoto exato",
+  );
+  await text().press("Home");
+  await expect
+    .poll(async () => (await text().boundingBox()).x)
+    .toBeGreaterThan(220);
+  await text().press("End");
+  await expect
+    .poll(async () => {
+      const r = await text().boundingBox();
+      return r.x + r.width;
+    })
+    .toBeLessThan(1440);
   await text().press("Control+0");
   await text().press("Control+a");
   await text().pressSequentially("Começo", { delay: 50 });
+  await expect
+    .poll(async () => (await text().boundingBox()).x)
+    .toBeGreaterThan(220);
   await expect.poll(textRemote, { timeout: 40000 }).toBe("Começo");
   await saved();
   delay = true;
@@ -243,7 +367,7 @@ try {
     { length: 7 },
     (_, i) => `Linha ${i + 1}: acentuação, espaço e texto rápido para testar.`,
   ).join("\n");
-  await text().pressSequentially(paragraph, { delay: 3 });
+  await text().pressSequentially(paragraph, { delay: 3, timeout: 120000 });
   await expect.poll(textRemote, { timeout: 40000 }).toBe(paragraph);
   await saved();
   pass("Texto longo e digitação rápida preservados na nuvem");
@@ -396,6 +520,8 @@ try {
   assert.equal(network.saves, panBefore);
   pass("Movimentação do canvas por espaço/arraste sem gravação desnecessária");
   const snapshot = await exportFile(page);
+  const typingFrames = await page.evaluate(() => window.editorProbe.frames);
+  assert(typingFrames.length > 100, "Typing measurements must exist before navigation");
   await page.reload();
   await page.getByRole("button", { name: title, exact: true }).click();
   await page.getByRole("radio", { name: "Texto", exact: true }).waitFor();
@@ -480,8 +606,18 @@ try {
   pass("Contexto realmente novo sem IndexedDB/cache recupera cena e bytes");
   assert.equal(errors.length, 0);
   report.status = "passed";
-  report.frames = probe.frames.length;
-  report.maxPaintedScroll = 0;
+  const finalFrames = typingFrames.concat(await page.evaluate(() => window.editorProbe.frames));
+  report.frames = finalFrames.length;
+  report.maxPaintedScroll = Math.max(
+    0,
+    ...finalFrames.filter((f) => f.phase === "paint").map((f) => f.scrollLeft),
+  );
+  report.maxInputScroll = Math.max(
+    0,
+    ...finalFrames.filter((f) => f.phase === "input").map((f) => f.scrollLeft),
+  );
+  report.deviceScaleFactor = Number(e.CLOUD_TEST_DEVICE_SCALE || 1);
+  report.cpuSlowdown = Number(e.CLOUD_TEST_CPU_RATE || 1);
   report.pageErrors = errors;
   report.auth = "JWTs fictícios válidos; não reexecuta OAuth";
   writeFileSync(`${dir}/report.json`, JSON.stringify(report, null, 2));

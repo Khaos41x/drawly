@@ -17,7 +17,7 @@ test("growing text stays at the same top-left anchor for different widths and zo
   for (const zoom of [0.5, 0.8, 1, 1.3, 2])
     for (const width of [9.13, 98.46, 365.25]) {
       const p = textEditorPlacement({ ...base, zoom, width, boxWidth: width });
-      assert.equal(p.width, `${Math.ceil(width)}px`);
+      assert.equal(p.width, `${Math.ceil(width) + 2}px`);
       assert.equal(p.left, "0px");
       assert.equal(p.transformOrigin, "0 0");
       assert.ok(p.transform.startsWith("translate(100px, 200px)"));

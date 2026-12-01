@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-01T17:29:27.298Z",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "checks": [],
+  "network": {
+    "saves": 1,
+    "uploads": 0
+  },
+  "status": "failed",
+  "reason": "Expected values to be strictly equal:"
+}
