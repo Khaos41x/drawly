@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Excalidraw, MainMenu } from "@excalidraw/excalidraw";
+import { getSceneVersion, hashElementsVersion } from "@excalidraw/excalidraw";
+import { NativeCanvas } from "./NativeCanvas";
 import "@excalidraw/excalidraw/index.css";
-import type {
-  ExcalidrawImperativeAPI,
-  AppState,
-  BinaryFiles,
-} from "@excalidraw/excalidraw/types";
+import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import {
   ArrowLeft,
@@ -15,7 +12,6 @@ import {
   Copy,
   Download,
   LoaderCircle,
-  Save,
   AlertTriangle,
 } from "lucide-react";
 import type { Board, Draft, Snapshot } from "./lib/model";
@@ -31,11 +27,19 @@ interface Props {
   theme: "light" | "dark";
   onBack: () => void;
   onOpen: (id: string) => void;
+  onThemeChange: (theme: "light" | "dark") => void;
 }
 const assetsWindow = window as Window & { EXCALIDRAW_ASSET_PATH?: string };
 assetsWindow.EXCALIDRAW_ASSET_PATH = `${import.meta.env.BASE_URL}excalidraw-assets/`;
 
-export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
+export default function Editor({
+  id,
+  userId,
+  theme,
+  onBack,
+  onOpen,
+  onThemeChange,
+}: Props) {
   const [loaded, setLoaded] = useState<{
     board: Board;
     snapshot: Snapshot;
@@ -55,7 +59,8 @@ export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
   const dirty = useRef(false);
   const conflict = useRef(false);
   const alive = useRef(true);
-  const api = useRef<ExcalidrawImperativeAPI | null>(null);
+  const relevantChange = useRef("");
+  const [online, setOnline] = useState(navigator.onLine);
   const cloudTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -142,6 +147,12 @@ export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
     if (!board.current || !current.current || conflict.current) return false;
     if (inFlight.current) return false;
     if (!dirty.current && !pending.current) return true;
+    if (!navigator.onLine) {
+      await cache(current.current, true);
+      setStatus("error");
+      setMessage("Sem conexão. O rascunho está preservado neste navegador.");
+      return false;
+    }
     inFlight.current = true;
     dirtySince.current = Date.now();
     setStatus("saving");
@@ -221,8 +232,10 @@ export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
       }
     };
     const retry = () => {
+      setOnline(true);
       if (dirty.current && !conflict.current) void saveRef.current();
     };
+    const offline = () => setOnline(false);
     const visibility = () => {
       if (document.hidden && dirty.current && current.current)
         void cache(current.current, true);
@@ -236,11 +249,13 @@ export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
     };
     window.addEventListener("beforeunload", beforeUnload);
     window.addEventListener("online", retry);
+    window.addEventListener("offline", offline);
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("keydown", shortcut, true);
     return () => {
       window.removeEventListener("beforeunload", beforeUnload);
       window.removeEventListener("online", retry);
+      window.removeEventListener("offline", offline);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("keydown", shortcut, true);
     };
@@ -252,12 +267,27 @@ export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
       appState: AppState,
       files: BinaryFiles,
     ) => {
+      // These are the four appState fields exported by the pinned official
+      // package. Selection, pointer, zoom and tool changes do not serialize a scene.
+      const signature = JSON.stringify([
+        getSceneVersion(elements),
+        hashElementsVersion(elements),
+        appState.viewBackgroundColor,
+        appState.gridSize,
+        appState.gridStep,
+        appState.gridModeEnabled,
+      ]);
+      if (signature === relevantChange.current) return;
+      relevantChange.current = signature;
       const snapshot = captureScene(elements, appState, files);
       const value = fingerprint(snapshot);
       if (current.current && fingerprint(current.current) === value) return;
       current.current = snapshot;
       dirty.current = value !== baseline.current || pending.current !== null;
-      if (!dirty.current) return;
+      if (!dirty.current) {
+        if (!inFlight.current) setStatus("synced");
+        return;
+      }
       if (!dirtySince.current) dirtySince.current = Date.now();
       clearTimeout(localTimer.current);
       localTimer.current = setTimeout(() => void cache(snapshot, true), 400);
@@ -325,14 +355,14 @@ export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
     }
     onBack();
   };
-  const download = () => {
+  const download = useCallback(() => {
     if (!current.current || !board.current) return;
     try {
       exportScene(current.current, board.current.titulo);
     } catch (error) {
       setMessage(friendlyError(error));
     }
-  };
+  }, []);
 
   if (fatal)
     return (
@@ -414,11 +444,11 @@ export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
       </main>
     );
   const statusText: Record<Status, string> = {
-    synced: `Sincronizado${savedAt ? ` às ${savedAt}` : ""}`,
+    synced: "Todas as alterações salvas.",
     pending: "Alterações pendentes",
     saving: "Salvando…",
-    error: "Falha ao sincronizar",
-    conflict: "Conflito entre revisões",
+    error: "Falha ao salvar",
+    conflict: "Conflito de edição",
   };
   return (
     <div className="editor-page">
@@ -432,8 +462,20 @@ export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
         </button>
         <div className="editor-title">
           <strong>{loaded.board.titulo}</strong>
-          <span className={`sync-status ${status}`} role="status">
-            {status === "saving" ? (
+          <span
+            className={`sync-status ${status}`}
+            role="status"
+            title={
+              status === "error"
+                ? message
+                : savedAt
+                  ? `Última confirmação: ${savedAt}`
+                  : undefined
+            }
+          >
+            {!online ? (
+              <CloudOff size={14} />
+            ) : status === "saving" ? (
               <LoaderCircle size={14} className="spin" />
             ) : status === "synced" ? (
               <Check size={14} />
@@ -442,7 +484,7 @@ export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
             ) : (
               <Cloud size={14} />
             )}
-            {statusText[status]}
+            <span>{!online ? "Sem conexão" : statusText[status]}</span>
           </span>
         </div>
         <div className="editor-actions">
@@ -450,18 +492,16 @@ export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
             <Download size={16} />
             <span>Exportar</span>
           </button>
-          <button
-            disabled={status === "saving" || status === "conflict"}
-            onClick={() => void save()}
-          >
-            <Save size={16} />
-            <span>
-              {status === "error" ? "Tentar novamente" : "Salvar agora"}
-            </span>
-          </button>
+          {status === "error" && online && (
+            <button className="secondary" onClick={() => void save()}>
+              Tentar novamente
+            </button>
+          )}
         </div>
       </header>
-      {(warning || message || status === "conflict") && (
+      {(warning ||
+        status === "conflict" ||
+        (message && status !== "error")) && (
         <div className="editor-notice" role="alert">
           <span>
             {message ||
@@ -478,35 +518,15 @@ export default function Editor({ id, userId, theme, onBack, onOpen }: Props) {
         </div>
       )}
       <div className="editor-canvas">
-        <Excalidraw
-          key={id}
-          excalidrawAPI={(value) => {
-            api.current = value;
-          }}
-          initialData={{
-            ...loaded.snapshot.scene,
-            files: loaded.snapshot.files,
-          }}
-          onChange={change}
+        <NativeCanvas
+          snapshot={loaded.snapshot}
           theme={theme}
-          langCode="pt-BR"
-          name={loaded.board.titulo}
-        >
-          <MainMenu>
-            <MainMenu.DefaultItems.LoadScene />
-            <MainMenu.Item onSelect={() => void save()}>
-              Salvar na nuvem
-            </MainMenu.Item>
-            <MainMenu.Item onSelect={download}>
-              Exportar .excalidraw
-            </MainMenu.Item>
-            <MainMenu.DefaultItems.SaveAsImage />
-            <MainMenu.DefaultItems.Help />
-            <MainMenu.DefaultItems.ClearCanvas />
-            <MainMenu.Separator />
-            <MainMenu.DefaultItems.ChangeCanvasBackground />
-          </MainMenu>
-        </Excalidraw>
+          title={loaded.board.titulo}
+          onChange={change}
+          onExport={download}
+          onSave={save}
+          onThemeChange={onThemeChange}
+        />
       </div>
     </div>
   );

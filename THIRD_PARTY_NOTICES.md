@@ -7,3 +7,5 @@ Fontes do editor são redistribuídas como assets não modificados do próprio p
 O projeto não é serviço oficial Excalidraw nem Excalidraw+. Não utiliza recursos privados do produto comercial.
 
 brModelo é ferramenta externa de Carlos Henrique Cândido e colaboradores, disponibilizada sob GPL-3.0 em https://github.com/chcandido/brModelo. É usada para produzir/reabrir o DER editável e sua exportação, sem inclusão de suas classes no aplicativo web. Os scripts usam o JAR oficial mantido em work/ e não distribuem cópia modificada da ferramenta.
+
+O posicionamento da caixa nativa de texto em @excalidraw/excalidraw 0.18.1 recebe um backport localizado do algoritmo getEditorPlacement do projeto original, sob a mesma licença MIT. Fonte, commit, limites e aplicação reproduzível: docs/editor-stability.md e scripts/patch-editor-text.mjs.

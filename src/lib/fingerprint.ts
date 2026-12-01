@@ -7,6 +7,9 @@ export function fingerprint(snapshot: Snapshot): string {
     // Excalidraw restores a null list of bound elements as an empty list.
     // Both represent no bindings; opening the editor must not create a revision.
     if (_key === "boundElements" && value === null) return [];
+    // Freehand's temporary pointer marker is reset by native scene restoration.
+    // Its points contain the actual drawing; the marker is not an edit.
+    if (_key === "lastCommittedPoint") return null;
     if (value && typeof value === "object" && !Array.isArray(value)) {
       const record = value as Record<string, unknown>;
       return Object.fromEntries(

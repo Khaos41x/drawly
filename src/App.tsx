@@ -139,6 +139,7 @@ export default function App() {
           theme={theme}
           onBack={() => setActive(null)}
           onOpen={setActive}
+          onThemeChange={setTheme}
         />
       </Suspense>
     );

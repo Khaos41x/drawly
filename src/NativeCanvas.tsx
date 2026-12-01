@@ -1,0 +1,78 @@
+import { memo, useMemo, useRef, useCallback } from "react";
+import { Excalidraw, MainMenu } from "@excalidraw/excalidraw";
+import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import type { Snapshot } from "./lib/model";
+
+const nativeUIOptions = { canvasActions: { toggleTheme: true } };
+
+// Persistence feedback never becomes an editor prop. The scene is supplied once
+// on mount; confirmed cloud saves only advance the revision held by Editor.
+export const NativeCanvas = memo(function NativeCanvas({
+  snapshot,
+  theme,
+  title,
+  onChange,
+  onExport,
+  onSave,
+  onThemeChange,
+}: {
+  snapshot: Snapshot;
+  theme: "light" | "dark";
+  title: string;
+  onChange: (
+    elements: readonly ExcalidrawElement[],
+    state: AppState,
+    files: BinaryFiles,
+  ) => void;
+  onExport: () => void;
+  onSave: () => Promise<boolean>;
+  onThemeChange: (theme: "light" | "dark") => void;
+}) {
+  const initialData = useMemo(
+    () => ({ ...snapshot.scene, files: snapshot.files }),
+    [snapshot],
+  );
+  const previousNativeTheme = useRef(theme);
+  const change = useCallback(
+    (
+      elements: readonly ExcalidrawElement[],
+      state: AppState,
+      files: BinaryFiles,
+    ) => {
+      // A controlled prop is acknowledged after the native editor's update.
+      // Only a new native transition (e.g. the keyboard shortcut) travels back up;
+      // an old value reported during a parent update must not undo that update.
+      const nativeThemeChanged = previousNativeTheme.current !== state.theme;
+      previousNativeTheme.current = state.theme;
+      if (nativeThemeChanged && state.theme !== theme)
+        onThemeChange(state.theme);
+      onChange(elements, state, files);
+    },
+    [onChange, onThemeChange, theme],
+  );
+  return (
+    <Excalidraw
+      initialData={initialData}
+      onChange={change}
+      theme={theme}
+      langCode="pt-BR"
+      name={title}
+      UIOptions={nativeUIOptions}
+    >
+      <MainMenu>
+        <MainMenu.DefaultItems.LoadScene />
+        <MainMenu.Item onSelect={() => void onSave()}>
+          Salvar na nuvem
+        </MainMenu.Item>
+        <MainMenu.Item onSelect={onExport}>Exportar .excalidraw</MainMenu.Item>
+        <MainMenu.DefaultItems.SaveAsImage />
+        <MainMenu.DefaultItems.Help />
+        <MainMenu.DefaultItems.ClearCanvas />
+        <MainMenu.Separator />
+        <MainMenu.DefaultItems.ChangeCanvasBackground />
+        <MainMenu.DefaultItems.ToggleTheme onSelect={onThemeChange} />
+      </MainMenu>
+    </Excalidraw>
+  );
+});

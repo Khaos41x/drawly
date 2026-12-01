@@ -62,27 +62,27 @@ try {
   await a.getByRole("button", { name: "Criar quadro", exact: true }).click();
   await a.getByRole("radio", { name: "Retângulo", exact: true }).waitFor();
   await draw(a, "Retângulo", 500, 350);
-  await a.getByRole("button", { name: "Salvar agora", exact: true }).click();
-  await expect(a.getByRole("status")).toContainText("Sincronizado", {
+  await a.keyboard.press("Control+s");
+  await expect(a.getByRole("status")).toContainText("Todas as alterações salvas.", {
     timeout: 30000,
   });
   console.log("Primeiro desenho sincronizado");
   await b.goto(origin);
   await b.getByRole("button", { name: title, exact: true }).click();
   await b.getByRole("radio", { name: "Retângulo", exact: true }).waitFor();
-  await expect(b.getByRole("status")).toContainText("Sincronizado", {
+  await expect(b.getByRole("status")).toContainText("Todas as alterações salvas.", {
     timeout: 30000,
   });
   console.log("Segunda aba carregada");
   await draw(a, "Elipse", 700, 520);
-  await a.getByRole("button", { name: "Salvar agora", exact: true }).click();
-  await expect(a.getByRole("status")).toContainText("Sincronizado", {
+  await a.keyboard.press("Control+s");
+  await expect(a.getByRole("status")).toContainText("Todas as alterações salvas.", {
     timeout: 30000,
   });
   console.log("Primeira aba gravou nova revisão");
   await draw(b, "Losango", 800, 300);
-  await b.getByRole("button", { name: "Salvar agora", exact: true }).click();
-  await expect(b.getByRole("status")).toContainText("Conflito entre revisões", {
+  await b.keyboard.press("Control+s");
+  await expect(b.getByRole("status")).toContainText("Conflito de edição", {
     timeout: 30000,
   });
   const downloadP = b.waitForEvent("download");
@@ -97,7 +97,7 @@ try {
   await expect(b.getByText(`${title} (cópia)`, { exact: true })).toBeVisible({
     timeout: 30000,
   });
-  await expect(b.getByRole("status")).toContainText("Sincronizado", {
+  await expect(b.getByRole("status")).toContainText("Todas as alterações salvas.", {
     timeout: 30000,
   });
   console.log(

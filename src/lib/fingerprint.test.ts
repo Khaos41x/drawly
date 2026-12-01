@@ -5,6 +5,46 @@ import type { Snapshot } from "./model";
 const snapshot = (scene: unknown) => ({ scene, files: {} }) as Snapshot;
 
 describe("JSONB scene comparison", () => {
+  it("ignores a restored freehand pointer marker while preserving stroke points", () => {
+    const saved = snapshot({
+      elements: [
+        {
+          type: "freedraw",
+          points: [
+            [0, 0],
+            [12, 30],
+          ],
+          lastCommittedPoint: [12, 30],
+        },
+      ],
+    });
+    const restored = snapshot({
+      elements: [
+        {
+          type: "freedraw",
+          points: [
+            [0, 0],
+            [12, 30],
+          ],
+          lastCommittedPoint: null,
+        },
+      ],
+    });
+    const edited = snapshot({
+      elements: [
+        {
+          type: "freedraw",
+          points: [
+            [0, 0],
+            [15, 30],
+          ],
+          lastCommittedPoint: null,
+        },
+      ],
+    });
+    expect(fingerprint(saved)).toBe(fingerprint(restored));
+    expect(fingerprint(saved)).not.toBe(fingerprint(edited));
+  });
   it("does not treat server object-key ordering as an edit", () => {
     const exported = snapshot({
       type: "excalidraw",

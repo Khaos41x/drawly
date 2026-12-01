@@ -4,3 +4,5 @@ const target = new URL('../public/excalidraw-assets/fonts/', import.meta.url);
 await mkdir(target, { recursive: true });
 await cp(source, target, { recursive: true });
 console.log('Fontes do editor copiadas para public/excalidraw-assets/fonts.');
+
+await import("./patch-editor-text.mjs");

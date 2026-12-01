@@ -50,7 +50,7 @@ Capa preenchida com instituição CEMI, cinco integrantes e turma 1ºA. Arquivos
 
 MVP sem compartilhamento, histórico ou colaboração simultânea. Arquivos até 10 MiB; imagens registradas somam até 50 MiB por quadro, contando hashes distintos. Imagens retiradas da cena permanecem até excluir o quadro, para preservar recuperação/undo. Cenas sem bytes até 5 MiB; importação até 100 MiB.
 
-Somente “Sincronizado” confirma nuvem. Rascunhos locais complementam recuperação; apagar dados do navegador antes da sincronização pode apagá-los. Duas abas com revisão diferente geram conflito; salvar cópia preserva o conteúdo. Exportar `.excalidraw` permite guardar backup fora do site.
+Somente “Todas as alterações salvas.” confirma nuvem. Rascunhos locais complementam recuperação; apagar dados do navegador antes da sincronização pode apagá-los. Duas abas com revisão diferente geram conflito; salvar cópia preserva o conteúdo. Exportar `.excalidraw` permite guardar backup fora do site.
 
 Supabase Free tem cotas e pausa por inatividade. Não é armazenamento ilimitado nem backup automático garantido. Veja limites e fontes no PLAN.md.
 
@@ -66,7 +66,9 @@ Projeto independente, sem afiliação com Excalidraw/Excalidraw+. Editor MIT; av
 
 1. Acessar https://excalidraw-cloud-7ya.pages.dev e escolher **Entrar com GitHub**. O primeiro acesso cria o perfil; a autorização pede somente leitura do e-mail.
 2. Criar uma pasta, se desejar, e selecionar **Novo quadro**. Desenhar e inserir imagens usando o editor oficial.
-3. Aguardar **Sincronizado** ou usar **Salvar agora**. Se houver erro ou conflito, preservar o rascunho, exportar ou salvar uma cópia antes de limpar os dados locais.
+3. Aguardar **Todas as alterações salvas.** O salvamento é automático. Se houver erro ou conflito, preservar o rascunho, exportar ou salvar uma cópia antes de limpar os dados locais.
 4. Entrar com a mesma conta em outro navegador/dispositivo e abrir o quadro na lista. Exportar gera um `.excalidraw` com as imagens para backup.
 
 Supabase e Cloudflare mantêm a aplicação sem depender da VM. As cotas e a pausa por inatividade do plano gratuito continuam aplicáveis. Backup operacional completo ainda precisa de ensaio de restauração; a exportação nativa com imagens foi testada.
+
+A experiência do editor e o autosave estão documentados em `docs/editor-stability.md`; Ctrl+S/menu são alternativas opcionais e a retentativa aparece quando há falha.

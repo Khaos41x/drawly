@@ -12,9 +12,16 @@ export function captureScene(
   const active = elements.filter((element) => !element.isDeleted);
   // Only exported state affects cloud autosave. Pointer, selection and tool changes do not.
   const exported = JSON.parse(
-    serializeAsJSON(active, appState, files, "local"),
+    serializeAsJSON(active, appState, {}, "local"),
   ) as Scene & { files?: BinaryFiles };
-  const selectedFiles = exported.files || {};
+  // Keep immutable image bytes outside JSON serialization on every keystroke.
+  // The native export below still includes the complete selected BinaryFiles.
+  const selectedFiles: BinaryFiles = {};
+  for (const element of active) {
+    if (element.type === "image" && element.fileId && files[element.fileId]) {
+      selectedFiles[element.fileId] = { ...files[element.fileId] };
+    }
+  }
   delete exported.files;
   return { scene: exported, files: selectedFiles };
 }

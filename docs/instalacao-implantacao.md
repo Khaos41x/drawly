@@ -20,7 +20,7 @@ Só após autorização de publicação: criar projeto Pages dedicado, conectar 
 
 ## Demonstração principal
 
-Entrar com conta de teste, criar quadro, desenhar e inserir imagem, salvar e aguardar Sincronizado. Exportar backup. Encerrar sessão, abrir novo contexto do navegador sem dados anteriores, autenticar e recuperar o quadro e imagem. Registrar resultado como executado somente após concluir esse cenário no serviço real.
+Entrar com conta de teste, criar quadro, desenhar e inserir imagem, salvar e aguardar “Todas as alterações salvas.”. Exportar backup. Encerrar sessão, abrir novo contexto do navegador sem dados anteriores, autenticar e recuperar o quadro e imagem. Registrar resultado como executado somente após concluir esse cenário no serviço real.
 
 ## Backup
 
@@ -34,7 +34,7 @@ Exportar cada quadro como .excalidraw inclui imagens. Backup operacional exige d
 - Organização dedicada Excalidraw Cloud, plano Free, São Paulo; quatro tabelas, RLS e bucket privado `quadros-imagens`.
 - OAuth GitHub configurado, homepage no domínio Pages e callback `https://mbhgkjekulzhdyvpgqge.supabase.co/auth/v1/callback`; somente escopo `user:email` no login. Credencial OAuth permanece no provedor gerenciado, fora do Git e frontend.
 
-Entrar com GitHub, criar quadro/pasta, desenhar e aguardar “Sincronizado”. O mesmo login recupera os quadros em outros dispositivos. “Exportar” oferece backup nativo com imagens. Estados pendentes ou de falha requerem sincronizar ou exportar antes de limpar o navegador.
+Entrar com GitHub, criar quadro/pasta, desenhar e aguardar “Todas as alterações salvas.”. O mesmo login recupera os quadros em outros dispositivos. “Exportar” oferece backup nativo com imagens. Estados pendentes ou de falha requerem sincronizar ou exportar antes de limpar o navegador.
 
 A hospedagem foi feita por Direct Upload do `dist` compilado com `.env.local` contendo somente URL e chave pública. Atualizar: `npm ci`, checks pertinentes, `npm run build`, compactar o **conteúdo** de `dist` e enviar como nova implantação de produção ao mesmo projeto Cloudflare Pages. Não enviar `.env.test`, credenciais, fontes ou `work` como assets do site. A cópia local e o processo Vite podem ficar desligados após a implantação.
 

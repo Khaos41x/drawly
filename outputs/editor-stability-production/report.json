@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-01T17:00:03.385Z",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "checks": [
+    "Digitação real: acentos, espaços, exclusão e linhas em zoom 50/80/100/130/200%; zero deslocamento interno nos frames",
+    "Edição continua durante RPC lenta; última digitação confirmada sem troca de textarea/canvas, perda de foco ou deslocamento do layout",
+    "Texto longo e digitação rápida preservados na nuvem",
+    "Edição contínua por mais de 15 segundos salva durante a digitação e confirma o conteúdo final",
+    "Mover ponteiro e cursor não grava o banco",
+    "Rascunho durante offline sincroniza automaticamente ao reconectar",
+    "Falha de rede não desloca canvas; tentativa manual só aparece no erro e confirma gravação",
+    "Imagem privada salva uma vez; continuar desenhando não reenvia bytes",
+    "Seleção, movimentação, desfazer e refazer nativos persistidos",
+    "Redimensionamento nativo salvo sem reconstruir elementos",
+    "Desenho livre nativo preservado",
+    "Movimentação do canvas por espaço/arraste sem gravação desnecessária",
+    "Recarregar após confirmação recupera elementos e imagem",
+    "Menu nativo alterna tema claro/escuro com a aplicação integrada",
+    "Atalho nativo de tema não cria ciclo de atualização React",
+    "Biblioteca nativa e canvas responsivo em viewport móvel",
+    "Contexto realmente novo sem IndexedDB/cache recupera cena e bytes"
+  ],
+  "network": {
+    "saves": 19,
+    "uploads": 1
+  },
+  "status": "passed",
+  "frames": 353,
+  "maxPaintedScroll": 0,
+  "pageErrors": [],
+  "auth": "JWTs fictícios válidos; não reexecuta OAuth"
+}

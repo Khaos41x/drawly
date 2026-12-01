@@ -4,6 +4,8 @@ Data da investigação: **27/11/2026**. Estado: **aprovado pelo usuário; implem
 
 ### Ajustes registrados na implementação
 
+- Estabilização de 01/12/2026: autosave como ação padrão, sem botão manual principal; menu/Ctrl+S opcionais preservados. Componente nativo isolado do estado de persistência e backport localizado do posicionamento de texto oficial para a versão 0.18.1, aplicado e verificado no postinstall. Diagnóstico, fontes e resultados reais em docs/editor-stability.md e PROGRESS.md. Nenhuma mudança de schema.
+
 - A comparação de cenas normaliza ordem de propriedades JSONB e vínculos vazios restaurados pelo editor; abrir uma cena existente não deve criar uma revisão artificial. Concorrência real e salvamento de cópia validados em duas abas no domínio público. OAuth GitHub real configurado e validado.
 
 - Hospedagem inicial publicada por Cloudflare Pages Direct Upload, sem integração Git adicional. Supabase real validado; catálogo remoto corresponde ao modelo. Vitest atualizado para 5.1.2 após auditoria, sem alteração da arquitetura da aplicação.

@@ -44,12 +44,12 @@
 body {
   margin: 0;
 }
-button,
-input,
-select {
+button:where(:not(.excalidraw *)),
+input:where(:not(.excalidraw *)),
+select:where(:not(.excalidraw *)) {
   font: inherit;
 }
-button {
+button:where(:not(.excalidraw *)) {
   min-height: 42px;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -67,21 +67,21 @@ button {
     background-color 0.16s,
     border-color 0.16s;
 }
-button:hover {
+button:where(:not(.excalidraw *)):hover {
   background: var(--primary-hover);
 }
-button:disabled {
+button:where(:not(.excalidraw *)):disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
+button:where(:not(.excalidraw *)):focus-visible,
+input:where(:not(.excalidraw *)):focus-visible,
+select:where(:not(.excalidraw *)):focus-visible {
   outline: 3px solid #a69ae4;
   outline-offset: 3px;
 }
-input,
-select {
+input:where(:not(.excalidraw *)),
+select:where(:not(.excalidraw *)) {
   color: var(--ink);
   background: var(--panel);
   border: 1px solid var(--line);
@@ -90,15 +90,15 @@ select {
   min-height: 43px;
   font-size: 14px;
 }
-h1,
-h2,
-p {
+h1:where(:not(.excalidraw *)),
+h2:where(:not(.excalidraw *)),
+p:where(:not(.excalidraw *)) {
   margin: 0;
 }
-button svg {
+button:where(:not(.excalidraw *)) svg {
   flex-shrink: 0;
 }
-a {
+a:where(:not(.excalidraw *)) {
   color: var(--primary);
 }
 .secondary {
@@ -803,6 +803,7 @@ a {
 
 .editor-page {
   height: 100dvh;
+  position: relative;
   display: flex;
   flex-direction: column;
   background: var(--panel);
@@ -813,10 +814,12 @@ a {
   gap: 13px;
   padding: 10px 17px;
   border-bottom: 1px solid var(--line);
-  min-height: 73px;
+  height: 73px;
+  flex: 0 0 73px;
 }
 .editor-title {
   min-width: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -833,7 +836,16 @@ a {
   align-items: center;
   gap: 5px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
+  height: 18px;
+  white-space: nowrap;
+}
+.sync-status > svg {
+  flex: 0 0 14px;
+}
+.sync-status > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .sync-status.synced {
   color: #4d765e;
@@ -857,6 +869,14 @@ a {
   min-height: 0;
 }
 .editor-notice {
+  position: absolute;
+  top: 145px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 24px));
+  z-index: 10;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--tint);
   color: var(--ink);
   font-size: 12px;
@@ -916,9 +936,9 @@ a {
   color: var(--ink);
 }
 [data-theme="dark"]
-  button:not(.secondary):not(.text-button):not(.icon-button):not(.nav-item):not(
-    .board-preview
-  ):not(.board-title) {
+  button:where(:not(.excalidraw *)):not(.secondary):not(.text-button):not(
+    .icon-button
+  ):not(.nav-item):not(.board-preview):not(.board-title) {
   color: #211b35;
 }
 [data-theme="dark"] .danger {
