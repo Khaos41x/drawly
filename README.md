@@ -4,7 +4,7 @@ Editor oficial Excalidraw com quadros privados, pastas e persistência no Supaba
 
 ## Estado da entrega
 
-Aplicação publicada em https://excalidraw-cloud-7ya.pages.dev; repositório privado https://github.com/Khaos41x/excalidraw-cloud. Supabase dedicado configurado com migration, RLS e Storage privado. Dez grupos de integração remota passaram; frontend em produção recuperou desenho e imagem em contexto Chromium novo sem cache. Login GitHub OAuth permanece pendente da confirmação pessoal exigida pelo GitHub ao gerar o segredo do aplicativo. Consulte `PROGRESS.md` e `docs/testes-cloud.md` para evidências e limites.
+Aplicação publicada em https://excalidraw-cloud-7ya.pages.dev; repositório privado https://github.com/Khaos41x/excalidraw-cloud. Supabase dedicado configurado com migration, RLS e Storage privado. Dez grupos de integração remota passaram; frontend em produção recuperou desenho e imagem em contexto Chromium novo sem cache. Cadastro e login GitHub OAuth validados no endereço público; logout, novo login e reabertura do quadro com imagem passaram. Consulte `PROGRESS.md` e `docs/testes-cloud.md` para evidências e limites.
 
 ## Executar
 
@@ -61,3 +61,12 @@ Cloudflare Pages: build `npm run build`, saída `dist`, Node compatível e vari�
 ## Licenças
 
 Projeto independente, sem afiliação com Excalidraw/Excalidraw+. Editor MIT; avisos em `THIRD_PARTY_NOTICES.md` e `LICENSE-EXCALIDRAW`. O brModelo oficial é ferramenta externa GPL-3.0, baixada somente para geração do DER; seu JAR não é incorporado ao frontend.
+
+## Usar a aplicação publicada
+
+1. Acessar https://excalidraw-cloud-7ya.pages.dev e escolher **Entrar com GitHub**. O primeiro acesso cria o perfil; a autorização pede somente leitura do e-mail.
+2. Criar uma pasta, se desejar, e selecionar **Novo quadro**. Desenhar e inserir imagens usando o editor oficial.
+3. Aguardar **Sincronizado** ou usar **Salvar agora**. Se houver erro ou conflito, preservar o rascunho, exportar ou salvar uma cópia antes de limpar os dados locais.
+4. Entrar com a mesma conta em outro navegador/dispositivo e abrir o quadro na lista. Exportar gera um `.excalidraw` com as imagens para backup.
+
+Supabase e Cloudflare mantêm a aplicação sem depender da VM. As cotas e a pausa por inatividade do plano gratuito continuam aplicáveis. Backup operacional completo ainda precisa de ensaio de restauração; a exportação nativa com imagens foi testada.

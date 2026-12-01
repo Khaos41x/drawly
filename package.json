@@ -29,7 +29,8 @@
     "format:check": "prettier --check src",
     "postinstall": "node scripts/copy-editor-assets.mjs",
     "test:production": "node --env-file=.env.test scripts/test-production.mjs",
-    "check:model:remote": "node scripts/check-remote-catalog.mjs"
+    "check:model:remote": "node scripts/check-remote-catalog.mjs",
+    "test:concurrency": "node --env-file=.env.test scripts/test-concurrency.mjs"
   },
   "dependencies": {
     "@excalidraw/excalidraw": "0.18.1",

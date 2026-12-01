@@ -25,3 +25,17 @@ Entrar com conta de teste, criar quadro, desenhar e inserir imagem, salvar e agu
 ## Backup
 
 Exportar cada quadro como .excalidraw inclui imagens. Backup operacional exige dump de banco, migrations e cópia separada dos objetos Storage com manifesto/hashes. Dump não contém bytes Storage. Guardar fora do projeto cloud/Git público e testar restauração em ambiente descartável. Para apagar conta, limpar quadros/objetos, pastas e perfil antes de auth.users; as FKs RESTRICT evitam exclusão de identidade deixando recursos sem proprietário.
+
+## Ambiente publicado e uso diário — 30/11/2026
+
+- Aplicação: https://excalidraw-cloud-7ya.pages.dev
+- Código privado: https://github.com/Khaos41x/excalidraw-cloud
+- Supabase: https://supabase.com/dashboard/project/mbhgkjekulzhdyvpgqge
+- Organização dedicada Excalidraw Cloud, plano Free, São Paulo; quatro tabelas, RLS e bucket privado `quadros-imagens`.
+- OAuth GitHub configurado, homepage no domínio Pages e callback `https://mbhgkjekulzhdyvpgqge.supabase.co/auth/v1/callback`; somente escopo `user:email` no login. Credencial OAuth permanece no provedor gerenciado, fora do Git e frontend.
+
+Entrar com GitHub, criar quadro/pasta, desenhar e aguardar “Sincronizado”. O mesmo login recupera os quadros em outros dispositivos. “Exportar” oferece backup nativo com imagens. Estados pendentes ou de falha requerem sincronizar ou exportar antes de limpar o navegador.
+
+A hospedagem foi feita por Direct Upload do `dist` compilado com `.env.local` contendo somente URL e chave pública. Atualizar: `npm ci`, checks pertinentes, `npm run build`, compactar o **conteúdo** de `dist` e enviar como nova implantação de produção ao mesmo projeto Cloudflare Pages. Não enviar `.env.test`, credenciais, fontes ou `work` como assets do site. A cópia local e o processo Vite podem ficar desligados após a implantação.
+
+O catálogo real foi comparado com o acadêmico sem divergência; não foi necessário regenerar ou mudar a estética dos oito documentos/páginas aprovados. Relatórios de testes no diretório outputs distinguem API, Chromium limpo e OAuth pelo navegador integrado. Restauração de backup operacional completo não foi executada.

@@ -3,7 +3,7 @@
 O script `scripts/test-cloud.mjs` utiliza **Auth getUser, Data API/RPC e Storage
 reais**. Não usa service_role, não cria identidades e não simula respostas.
 O teste só pode ser executado depois de preparar as sessões e autorizar o uso do
-projeto novo dedicado. Não foi executado remotamente nesta entrega inicial.
+projeto novo dedicado. A primeira entrega local não executava esse teste; a execução remota aprovada está registrada ao final deste documento.
 
 ## Preparação
 
@@ -68,4 +68,10 @@ node --env-file=.env.test scripts/test-production.mjs
 
 Exige Chromium do Playwright e duas sessões fictícias válidas no projeto dedicado; usa somente chave pública. Cria uma pasta e quadros fictícios na conta A, desenha, insere PNG, confirma autosave pela resposta Supabase, exporta, simula offline, reconecta, sai, abre contexto sem cache e recupera o conteúdo, reimporta e confere isolamento visual B. Preserva os exemplos fictícios e grava relatório/screenshots em outputs. Usa fallback HTML de seleção de imagem, sem File System Access API, no Chromium headless. Logout invalida a sessão usada: renovar JWT antes de nova execução. Nunca reutilizar dados institucionais.
 
-A sessão Auth é fornecida ao navegador somente para esse teste. Cadastro/login OAuth GitHub e novo login humano após limpeza seguem pendentes da confirmação de identidade exigida pelo GitHub. A recuperação de dados na nuvem foi comprovada; esse teste não substitui a validação do fluxo OAuth.
+A sessão Auth é fornecida ao navegador somente para esse teste. O fluxo OAuth foi validado separadamente após a confirmação pessoal do GitHub: cadastro, retorno ao site, importação e salvamento de quadro com imagem, logout, fechamento da aba, novo login e reabertura. As duas exportações possuem elementos e bytes de imagem idênticos. Relatório `outputs/testes-oauth.json`. A nova aba IAB compartilha o armazenamento da origem e não é declarada como contexto sem cache; essa condição foi testada separadamente pelo Chromium com contas fictícias.
+
+### Concorrência pela interface
+
+`node --env-file=.env.test scripts/test-concurrency.mjs` passou na versão de produção corrigida. Duas abas abrem a mesma revisão; uma grava, outra tenta gravar e recebe conflito; exportação conserva os elementos pendentes e a opção de cópia cria um novo quadro com o rascunho. Relatório `outputs/testes-concorrencia-ui.json`. Requer sessão fictícia válida; deixa quadros fictícios da execução na conta de teste.
+
+A execução inicial identificou alterações artificiais causadas por ordem das propriedades JSONB e normalização de vínculos vazios do editor. Regressão coberta por três testes unitários adicionais; onze testes unitários no total passaram. Não houve mudança de schema.

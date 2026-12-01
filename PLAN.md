@@ -4,6 +4,8 @@ Data da investigação: **27/11/2026**. Estado: **aprovado pelo usuário; implem
 
 ### Ajustes registrados na implementação
 
+- A comparação de cenas normaliza ordem de propriedades JSONB e vínculos vazios restaurados pelo editor; abrir uma cena existente não deve criar uma revisão artificial. Concorrência real e salvamento de cópia validados em duas abas no domínio público. OAuth GitHub real configurado e validado.
+
 - Hospedagem inicial publicada por Cloudflare Pages Direct Upload, sem integração Git adicional. Supabase real validado; catálogo remoto corresponde ao modelo. Vitest atualizado para 5.1.2 após auditoria, sem alteração da arquitetura da aplicação.
 
 - Usado npm/package-lock.json em vez de instalar Yarn na VM; preservadas as tecnologias e o pacote oficial fixado em 0.18.1.

@@ -18,9 +18,7 @@ export function captureScene(
   delete exported.files;
   return { scene: exported, files: selectedFiles };
 }
-export function fingerprint(snapshot: Snapshot): string {
-  return JSON.stringify(snapshot.scene);
-}
+export { fingerprint } from "./fingerprint";
 export async function importScene(file: File): Promise<Snapshot> {
   if (file.size > 100 * 1024 * 1024)
     throw new Error("O arquivo excede o limite de importação de 100 MiB.");

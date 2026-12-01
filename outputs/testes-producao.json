@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-01T00:23:02.290Z",
+  "at": "2026-12-01T00:42:41.044Z",
   "url": "https://excalidraw-cloud-7ya.pages.dev",
   "status": "passed",
-  "oauth": "Pendente de confirmação pessoal GitHub; sessões fictícias válidas inseridas no contexto do teste",
+  "oauth": "Não exercitado por este script; OAuth real validado separadamente em testes-oauth.json",
   "checks": [
     "pasta e quadro criados pela UI",
     "desenho no editor oficial",

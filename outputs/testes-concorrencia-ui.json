@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-01T00:42:05.157Z",
+  "status": "passed",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "checks": [
+    "Duas abas com a mesma revisão",
+    "Primeira aba salva alteração na nuvem",
+    "Segunda aba recebe conflito, sem sobrescrever",
+    "Exportação mantém losango pendente",
+    "Salvar como novo quadro preserva a edição em cópia"
+  ],
+  "data": "Somente figuras e contas fictícias"
+}

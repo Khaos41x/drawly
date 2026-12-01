@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-30",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "status": "passed",
+  "method": "OAuth GitHub real pelo navegador integrado, com dados de quadro fictícios",
+  "checks": [
+    "Provedor GitHub habilitado no Supabase dedicado",
+    "Homepage de produção e callback exato configurados",
+    "Cadastro no primeiro login OAuth e retorno ao domínio público",
+    "Permissão solicitada pelo provedor: user:email",
+    "Quadro nativo com PNG importado e sincronizado",
+    "Logout confirmado; aba encerrada",
+    "Nova aba e novo login OAuth",
+    "Reabertura do quadro e imagem recuperada",
+    "Elementos e bytes das duas exportações comparados: idênticos"
+  ],
+  "limits": [
+    "A nova aba IAB compartilha o armazenamento de origem; não foi declarada como contexto sem cache",
+    "Contexto Chromium novo sem cache foi validado separadamente com sessões Auth fictícias em testes-producao.json"
+  ],
+  "elements": 2,
+  "files": 1
+}

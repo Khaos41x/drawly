@@ -94,3 +94,23 @@ Próximo passo: usuário concluir confirmação pessoal do GitHub; então conclu
 Push confirmado no GitHub privado: commit `6560464` em `origin/main`, verificado por `git ls-remote`. Pacote acadêmico final, fontes, migrations, catálogo remoto e relatórios reais incluídos. Sem segredos no conteúdo staged; arquivos binários marcados em .gitattributes para preservar bytes. Teste reproduzível de produção final passou com zero pageerrors e confirmação do autosave; relatório atualizado no repositório.
 
 Retomada após confirmação GitHub: aba 2 em `https://github.com/settings/applications/4069982/client_secret`, tela Confirm access. Concluir confirmação pessoal e geração do client secret na própria interface, sem enviar no chat. Em seguida configurar provedor GitHub no Supabase dedicado e substituir homepage temporária pelo domínio Pages; testar OAuth publicamente. As demais plataformas continuam autenticadas; não solicitar criação manual de recursos.
+
+## OAuth concluído e entrega funcional — 30/11/2026
+
+Usuário concluiu a confirmação pessoal e gerou o segredo do OAuth App GitHub. Segredo transferido diretamente para o provedor GitHub do Supabase dedicado, sem saída em logs/Git/variáveis VITE. Provedor confirmado ENABLED. Homepage atualizada ao domínio de produção; callback exato mantido, sem wildcard.
+
+Cadastro OAuth no primeiro acesso funcionou: GitHub → callback Supabase → domínio Pages → painel de quadros. Solicitado somente `user:email`. Importação de quadro fictício com PNG e salvamento na conta autenticada passaram. Logout, fechamento da aba, nova aba, novo login OAuth e reabertura recuperaram o quadro e a imagem. Comparação das exportações antes/depois: elementos idênticos e arquivos com id, MIME, created e bytes idênticos. Relatório `outputs/testes-oauth.json`.
+
+Limite da evidência: a nova aba do navegador integrado compartilha armazenamento por origem; não declarar esse ensaio isoladamente como limpeza de cache. O contexto Chromium realmente novo sem cache foi testado separadamente com contas fictícias e JWT Auth válido, no domínio público, conforme `outputs/testes-producao.json`. Em conjunto, os testes verificam o fluxo OAuth real e a independência da persistência em relação aos dados locais.
+
+Aplicação funcional disponível, banco privado real configurado, código e pacote acadêmico no repositório privado. Documentação de uso e implantação atualizada. Nenhum backend permanente na VM. Cotas e pausa por inatividade do plano gratuito se aplicam; quatro alertas baixos transitivos do editor permanecem. Backup/exportação nativa testado; restauração operacional completa de banco+Storage não foi executada.
+
+### Correção verificada de concorrência na entrega
+
+Teste adicional de duas abas revelou revisões indevidas ao abrir uma cena: JSONB altera a ordem das propriedades, e o editor restaura `boundElements: null` como lista vazia. Comparação da cena agora ignora a ordem de propriedades e reconhece esses vínculos vazios equivalentes, mantendo ordem das camadas e mudanças reais. Sem alteração de banco/arquitetura.
+
+Onze testes unitários passaram, incluindo regressões de JSONB, camadas e vínculos. Typecheck, lint e build passaram. Build corrigido publicado no mesmo Cloudflare Pages, pacote completo com 367 arquivos e CRC ZIP conferido; HTML de produção comparado com o build local e idêntico.
+
+Teste real de concorrência na versão final passou: primeira aba grava uma nova revisão; segunda aba recebe conflito; losango pendente permanece no arquivo exportado; “Salvar como novo quadro” cria cópia independente sincronizada. Relatório `outputs/testes-concorrencia-ui.json`; script `scripts/test-concurrency.mjs`, com sessões fictícias do projeto dedicado. As tentativas iniciais que revelaram a falha NÃO são contadas como aprovadas.
+
+Regressão final após publicação da correção: `npm run test:production` passou novamente — autosave confirmado por resposta RPC real, desenho/PNG, salvamento manual, falha offline, reconexão, logout, contexto Chromium novo sem cache, bytes recuperados, importação/exportação e isolamento visual B; zero pageerrors. Relatório atualizado. Nenhuma pendência de login/implantação; limites restantes são cotas/pausa Free, alertas transitivos baixos e restauração operacional não ensaiada.
