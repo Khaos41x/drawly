@@ -4,7 +4,7 @@ Editor oficial Excalidraw com quadros privados, pastas e persistência no Supaba
 
 ## Estado da entrega
 
-Implementação local real, com migrations e integração Supabase. Consulte `PROGRESS.md` para os testes executados. A validação remota depende de preparar as sessões Supabase/GitHub conforme protocolo do usuário; não há simulação de cloud na aplicação. Sem variáveis de ambiente, a aplicação mostra instruções de configuração e não afirma estar conectada.
+Aplicação publicada em https://excalidraw-cloud-7ya.pages.dev; repositório privado https://github.com/Khaos41x/excalidraw-cloud. Supabase dedicado configurado com migration, RLS e Storage privado. Dez grupos de integração remota passaram; frontend em produção recuperou desenho e imagem em contexto Chromium novo sem cache. Login GitHub OAuth permanece pendente da confirmação pessoal exigida pelo GitHub ao gerar o segredo do aplicativo. Consulte `PROGRESS.md` e `docs/testes-cloud.md` para evidências e limites.
 
 ## Executar
 
@@ -38,13 +38,13 @@ Tabelas: `perfis`, `pastas`, `quadros`, `arquivos_quadro`. Auth mantém credenci
 
 ## Documentação acadêmica
 
-- `outputs/der-logico.brM3`: formato nativo editável brModelo, verificado com classes oficiais e interface desktop.
-- `outputs/der-logico.png`: exportação de alta resolução.
-- `outputs/documentacao-academica.docx` e `.pdf`: capa, Apresentação, DER lógico, Dicionário e Modelo Físico.
-- `outputs/modelo-fisico.sql`: migrations completas em sequência.
-- `docs/modelo/catalogo-local.json`: catálogo do PostgreSQL aplicado localmente; deverá ser substituído/regenerado com o catálogo remoto antes de declarar validação Supabase concluída.
+- `outputs/documentacao-academica-revisada.docx` e `.pdf`: oito páginas; DOCX editável e PDF com texto selecionável, DER em paisagem.
+- `outputs/der-logico-revisado.brM3` e `.png`: DER nativo e exportação em alta resolução.
+- `outputs/modelo-fisico-completo.sql`: migration integral executável, incluindo funções, triggers e RLS.
+- `outputs/documentacao-academica-revisada.zip`: pacote final com os cinco arquivos acima.
+- `docs/modelo/catalogo-remoto.json`: extraído do projeto dedicado real; colunas, constraints, índices e políticas conferidos com o catálogo usado na documentação, sem divergências.
 
-Campos de instituição/turma/integrantes da capa dependem dos dados fornecidos pelo usuário. Não há nomes acadêmicos inventados. Scripts de geração: `scripts/generate-academic.py` e `scripts/brmodelo_generate.py`. Os documentos são gerados, não editados como cópias independentes do esquema.
+Capa preenchida com instituição CEMI, cinco integrantes e turma 1ºA. Arquivos anteriores preservados localmente para comparação. Fontes de geração em `scripts/generate-academic-revised.py` e `scripts/brmodelo_revised.py`.
 
 ## Limites e recuperação
 
@@ -56,7 +56,7 @@ Supabase Free tem cotas e pausa por inatividade. Não é armazenamento ilimitado
 
 ## Implantação
 
-Cloudflare Pages: build `npm run build`, saída `dist`, Node compatível e variáveis públicas do Supabase. Configure redirects OAuth para a URL exata. `public/_redirects` mantém rotas SPA; `public/_headers` aplica cabeçalhos básicos. A publicação externa exige autorização específica e ainda não foi realizada.
+Cloudflare Pages: build `npm run build`, saída `dist`, Node compatível e variáveis públicas do Supabase. Configure redirects OAuth para a URL exata. `public/_redirects` mantém rotas SPA; `public/_headers` aplica cabeçalhos básicos. Publicação autorizada e realizada por Direct Upload do build estático. Não depende de servidor na VM. Atualizações: gerar build com as mesmas variáveis públicas e enviar os conteúdos de `dist` ao projeto Pages dedicado; OAuth usa o domínio de produção exato.
 
 ## Licenças
 

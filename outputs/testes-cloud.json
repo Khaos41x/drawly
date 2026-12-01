@@ -1,0 +1,68 @@
+{
+  "kind": "Supabase remoto: Auth getUser + Data API/RPC + Storage real",
+  "projectRef": "mbhgkjekulzhdyvpgqge",
+  "startedAt": "2026-12-01T00:15:42.101Z",
+  "plannedGroups": 10,
+  "tests": [
+    {
+      "name": "Duas sessões Auth válidas e identidades distintas",
+      "status": "passed"
+    },
+    {
+      "name": "Criar pastas e quadros fictícios por RPC",
+      "status": "passed"
+    },
+    {
+      "name": "RLS impede leituras cruzadas e acesso anônimo",
+      "status": "passed"
+    },
+    {
+      "name": "DML direto e funções cruzadas não contornam permissões",
+      "status": "passed"
+    },
+    {
+      "name": "Storage privado recebe PNG real e registro confere metadados",
+      "status": "passed"
+    },
+    {
+      "name": "Storage impede download/upload cruzado e download anônimo",
+      "status": "passed"
+    },
+    {
+      "name": "Salvar cena e rejeitar revisão antiga, mantendo idempotência imediata",
+      "status": "passed"
+    },
+    {
+      "name": "Cliente limpo sem cache recupera cena e bytes íntegros",
+      "status": "passed"
+    },
+    {
+      "name": "Arquivo ativo não permite overwrite ou remoção",
+      "status": "passed"
+    },
+    {
+      "name": "Excluir pasta preserva quadro e incrementa revisão",
+      "status": "passed"
+    }
+  ],
+  "cleanup": [
+    {
+      "kind": "quadro",
+      "status": "removed"
+    },
+    {
+      "kind": "quadro",
+      "status": "removed"
+    },
+    {
+      "kind": "pasta",
+      "status": "removed"
+    }
+  ],
+  "limitations": [
+    "Não substitui teste de cadastro OAuth pelo navegador, build ou reimportação visual no editor."
+  ],
+  "finishedAt": "2026-12-01T00:15:47.018Z",
+  "passed": 10,
+  "status": "passed"
+}

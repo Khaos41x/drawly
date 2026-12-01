@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-01T00:23:02.290Z",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "status": "passed",
+  "oauth": "Pendente de confirmação pessoal GitHub; sessões fictícias válidas inseridas no contexto do teste",
+  "checks": [
+    "pasta e quadro criados pela UI",
+    "desenho no editor oficial",
+    "inserção de imagem pela UI",
+    "salvamento manual e automático",
+    "falha offline e recuperação",
+    "logout",
+    "recuperação de elementos e bytes em contexto novo sem cache",
+    "exportação e importação nativa",
+    "isolamento visual entre contas"
+  ],
+  "pageErrors": [],
+  "limitations": [
+    "OAuth não exercitado: sessões Auth fictícias válidas fornecidas ao navegador",
+    "Seletor de imagem usa fallback HTML sem File System Access API em Chromium headless",
+    "Quadros e pasta desta execução contêm somente dados fictícios e permanecem na conta de teste"
+  ]
+}

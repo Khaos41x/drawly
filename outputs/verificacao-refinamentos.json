@@ -1,0 +1,10 @@
+{
+  "pages": 8,
+  "landscapePage": 3,
+  "searchableText": true,
+  "fullPageRasterization": false,
+  "editableTables": 4,
+  "docxProtected": false,
+  "sqlSha256": "65b1cad0c8d2263893f4c57e7e7deeaf88012686e7abc683cd43c746f6207af0",
+  "sqlMatchesMigrationAndPackage": true
+}

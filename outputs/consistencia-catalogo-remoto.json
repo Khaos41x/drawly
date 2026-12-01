@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-01T00:20:03.137Z",
+  "projectRef": "mbhgkjekulzhdyvpgqge",
+  "result": "passed",
+  "tables": 4,
+  "columns": 26,
+  "checks": [
+    "Nomes, tipos, nulabilidade, defaults e comentários das colunas idênticos",
+    "PK, FK, UNIQUE e CHECK idênticos",
+    "Índices idênticos",
+    "Políticas RLS public e Storage idênticas",
+    "RLS ativo nas quatro tabelas"
+  ],
+  "note": "Diferenças permitidas: ordem das tabelas; metadados de motor/data; campos adicionais de catálogo tablespace=null e permissive=PERMISSIVE."
+}

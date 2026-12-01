@@ -158,6 +158,10 @@ for root in [doc.styles.element,doc.element]:
     for border in list(root.iter(qn('w:pBdr'))): border.getparent().remove(border)
 doc.save(out/'documentacao-academica.docx')
 academic_md=['# Documentação simplificada de banco de dados','', '# Excalidraw Cloud','', (ROOT/'docs/minimundo.md').read_text(encoding='utf-8'),(ROOT/'docs/requisitos-regras.md').read_text(encoding='utf-8'),'# Diagrama Entidade Relacionamento DER de Nível Lógico','', 'Arquivo editável: der-logico.brM3. Exportação: der-logico.png. Gerado do catálogo aplicado; ambiente: '+catalog['source']['environment'], '', '\n'.join(dictionary),'# Modelo Físico','', '```sql',all_sql,'```']
+cover_md = [metadata.get('instituicao','[Instituição pendente]'),
+            'Turma: '+metadata.get('turma','[informar turma]'),
+            '\n'.join('- '+name for name in metadata.get('integrantes',[]))]
+academic_md[4:4] = cover_md
 (out/'documentacao-academica.md').write_text('\n\n'.join(academic_md),encoding='utf-8')
 manifest={'catalog':args.catalog,'catalogSha256':hashlib.sha256((ROOT/args.catalog).read_bytes()).hexdigest(),'migrations':catalog['source'].get('migrations',[]),'tables':len(catalog['tables']),'columns':sum(len(t['columns']) for t in catalog['tables'])}
 (out/'consistencia-documentacao.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

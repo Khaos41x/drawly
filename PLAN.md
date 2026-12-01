@@ -4,6 +4,8 @@ Data da investigação: **27/11/2026**. Estado: **aprovado pelo usuário; implem
 
 ### Ajustes registrados na implementação
 
+- Hospedagem inicial publicada por Cloudflare Pages Direct Upload, sem integração Git adicional. Supabase real validado; catálogo remoto corresponde ao modelo. Vitest atualizado para 5.1.2 após auditoria, sem alteração da arquitetura da aplicação.
+
 - Usado npm/package-lock.json em vez de instalar Yarn na VM; preservadas as tecnologias e o pacote oficial fixado em 0.18.1.
 - PostgreSQL/PGlite permite testar migrations e políticas SQL sem Docker; schemas Auth/Storage substitutos são exclusivos dos testes. Validação Supabase real continua obrigatória e depende de sessão preparada.
 - brModelo oficial 3.3.2 funciona com o Java existente; formato nativo verificado é `.brM3`. DER gerado/reaberto com classes oficiais e aberto na interface desktop.

@@ -1,3 +1,5 @@
+> Registro cronológico: o estado atual está na seção mais recente. Pendências de sessões/publicação em seções anteriores são históricas.
+
 # Progresso da implementação
 
 Atualizado em 27/11/2026. Plano aprovado pelo usuário; implementação local concluída nesta etapa. **MVP ainda não validado de ponta a ponta: faltam projeto Supabase/OAuth e demonstração real em contexto limpo.**
@@ -44,7 +46,47 @@ Overrides específicos de nanoid e lodash-es eliminaram alertas altos da primeir
 
 1. Confirmar sessões prontas em https://supabase.com/dashboard (organização para projeto novo Free) e https://github.com/settings/developers (OAuth App). Solicitação enviada; nenhuma sessão autenticada usada sem confirmação.
 2. Se Supabase exigir senha administrativa, usuário a define no painel sem enviar no chat.
-3. Informar instituição, turma e nomes dos integrantes para a capa; pergunta enviada, sem resposta até este registro.
+3. Instituição e cinco integrantes recebidos e incorporados à capa. Falta somente informar a turma. Dados de geração da capa preservados localmente em work/capa.json.
 4. Publicação externa exige autorização específica posterior.
 
 Após confirmação: criar projeto dedicado, configurar OAuth, aplicar migrations, executar testes remotos e cenário principal; extrair catálogo remoto, regenerar DER/dicionário/documento e registrar resultados. Cloudflare preparado/documentado, sem publicação não autorizada.
+
+## Revisão acadêmica solicitada
+
+Documentação anterior preservada. Reconstrução a partir do DOCX público original e do PDF obrigatório do professor, com inspeção individual das 6 páginas de referência e 15 anteriores. Revisão final de 8 páginas: capa sem número, apresentação em uma página, DER na terceira página A4 paisagem, dicionário de cinco colunas com tabelas inteiras e modelo físico com destaque de sintaxe.
+
+Todas as 8 páginas finais foram renderizadas e abertas individualmente; usada confirmação em alta resolução e Poppler. DER reorganizado usando classes oficiais do brModelo e validado por reabertura nativa. DDL formatado executado em PostgreSQL/PGlite e comparado com o original: 26 colunas, tipos, nulabilidade e valores padrão iguais. SQL integral separado tem hash idêntico à migration; mecanismos complementares explicitamente indicados no documento. Nenhuma mudança de schema ou arquitetura.
+
+Entregáveis revisados têm nomes próprios com sufixo revisada/revisado; arquivos anteriores não foram sobrescritos. Esta revisão não declara validação Supabase Cloud.
+
+## Retomada em 30/11/2026
+
+Turma confirmada: 1ºA, já incorporada à capa. Revisão acadêmica concluída após nova inspeção individual das oito páginas. Corrigida falha de exportação Word que omitia o cabeçalho da tabela ARQUIVOS_QUADRO: tabelas inteiras usam cabeçalho normal sem repetição. Documentos anteriores preservados. SQL integral continua idêntico à migration; comparação de DDL formatado executada novamente com sucesso local. Pendência externa permanece: confirmação das sessões Supabase/GitHub para configuração e validação remota.
+
+O PDF de entrega usa páginas de impressão em 200 dpi para eliminar omissões de glifos da exportação Word em certas escalas. DOCX editável e exportação vetorial original permanecem preservados; o PDF de impressão não tem texto selecionável. DER nativo e PNG de alta resolução acompanham a entrega.
+
+## Refinamentos aprovados e implantação autorizada
+
+Publicação externa gratuita autorizada pelo usuário em 30/11/2026. Preparação conjunta das sessões Supabase/GitHub/Cloudflare solicitada; aguarda confirmação antes de interação autenticada.
+
+Mantidas oito páginas; DER em paisagem com legenda explícita de PK/FK/chaves compostas. Corrigida largura de Links para na tabela QUADROS. PDF agora usa texto nativo pesquisável/selecionável e linhas vetoriais, reconstruídos das posições e fontes da exportação Word; somente o DER permanece imagem de alta resolução, sem rasterizar páginas. DOCX contém quatro tabelas editáveis e não tem proteção de edição. SQL integral no ZIP corresponde byte a byte à migration. Relatório outputs/verificacao-refinamentos.json. Todas as oito páginas renderizadas e inspecionadas após os ajustes.
+
+## Provisionamento remoto iniciado
+
+Sessões Supabase/GitHub/Cloudflare confirmadas pelo usuário. Organização nova Excalidraw Cloud (zdohsesayqnusavprate), Free; projeto novo excalidraw-cloud (mbhgkjekulzhdyvpgqge), sa-east-1, saudável. Nenhum projeto anterior alterado. Data API ativada; grants automáticos de novas tabelas desativados. Credencial técnica guardada protegida por DPAPI local em work/.secrets (ignorado pelo Git). Próximo: aplicar migration, configurar OAuth e hospedagem, validar isolamento e recuperação no serviço real.
+
+## Implantação e validação remota — 30/11/2026
+
+- Projeto Supabase dedicado `mbhgkjekulzhdyvpgqge`, organização Excalidraw Cloud Free, região São Paulo; migration integral executada com sucesso no SQL Editor. Tabelas, constraints, índices, triggers, funções, RLS e bucket privado configurados.
+- Frontend publicado por Direct Upload em https://excalidraw-cloud-7ya.pages.dev, com URL e chave publishable dedicadas. HTTPS acessado com Chromium/Playwright; sem servidor permanente na VM.
+- Repositório privado criado: https://github.com/Khaos41x/excalidraw-cloud. Push registrado abaixo quando confirmado.
+- Site URL e três redirects exatos configurados no Supabase: produção, localhost:5173 e 127.0.0.1:5173.
+- OAuth App GitHub criado (ID 4069982), callback dedicado registrado. GitHub exige confirmação pessoal de identidade ao gerar o client secret. Provedor GitHub no Supabase e teste OAuth permanecem pendentes desse passo humano obrigatório. Homepage temporária do OAuth App ainda precisa ser atualizada ao endereço de produção.
+- Dez grupos do `npm run test:cloud` passaram no Supabase real: Auth fictício A/B, RPC, isolamento anônimo/cruzado, imagens privadas, metadados, revisão antiga, repetição imediata, recuperação sem cache e exclusão. Limpeza dessa execução passou. Relatório `outputs/testes-cloud.json`.
+- Catálogo real exportado pelo SQL Editor para `docs/modelo/catalogo-remoto.json`: quatro tabelas, 26 colunas; `node scripts/check-remote-catalog.mjs` passou para colunas/defaults/constraints/índices/RLS. Diferenças limitadas a ordenação e metadados adicionais da extração. Documentação acadêmica aprovada preservada, sem alteração estética ou de schema.
+- Playwright em produção exercitou criação de pasta/quadro, desenho de retângulo, inserção de PNG pela interface do editor oficial, gravação manual, falha de rede explícita com exportação preservada, reconexão, logout, contexto Chromium novo sem cache, recuperação de elementos e bytes exatos, importação nativa em outro quadro e isolamento visual da segunda conta. Sessões Auth fictícias válidas foram fornecidas ao contexto: isso NÃO comprova o OAuth GitHub. Seletor de imagem usou fallback HTML sem File System Access API no Chromium headless.
+- Script reproduzível `scripts/test-production.mjs` usa JWTs fictícios de `.env.test`; não utiliza chave administrativa. Objetos de demonstração permanecem somente nas contas fictícias. Relatório `outputs/testes-producao.json`, screenshots em `outputs/producao-*`.
+- Auditoria encontrou alertas críticos somente no Vitest de desenvolvimento. Atualizado para 5.1.2, compatível com Node 22.12/Vite existentes conforme guia oficial. Oito testes unitários passaram novamente; typecheck, lint e check:model passaram. Auditoria final: quatro alertas baixos transitivos do editor; nenhum moderado/alto/crítico.
+- Chave administrativa dedicada foi protegida por DPAPI em `work/.secrets`, fora do Git e do build, usada somente para preparar contas fictícias sem envio de e-mail. Testes de isolamento usam exclusivamente chave pública e JWTs A/B. Falha inicial de transferência segura corrigida com PowerShell 7; não se deve confiar na antiga cópia da senha do banco sem validá-la. Nenhuma necessidade de senha do banco para o frontend.
+
+Próximo passo: usuário concluir confirmação pessoal do GitHub; então concluir segredo OAuth/provedor, atualizar homepage, validar login/cadastro OAuth no domínio público e ensaio final. Não declarar entrega completa antes disso.

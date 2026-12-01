@@ -55,3 +55,17 @@ Um cliente Supabase novo sem cache prova a independência da persistência de da
 locais na camada API. Ainda é necessário o ensaio pelo navegador: cadastro OAuth,
 desenho com imagem, save, logout, contexto limpo, novo login e recuperação visual.
 O teste API não substitui esse cenário, testes de layout ou restauração de backup.
+
+## Execução remota em 30/11/2026
+
+Dez grupos passaram no projeto dedicado `mbhgkjekulzhdyvpgqge`, incluindo isolamento A/B/anônimo e recuperação dos bytes reais de imagem. Relatório `outputs/testes-cloud.json`. O catálogo remoto foi exportado do SQL Editor e comparado com o catálogo acadêmico: `node scripts/check-remote-catalog.mjs` passou. A comparação não altera o banco nem os documentos.
+
+Teste de navegador em produção:
+
+```powershell
+node --env-file=.env.test scripts/test-production.mjs
+```
+
+Exige Chromium do Playwright e duas sessões fictícias válidas no projeto dedicado; usa somente chave pública. Cria uma pasta e quadros fictícios na conta A, desenha, insere PNG, confirma autosave pela resposta Supabase, exporta, simula offline, reconecta, sai, abre contexto sem cache e recupera o conteúdo, reimporta e confere isolamento visual B. Preserva os exemplos fictícios e grava relatório/screenshots em outputs. Usa fallback HTML de seleção de imagem, sem File System Access API, no Chromium headless. Logout invalida a sessão usada: renovar JWT antes de nova execução. Nunca reutilizar dados institucionais.
+
+A sessão Auth é fornecida ao navegador somente para esse teste. Cadastro/login OAuth GitHub e novo login humano após limpeza seguem pendentes da confirmação de identidade exigida pelo GitHub. A recuperação de dados na nuvem foi comprovada; esse teste não substitui a validação do fluxo OAuth.

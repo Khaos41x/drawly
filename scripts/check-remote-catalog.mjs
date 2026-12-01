@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+const local=JSON.parse(readFileSync('docs/modelo/catalogo-local.json','utf8'));
+const remote=JSON.parse(readFileSync('docs/modelo/catalogo-remoto.json','utf8'));
+const sort=(items,key)=>[...items].sort((a,b)=>a[key].localeCompare(b[key]));
+assert.equal(remote.source.projectRef,'mbhgkjekulzhdyvpgqge');
+assert.deepEqual(sort(remote.tables,'name'),sort(local.tables,'name'));
+const project=(rows,fields)=>rows.map(row=>Object.fromEntries(fields.map(k=>[k,row[k]])));
+assert.deepEqual(project(remote.indexes,Object.keys(local.indexes[0])),local.indexes);
+assert.deepEqual(project(remote.policies,Object.keys(local.policies[0])),local.policies);
+assert(remote.policies.every(p=>p.permissive==='PERMISSIVE'));
+assert(remote.tables.every(t=>t.rls));
+const report={at:new Date().toISOString(),projectRef:remote.source.projectRef,result:'passed',tables:remote.tables.length,columns:remote.tables.reduce((n,t)=>n+t.columns.length,0),checks:['Nomes, tipos, nulabilidade, defaults e comentários das colunas idênticos','PK, FK, UNIQUE e CHECK idênticos','Índices idênticos','Políticas RLS public e Storage idênticas','RLS ativo nas quatro tabelas'],note:'Diferenças permitidas: ordem das tabelas; metadados de motor/data; campos adicionais de catálogo tablespace=null e permissive=PERMISSIVE.'};
+writeFileSync('outputs/consistencia-catalogo-remoto.json',JSON.stringify(report,null,2));
+console.log('PASS catálogo remoto: quatro tabelas, 26 colunas, constraints, índices e RLS correspondem ao catálogo acadêmico local.');
