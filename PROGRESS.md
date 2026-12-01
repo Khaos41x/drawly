@@ -164,3 +164,25 @@ Resultados finais, efetivamente executados:
 Cloudflare Pages: implantação **e5518604-aad1-4d77-a912-698ebe5e1d5d**, 367 arquivos, ZIP conferido byte a byte com dist e CRC válido. HTML público e URL imutável da implantação correspondem ao build `assets/index-CUxHBsQn.js`. Houve uma tentativa de teste durante propagação que abriu o bundle anterior e não é contada como aprovação; repetição só após conferir a versão efetiva. Inspeção pessoal adicional no navegador integrado: novo quadro “QA descartável — digitação do vídeo”, texto com acentos em 100%/80%, foco e confirmação de save. Quadros existentes preservados. Capturas finais desktop/escura/móvel abertas individualmente. Documentação acadêmica inalterada.
 
 Limites: testes Chromium; Firefox/Safari e aparelhos físicos não ensaiados. Integração de caret vinculada ao pacote 0.18.1 requer reavaliação na próxima atualização. Cotas Free e quatro alertas baixos transitivos já documentados permanecem. Não se declara ausência universal de defeitos com base nesses testes; a regressão específica do vídeo e os fluxos listados foram aprovados.
+
+### Nova reabertura: causa confirmada na preferência de movimento reduzido
+
+Usuário informou persistência após a segunda entrega. O defeito continuou sendo tratado como aberto. Inspeção na janela real do Chrome 158 instalado no Windows confirmou bundle novo, sem atribuir o problema a cache ou ao usuário. Teste isolado com teclas físicas: sem rolagem. Aplicação completa, mesma máquina: 1.250 amostras e até 17 px de rolagem; largura declarada 18 px enquanto clientWidth permanecia 10 px.
+
+Causa diretamente observada: preferência `prefers-reduced-motion: reduce` ativa e regra global da própria aplicação `transition-duration: 0.01ms !important`. Como transition-property nativa é all, essa regra CRIAVA uma CSSTransition de width onde não deveria existir transição. Chrome confirmou animação de largura com duração 0,01 ms. A largura ficava temporariamente antiga e o navegador rolava o texto para revelar o caret. Ensaios anteriores não emulavam essa preferência e por isso não reproduziam o mesmo ambiente.
+
+Ensaio A/B na mesma aba real, sem mudar preferências do sistema, extensões ou editor: alterar somente a duração para 0s eliminou a CSSTransition e produziu 510 amostras com rolagem máxima zero. Correção aplicada em src/styles.css, na origem da regra. Registros brutos, capturas nativas e o vídeo do usuário permanecem privados em work/ e nos caminhos originais; somente resumo fictício será versionado. Quadro novo “QA Windows — entrada física” usado para o ensaio; demais quadros preservados.
+
+Novo teste com Chrome instalado e reducedMotion=reduce falhou na publicação anterior (esperado 0s, recebido 1e-05s), reproduzindo a causa. Não reutilizar a aprovação das duas entregas anteriores como confirmação deste defeito.
+
+Validação final desta correção, efetivamente concluída:
+
+- Typecheck, 12 testes unitários, lint e build aprovados. O patch instalado do editor foi verificado pelo prebuild; não houve alteração de dependências, schema ou migrations.
+- Suíte completa de 21 cenários aprovada no frontend local conectado ao Supabase real e novamente na produção publicada. Ambas com Chrome instalado 158.0.8127.88 e movimento reduzido ativo: 7.600 medições por execução, rolagem interna máxima zero durante input e frames, nenhum pageerror. Produção: 29 saves e somente um upload de imagem. Relatórios locais e de produção versionados separadamente.
+- Regressões existentes de concorrência entre abas e produção passaram novamente, incluindo preservação do conflito, cópia independente, importação/exportação, falha/reconexão, imagens e recuperação integral em contexto novo. Essas automações usam sessões fictícias válidas; não reexecutam OAuth.
+- No Chrome real do usuário, recarregamento completo confirmou bundle publicado novo e transition-duration=0s. Repetido teste com teclas físicas, múltiplas linhas e exclusão no quadro descartável; confirmação de todas as alterações salvas observada. Coletores temporários removidos pelo recarregamento. Preferências do Windows e extensões não foram alteradas.
+- Capturas finais desktop, tema escuro e viewport móvel renderizadas e inspecionadas individualmente. Documentação acadêmica aprovada, quadros anteriores e banco preservados.
+
+Cloudflare Pages: implantação **9d609f24-0545-40d1-9f1c-9350ac11cc73**, 367 arquivos conferidos com dist. Build ativo `assets/index-D5yONzKV.js`, CSS `assets/index-B45X6a4b.css`; HTML público idêntico ao build local. Endereço: https://excalidraw-cloud-7ya.pages.dev/. `npm run test:editor` agora emula movimento reduzido por padrão; para repetir no Chrome instalado, definir CLOUD_TEST_BROWSER_CHANNEL=chrome. CLOUD_TEST_REDUCED_MOTION=no-preference permite ensaio complementar.
+
+Resumo do A/B nativo: outputs/reduced-motion-native-regression.json. Falha anterior comprovada: outputs/motion-before-regression/report.json. Limites mantidos: Firefox/Safari e aparelhos físicos não testados; OAuth validado em entrega anterior, sem nova execução nesta rodada. Não se afirma ausência universal de defeitos.

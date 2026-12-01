@@ -420,6 +420,8 @@ Sequência recomendada imediatamente após aprovação: **(1)** migrations/teste
 
 ## Referências oficiais
 
+Refinamento de 01/12/2026: testes práticos do editor passam a incluir movimento reduzido por padrão e seleção opcional do Chrome instalado. Regra CSS de acessibilidade usa duração de transição exatamente zero: duração não nula criava uma transição de largura na textarea nativa. Diagnóstico A/B, regressão e implantação registrados em PROGRESS.md e docs/editor-stability.md. Sem alteração de arquitetura ou schema.
+
 Fontes consultadas em 27/11/2026; verificar novamente informações comerciais na implantação.
 
 - [Código-fonte oficial, commit investigado](https://github.com/excalidraw/excalidraw/tree/f4e5226a3d84d51758e5967c23674f3671c11ea5), [organização](https://github.com/excalidraw), [aplicação pública](https://excalidraw.com/) e [SDK oficial](https://plus.excalidraw.com/docs/sdk).

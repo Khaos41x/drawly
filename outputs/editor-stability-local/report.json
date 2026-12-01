@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-01T23:33:52.969Z",
+  "url": "http://127.0.0.1:5182",
+  "checks": [
+    "Preferência de movimento respeitada sem criar transições de largura no editor nativo",
+    "Reprodução do vídeo: primeiro glifo permanece idêntico a cada tecla de Opa codex, teste",
+    "Digitação real: acentos, espaços, exclusão e linhas em zoom 50/80/100/130/200%; zero deslocamento interno nos frames",
+    "Três fontes e três alinhamentos: pixels da primeira linha estáveis e zero rolagem no próprio evento input",
+    "Linha sem quebras ultrapassa a tela: canvas acompanha cursor sem deslocar texto dentro da caixa; conteúdo remoto exato",
+    "Edição continua durante RPC lenta; última digitação confirmada sem troca de textarea/canvas, perda de foco ou deslocamento do layout",
+    "Texto longo e digitação rápida preservados na nuvem",
+    "Edição contínua por mais de 15 segundos salva durante a digitação e confirma o conteúdo final",
+    "Mover ponteiro e cursor não grava o banco",
+    "Rascunho durante offline sincroniza automaticamente ao reconectar",
+    "Falha de rede não desloca canvas; tentativa manual só aparece no erro e confirma gravação",
+    "Imagem privada salva uma vez; continuar desenhando não reenvia bytes",
+    "Seleção, movimentação, desfazer e refazer nativos persistidos",
+    "Redimensionamento nativo salvo sem reconstruir elementos",
+    "Desenho livre nativo preservado",
+    "Movimentação do canvas por espaço/arraste sem gravação desnecessária",
+    "Recarregar após confirmação recupera elementos e imagem",
+    "Menu nativo alterna tema claro/escuro com a aplicação integrada",
+    "Atalho nativo de tema não cria ciclo de atualização React",
+    "Biblioteca nativa e canvas responsivo em viewport móvel",
+    "Contexto realmente novo sem IndexedDB/cache recupera cena e bytes"
+  ],
+  "network": {
+    "saves": 43,
+    "uploads": 1
+  },
+  "status": "passed",
+  "frames": 7600,
+  "maxPaintedScroll": 0,
+  "maxInputScroll": 0,
+  "deviceScaleFactor": 1,
+  "cpuSlowdown": 1,
+  "reducedMotion": "reduce",
+  "browser": "158.0.8127.88",
+  "pageErrors": [],
+  "auth": "JWTs fictícios válidos; não reexecuta OAuth"
+}

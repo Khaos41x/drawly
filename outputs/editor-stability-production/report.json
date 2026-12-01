@@ -1,7 +1,8 @@
 {
-  "date": "2026-12-01T23:07:02.887Z",
+  "date": "2026-12-01T23:37:08.401Z",
   "url": "https://excalidraw-cloud-7ya.pages.dev",
   "checks": [
+    "Preferência de movimento respeitada sem criar transições de largura no editor nativo",
     "Reprodução do vídeo: primeiro glifo permanece idêntico a cada tecla de Opa codex, teste",
     "Digitação real: acentos, espaços, exclusão e linhas em zoom 50/80/100/130/200%; zero deslocamento interno nos frames",
     "Três fontes e três alinhamentos: pixels da primeira linha estáveis e zero rolagem no próprio evento input",
@@ -24,7 +25,7 @@
     "Contexto realmente novo sem IndexedDB/cache recupera cena e bytes"
   ],
   "network": {
-    "saves": 35,
+    "saves": 29,
     "uploads": 1
   },
   "status": "passed",
@@ -33,6 +34,8 @@
   "maxInputScroll": 0,
   "deviceScaleFactor": 1,
   "cpuSlowdown": 1,
+  "reducedMotion": "reduce",
+  "browser": "158.0.8127.88",
   "pageErrors": [],
   "auth": "JWTs fictícios válidos; não reexecuta OAuth"
 }

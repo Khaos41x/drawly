@@ -53,11 +53,15 @@ const storageState = {
 const suffix = url.startsWith("http:") ? "local" : "production",
   dir = `outputs/editor-stability-${suffix}`;
 mkdirSync(dir, { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  channel: e.CLOUD_TEST_BROWSER_CHANNEL || undefined,
+});
 const context = await browser.newContext({
   storageState,
   viewport: { width: 1440, height: 1000 },
   deviceScaleFactor: Number(e.CLOUD_TEST_DEVICE_SCALE || 1),
+  reducedMotion: e.CLOUD_TEST_REDUCED_MOTION || "reduce",
   recordVideo: { dir },
   acceptDownloads: true,
 });
@@ -95,6 +99,10 @@ await context.addInitScript(() => {
           connected: area.isConnected,
           phase,
           scrollTop: area.scrollTop,
+          transitionDuration: getComputedStyle(area).transitionDuration,
+          widthDifference: Math.abs(
+            area.clientWidth - parseFloat(area.style.width),
+          ),
         });
         if (phase === "paint" && ++f < 4) requestAnimationFrame(() => sample());
       }
@@ -183,6 +191,10 @@ try {
   ).toHaveCount(0);
   await page.mouse.dblclick(400, 350);
   await text().waitFor();
+  await expect(text()).toHaveCSS("transition-duration", "0s");
+  pass(
+    "Preferência de movimento respeitada sem criar transições de largura no editor nativo",
+  );
   // Wait for the initial empty scene, then keep the same live text DOM node throughout.
   await text().pressSequentially("Ação", { delay: 90 });
   await expect.poll(textRemote, { timeout: 40000 }).toBe("Ação");
@@ -521,7 +533,10 @@ try {
   pass("Movimentação do canvas por espaço/arraste sem gravação desnecessária");
   const snapshot = await exportFile(page);
   const typingFrames = await page.evaluate(() => window.editorProbe.frames);
-  assert(typingFrames.length > 100, "Typing measurements must exist before navigation");
+  assert(
+    typingFrames.length > 100,
+    "Typing measurements must exist before navigation",
+  );
   await page.reload();
   await page.getByRole("button", { name: title, exact: true }).click();
   await page.getByRole("radio", { name: "Texto", exact: true }).waitFor();
@@ -606,7 +621,9 @@ try {
   pass("Contexto realmente novo sem IndexedDB/cache recupera cena e bytes");
   assert.equal(errors.length, 0);
   report.status = "passed";
-  const finalFrames = typingFrames.concat(await page.evaluate(() => window.editorProbe.frames));
+  const finalFrames = typingFrames.concat(
+    await page.evaluate(() => window.editorProbe.frames),
+  );
   report.frames = finalFrames.length;
   report.maxPaintedScroll = Math.max(
     0,
@@ -618,6 +635,8 @@ try {
   );
   report.deviceScaleFactor = Number(e.CLOUD_TEST_DEVICE_SCALE || 1);
   report.cpuSlowdown = Number(e.CLOUD_TEST_CPU_RATE || 1);
+  report.reducedMotion = e.CLOUD_TEST_REDUCED_MOTION || "reduce";
+  report.browser = await browser.version();
   report.pageErrors = errors;
   report.auth = "JWTs fictícios válidos; não reexecuta OAuth";
   writeFileSync(`${dir}/report.json`, JSON.stringify(report, null, 2));

@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-01",
+  "environment": "Chrome 158 installed on Windows; native keyboard in actual production tab",
+  "preference": "prefers-reduced-motion: reduce",
+  "cause": "Global transition-duration 0.01ms created an unintended CSS width transition on the native textarea",
+  "before": {
+    "samples": 1250,
+    "maxInternalScroll": 17,
+    "transition": "1e-05s",
+    "activeTransitions": [
+      {
+        "type": "CSSTransition",
+        "property": "width",
+        "durationMs": 0.01
+      }
+    ]
+  },
+  "afterSameTabChangingOnlyCSS": {
+    "samples": 510,
+    "maxInternalScroll": 0,
+    "activeTransitions": [],
+    "transitionShorthand": "all",
+    "transitionDuration": "0s"
+  },
+  "systemPreferencesChanged": false,
+  "editorOrDataChangedForComparison": false,
+  "publishedDeployment": "9d609f24-0545-40d1-9f1c-9350ac11cc73",
+  "publishedBundle": "assets/index-D5yONzKV.js",
+  "permanentFixVerifiedAfterHardReload": true
+}
