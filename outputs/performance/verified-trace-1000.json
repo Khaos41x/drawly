@@ -1,0 +1,44 @@
+[
+  {
+    "target": "cloud",
+    "theme": "dark",
+    "repeat": 0,
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": true,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "invert(0.93) hue-rotate(180deg)",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "invert(0.93) hue-rotate(180deg)",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 124,
+    "meanMs": 29.030645161290316,
+    "p95Ms": 33.400000000001455,
+    "over33ms": 80,
+    "longTasks": [
+      79,
+      97,
+      71
+    ],
+    "scriptSeconds": 0.9345910000000002,
+    "layoutSeconds": 0.008442999999999978,
+    "taskSeconds": 2.2737989999999995,
+    "heapBytes": 21920032,
+    "saves": 1
+  }
+]

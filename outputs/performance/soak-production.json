@@ -1,0 +1,33 @@
+{
+  "status": "passed",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "seconds": 302.57,
+  "samples": [
+    {
+      "seconds": 3.07,
+      "heap": 7595628
+    },
+    {
+      "seconds": 63.521,
+      "heap": 8311400
+    },
+    {
+      "seconds": 123.998,
+      "heap": 8493420
+    },
+    {
+      "seconds": 184.524,
+      "heap": 8567704
+    },
+    {
+      "seconds": 245.044,
+      "heap": 8714488
+    }
+  ],
+  "pageErrors": [],
+  "checks": [
+    "100 editing cycles over at least five minutes",
+    "Offline/reconnection during same session",
+    "Final 100 characters confirmed in cloud"
+  ]
+}

@@ -58,6 +58,9 @@ export const NativeCanvas = memo(function NativeCanvas({
       initialData={initialData}
       onChange={change}
       theme={theme}
+      onThemeChange={(next) => {
+        if (next !== "system") onThemeChange(next);
+      }}
       langCode="pt-BR"
       name={title}
       UIOptions={nativeUIOptions}
@@ -77,7 +80,7 @@ export const NativeCanvas = memo(function NativeCanvas({
         <MainMenu.DefaultItems.ClearCanvas />
         <MainMenu.Separator />
         <MainMenu.DefaultItems.ChangeCanvasBackground />
-        <MainMenu.DefaultItems.ToggleTheme onSelect={onThemeChange} />
+        <MainMenu.DefaultItems.ToggleTheme allowSystemTheme={false} />
       </MainMenu>
       <Footer>
         <CloudIndicator />

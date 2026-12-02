@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-02T22:24:52.869Z",
+  "failureCase": false,
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "checks": [
+    "Acknowledgement does not leave obsolete autosave timers",
+    "Continuous typing remains focused",
+    "Final idle synchronization preserves exact text"
+  ],
+  "typingSeconds": 6.55,
+  "savesDuringTyping": 1,
+  "requestOffsetsMs": [
+    0
+  ],
+  "totalSaves": 2,
+  "status": "passed"
+}

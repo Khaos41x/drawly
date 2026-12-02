@@ -1,0 +1,8 @@
+{
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "status": "passed",
+  "checks": [
+    "Export immediately materializes latest snapshot",
+    "Leave flushes latest edit to cloud"
+  ]
+}

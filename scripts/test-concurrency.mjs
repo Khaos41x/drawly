@@ -14,7 +14,7 @@ const sb = createClient(e.VITE_SUPABASE_URL, e.VITE_SUPABASE_PUBLISHABLE_KEY, {
 });
 const { data, error } = await sb.auth.getUser(e.CLOUD_TEST_JWT_A);
 if (error) throw new Error("Fictitious session invalid");
-const origin = "https://excalidraw-cloud-7ya.pages.dev",
+const origin = e.CLOUD_TEST_APP_URL || "https://excalidraw-cloud-7ya.pages.dev",
   session = {
     access_token: e.CLOUD_TEST_JWT_A,
     refresh_token: "",
@@ -25,6 +25,11 @@ const origin = "https://excalidraw-cloud-7ya.pages.dev",
     user: data.user,
   },
   title = `Concorrência fictícia ${Date.now()}`;
+assert(
+  ["https://excalidraw-cloud-7ya.pages.dev", "http://127.0.0.1:5182"].includes(
+    origin,
+  ),
+);
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({
   viewport: { width: 1440, height: 1000 },
@@ -46,10 +51,7 @@ const context = await browser.newContext({
 const a = await context.newPage();
 const b = await context.newPage();
 const draw = async (p, tool, x, y) => {
-  await p
-    .locator("label")
-    .filter({ has: p.getByRole("radio", { name: tool, exact: true }) })
-    .click();
+  await p.getByRole("button", { name: tool, exact: true }).click();
   await p.mouse.move(x, y);
   await p.mouse.down();
   await p.mouse.move(x + 150, y + 110, { steps: 8 });
@@ -60,25 +62,34 @@ try {
   await a.getByRole("button", { name: "Novo quadro", exact: true }).click();
   await a.getByLabel("Título do quadro").fill(title);
   await a.getByRole("button", { name: "Criar quadro", exact: true }).click();
-  await a.getByRole("radio", { name: "Retângulo", exact: true }).waitFor();
+  await a.getByRole("button", { name: "Retângulo", exact: true }).waitFor();
   await draw(a, "Retângulo", 500, 350);
   await a.keyboard.press("Control+s");
-  await expect(a.getByRole("status")).toContainText("Todas as alterações salvas.", {
-    timeout: 30000,
-  });
+  await expect(a.getByRole("status")).toContainText(
+    "Todas as alterações salvas.",
+    {
+      timeout: 30000,
+    },
+  );
   console.log("Primeiro desenho sincronizado");
   await b.goto(origin);
   await b.getByRole("button", { name: title, exact: true }).click();
-  await b.getByRole("radio", { name: "Retângulo", exact: true }).waitFor();
-  await expect(b.getByRole("status")).toContainText("Todas as alterações salvas.", {
-    timeout: 30000,
-  });
+  await b.getByRole("button", { name: "Retângulo", exact: true }).waitFor();
+  await expect(b.getByRole("status")).toContainText(
+    "Todas as alterações salvas.",
+    {
+      timeout: 30000,
+    },
+  );
   console.log("Segunda aba carregada");
   await draw(a, "Elipse", 700, 520);
   await a.keyboard.press("Control+s");
-  await expect(a.getByRole("status")).toContainText("Todas as alterações salvas.", {
-    timeout: 30000,
-  });
+  await expect(a.getByRole("status")).toContainText(
+    "Todas as alterações salvas.",
+    {
+      timeout: 30000,
+    },
+  );
   console.log("Primeira aba gravou nova revisão");
   await draw(b, "Losango", 800, 300);
   await b.keyboard.press("Control+s");
@@ -98,9 +109,12 @@ try {
   await expect(b).toHaveTitle(`${title} (cópia) — Excalidraw Cloud`, {
     timeout: 30000,
   });
-  await expect(b.getByRole("status")).toContainText("Todas as alterações salvas.", {
-    timeout: 30000,
-  });
+  await expect(b.getByRole("status")).toContainText(
+    "Todas as alterações salvas.",
+    {
+      timeout: 30000,
+    },
+  );
   console.log(
     "PASS conflito em duas abas preserva rascunho, exportação e cópia independente",
   );

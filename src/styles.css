@@ -846,7 +846,8 @@ a:where(:not(.excalidraw *)) {
   position: absolute;
   z-index: 5;
   right: 12px;
-  bottom: 68px;
+  /* Above the native mobile undo/redo and scroll-back controls. */
+  bottom: 156px;
   max-width: calc(100% - 24px);
 }
 .cloud-mobile-sync .cloud-sync-popover {

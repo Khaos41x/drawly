@@ -29,9 +29,14 @@ for (const token of [env.CLOUD_TEST_JWT_A, env.CLOUD_TEST_JWT_B]) {
   });
 }
 assert.notEqual(sessions[0].user.id, sessions[1].user.id);
-const url = "https://excalidraw-cloud-7ya.pages.dev",
+const url = env.CLOUD_TEST_APP_URL || "https://excalidraw-cloud-7ya.pages.dev",
   title = `Demonstração fictícia ${Date.now()}`,
   folder = `Pasta fictícia ${Date.now()}`;
+assert(
+  ["https://excalidraw-cloud-7ya.pages.dev", "http://127.0.0.1:5182"].includes(
+    url,
+  ),
+);
 mkdirSync("outputs", { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const state = (session) => ({
@@ -82,15 +87,10 @@ try {
   await page.getByRole("button", { name: "Novo quadro", exact: true }).click();
   await page.getByLabel("Título do quadro").fill(title);
   await page.getByRole("button", { name: "Criar quadro", exact: true }).click();
-  await page
-    .locator("label")
-    .filter({
-      has: page.getByRole("radio", { name: "Retângulo", exact: true }),
-    })
-    .click();
+  await page.getByRole("button", { name: "Retângulo", exact: true }).click();
   await expect(
-    page.getByRole("radio", { name: "Retângulo", exact: true }),
-  ).toBeChecked();
+    page.getByRole("button", { name: "Retângulo", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   const autoSave = page.waitForResponse(
     (r) => r.url().endsWith("/rpc/salvar_quadro") && r.status() === 200,
     { timeout: 30000 },
@@ -116,11 +116,9 @@ try {
   );
   const imageChooser = page.waitForEvent("filechooser");
   await page
-    .locator("label")
-    .filter({
-      has: page.getByRole("radio", { name: "Inserir imagem", exact: true }),
-    })
+    .getByRole("button", { name: "Mais ferramentas", exact: true })
     .click();
+  await page.getByRole("menuitem", { name: /Inserir imagem/ }).click();
   const chooser = await imageChooser;
   await chooser.setFiles("scripts/fixtures/test-image.png");
   await page.mouse.click(900, 470);
@@ -140,10 +138,7 @@ try {
     "PASS editor oficial: retângulo desenhado, imagem inserida, salvamento manual e exportação com bytes",
   );
   await context.setOffline(true);
-  await page
-    .locator("label")
-    .filter({ has: page.getByRole("radio", { name: "Elipse", exact: true }) })
-    .click();
+  await page.getByRole("button", { name: "Elipse", exact: true }).click();
   await page.mouse.move(500, 650);
   await page.mouse.down();
   await page.mouse.move(700, 790, { steps: 10 });
@@ -177,7 +172,7 @@ try {
   await cleanPage.goto(url);
   await cleanPage.getByRole("button", { name: title, exact: true }).click();
   await cleanPage
-    .getByRole("radio", { name: "Retângulo", exact: true })
+    .getByRole("button", { name: "Retângulo", exact: true })
     .waitFor();
   const restored = await exported(cleanPage);
   assert(restored.elements.some((e) => e.type === "rectangle"));
@@ -204,7 +199,9 @@ try {
     "PASS contexto Chromium novo sem cache recupera desenho e imagem exatos",
   );
   await cleanPage.locator(".main-menu-trigger").click();
-  await cleanPage.getByText("Voltar para Meus quadros", { exact: true }).click();
+  await cleanPage
+    .getByText("Voltar para Meus quadros", { exact: true })
+    .click();
   await cleanPage
     .locator("input[type=file]")
     .setInputFiles("outputs/round-trip-teste.excalidraw");

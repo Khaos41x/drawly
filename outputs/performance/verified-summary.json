@@ -1,0 +1,288 @@
+{
+  "verified-before-1000.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 32.40379746835442,
+      "p95Ms": 83.39999999999964,
+      "scriptSeconds": 9.167567,
+      "taskSeconds": 12.100213999999998,
+      "heapBytes": 43012768,
+      "slowFramePercent": 25.82278481012658,
+      "longTasks": 97
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 37.68522427440632,
+      "p95Ms": 83.40000000000146,
+      "scriptSeconds": 9.485365000000002,
+      "taskSeconds": 12.805843000000001,
+      "heapBytes": 44242012,
+      "slowFramePercent": 46.17414248021108,
+      "longTasks": 100
+    }
+  },
+  "verified-after-1000.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 17.679847908745252,
+      "p95Ms": 16.799999999999272,
+      "scriptSeconds": 0.978456,
+      "taskSeconds": 2.628711,
+      "heapBytes": 20725284,
+      "slowFramePercent": 1.1406844106463878,
+      "longTasks": 3
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 26.5503448275862,
+      "p95Ms": 33.400000000000546,
+      "scriptSeconds": 0.7833869999999998,
+      "taskSeconds": 1.8342350000000005,
+      "heapBytes": 22100580,
+      "slowFramePercent": 53.10344827586207,
+      "longTasks": 2
+    }
+  },
+  "verified-official-1000.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 17.53874345549738,
+      "p95Ms": 16.799999999999272,
+      "scriptSeconds": 1.0542600000000002,
+      "taskSeconds": 2.93889,
+      "heapBytes": 20564248,
+      "slowFramePercent": 1.5706806282722514,
+      "longTasks": 2
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 17.620833333333334,
+      "p95Ms": 16.799999999999272,
+      "scriptSeconds": 1.07898,
+      "taskSeconds": 2.9439660000000005,
+      "heapBytes": 23168860,
+      "slowFramePercent": 1.5625,
+      "longTasks": 3
+    }
+  },
+  "verified-next-1000.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 17.87512953367876,
+      "p95Ms": 16.800000000000182,
+      "scriptSeconds": 1.0651399999999998,
+      "taskSeconds": 2.7072,
+      "heapBytes": 25764312,
+      "slowFramePercent": 2.0725388601036268,
+      "longTasks": 3
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 17.94098360655737,
+      "p95Ms": 16.800000000000182,
+      "scriptSeconds": 1.074434,
+      "taskSeconds": 2.606525,
+      "heapBytes": 33823440,
+      "slowFramePercent": 2.185792349726776,
+      "longTasks": 3
+    }
+  },
+  "verified-production-1000.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 17.995744680851068,
+      "p95Ms": 16.700000000000728,
+      "scriptSeconds": 1.110879,
+      "taskSeconds": 2.702994,
+      "heapBytes": 29486896,
+      "slowFramePercent": 2.127659574468085,
+      "longTasks": 3
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 17.974869109947637,
+      "p95Ms": 16.799999999999272,
+      "scriptSeconds": 1.109693,
+      "taskSeconds": 2.695698,
+      "heapBytes": 23612328,
+      "slowFramePercent": 1.5706806282722514,
+      "longTasks": 3
+    }
+  },
+  "verified-final-production-1000.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 17.58348623853211,
+      "p95Ms": 16.799999999999272,
+      "scriptSeconds": 1.067952,
+      "taskSeconds": 2.6955990000000005,
+      "heapBytes": 26058884,
+      "slowFramePercent": 2.4390243902439024,
+      "longTasks": 2
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 17.197872340425537,
+      "p95Ms": 16.700000000000728,
+      "scriptSeconds": 0.9479250000000001,
+      "taskSeconds": 2.2417030000000002,
+      "heapBytes": 31986400,
+      "slowFramePercent": 1.1111111111111112,
+      "longTasks": 3
+    }
+  },
+  "verified-delivery-1000.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 18.15736842105263,
+      "p95Ms": 16.799999999999272,
+      "scriptSeconds": 1.0208749999999998,
+      "taskSeconds": 2.650213,
+      "heapBytes": 25343956,
+      "slowFramePercent": 2.7027027027027026,
+      "longTasks": 3
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 18.102873563218388,
+      "p95Ms": 16.800000000000182,
+      "scriptSeconds": 1.153769,
+      "taskSeconds": 2.853789,
+      "heapBytes": 31422164,
+      "slowFramePercent": 2.150537634408602,
+      "longTasks": 3
+    }
+  },
+  "verified-scale-before-100.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 17.29961977186312,
+      "p95Ms": 16.800000000000182,
+      "scriptSeconds": 1.768319,
+      "taskSeconds": 3.955801,
+      "heapBytes": 19816928,
+      "slowFramePercent": 1.550387596899225,
+      "longTasks": 3
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 21.553846153846152,
+      "p95Ms": 33.399999999999636,
+      "scriptSeconds": 1.7292169999999998,
+      "taskSeconds": 3.6496980000000003,
+      "heapBytes": 17668428,
+      "slowFramePercent": 25.700934579439252,
+      "longTasks": 3
+    }
+  },
+  "verified-scale-before-3000.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 81.23671497584542,
+      "p95Ms": 250,
+      "scriptSeconds": 26.678217,
+      "taskSeconds": 31.690993999999996,
+      "heapBytes": 53691528,
+      "slowFramePercent": 34.43037974683544,
+      "longTasks": 117
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 70.20296296296296,
+      "p95Ms": 250,
+      "scriptSeconds": 22.999626999999997,
+      "taskSeconds": 27.301782,
+      "heapBytes": 78146436,
+      "slowFramePercent": 45.67901234567901,
+      "longTasks": 114
+    }
+  },
+  "verified-scale-official-100.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 17.20648648648649,
+      "p95Ms": 16.799999999999272,
+      "scriptSeconds": 0.9246740000000002,
+      "taskSeconds": 2.6971670000000003,
+      "heapBytes": 20472360,
+      "slowFramePercent": 1.7964071856287425,
+      "longTasks": 1
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 17.218784530386742,
+      "p95Ms": 16.799999999999272,
+      "scriptSeconds": 0.9366959999999998,
+      "taskSeconds": 2.6810799999999997,
+      "heapBytes": 17721464,
+      "slowFramePercent": 2.127659574468085,
+      "longTasks": 1
+    }
+  },
+  "verified-scale-official-3000.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 17.955357142857142,
+      "p95Ms": 16.800000000000182,
+      "scriptSeconds": 1.011867,
+      "taskSeconds": 2.677822,
+      "heapBytes": 29555560,
+      "slowFramePercent": 2.197802197802198,
+      "longTasks": 5
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 17.962222222222227,
+      "p95Ms": 16.800000000000182,
+      "scriptSeconds": 1.1147719999999999,
+      "taskSeconds": 2.8001169999999997,
+      "heapBytes": 36373224,
+      "slowFramePercent": 2.2222222222222223,
+      "longTasks": 5
+    }
+  },
+  "verified-scale-production-100.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 17.67626262626263,
+      "p95Ms": 16.800000000000182,
+      "scriptSeconds": 1.0004680000000001,
+      "taskSeconds": 2.633206,
+      "heapBytes": 22552940,
+      "slowFramePercent": 2.0202020202020203,
+      "longTasks": 2
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 17.96927374301676,
+      "p95Ms": 16.800000000000182,
+      "scriptSeconds": 0.9623410000000001,
+      "taskSeconds": 2.4812370000000006,
+      "heapBytes": 17144784,
+      "slowFramePercent": 2.793296089385475,
+      "longTasks": 2
+    }
+  },
+  "verified-scale-production-3000.json": {
+    "light": {
+      "runs": 3,
+      "meanMs": 17.975392670157063,
+      "p95Ms": 16.799999999999272,
+      "scriptSeconds": 1.190341,
+      "taskSeconds": 2.756148,
+      "heapBytes": 40033096,
+      "slowFramePercent": 1.5706806282722514,
+      "longTasks": 3
+    },
+    "dark": {
+      "runs": 3,
+      "meanMs": 18.101435406698567,
+      "p95Ms": 16.800000000000182,
+      "scriptSeconds": 1.251226,
+      "taskSeconds": 3.1808009999999998,
+      "heapBytes": 50894188,
+      "slowFramePercent": 2.3923444976076556,
+      "longTasks": 3
+    }
+  }
+}

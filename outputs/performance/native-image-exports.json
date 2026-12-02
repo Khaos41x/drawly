@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "sizes": [
+    {
+      "theme": "light",
+      "width": 750,
+      "height": 430
+    },
+    {
+      "theme": "dark",
+      "width": 750,
+      "height": 430
+    }
+  ],
+  "errors": [],
+  "checks": [
+    "Native PNG and SVG exports in light and dark modes",
+    "Private image embedded in SVG",
+    "Same full export dimensions in both themes"
+  ]
+}

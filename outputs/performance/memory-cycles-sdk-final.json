@@ -1,0 +1,54 @@
+{
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "samples": [
+    {
+      "cycle": 0,
+      "heap": 11227748,
+      "nodes": 10024,
+      "listeners": 1638
+    },
+    {
+      "cycle": 1,
+      "heap": 11814320,
+      "nodes": 10015,
+      "listeners": 1638
+    },
+    {
+      "cycle": 2,
+      "heap": 12300376,
+      "nodes": 10024,
+      "listeners": 1638
+    },
+    {
+      "cycle": 3,
+      "heap": 12640260,
+      "nodes": 10015,
+      "listeners": 1638
+    },
+    {
+      "cycle": 4,
+      "heap": 13088928,
+      "nodes": 10024,
+      "listeners": 1638
+    },
+    {
+      "cycle": 5,
+      "heap": 13250576,
+      "nodes": 10015,
+      "listeners": 1638
+    },
+    {
+      "cycle": 6,
+      "heap": 13312104,
+      "nodes": 10024,
+      "listeners": 1638
+    },
+    {
+      "cycle": 7,
+      "heap": 13397456,
+      "nodes": 10015,
+      "listeners": 1638
+    }
+  ],
+  "limitation": "8 cycles; not a multi-hour leak proof; forced GC between measurements"
+}

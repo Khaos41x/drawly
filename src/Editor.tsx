@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getSceneVersion, hashElementsVersion } from "@excalidraw/excalidraw";
+import {
+  getSceneVersion,
+  hashElementsVersion,
+  restoreElements,
+  restoreAppState,
+} from "@excalidraw/excalidraw";
 import { EditorChromeContext } from "./editorChromeContext";
 import { CloudIndicator } from "./EditorChrome";
 import { NativeCanvas } from "./NativeCanvas";
@@ -53,7 +58,37 @@ export default function Editor({
   const [copying, setCopying] = useState(false);
   const board = useRef<Board | null>(null);
   const current = useRef<Snapshot | null>(null);
+  const latestScene = useRef<{
+    elements: readonly ExcalidrawElement[];
+    appState: Partial<AppState>;
+    files: BinaryFiles;
+  } | null>(null);
+  const currentSnapshot = useCallback(() => {
+    const latest = latestScene.current;
+    if (latest) {
+      current.current = captureScene(
+        latest.elements,
+        latest.appState,
+        latest.files,
+      );
+      latestScene.current = null;
+    }
+    return current.current;
+  }, []);
   const baseline = useRef("");
+  // Snapshot and its canonical comparison value advance together. Snapshots
+  // are detached by captureScene, so an unchanged snapshot needs no new scan.
+  const comparison = useRef<{ snapshot: Snapshot | null; value: string }>({
+    snapshot: null,
+    value: "",
+  });
+  const currentFingerprint = useCallback(() => {
+    const snapshot = currentSnapshot();
+    if (!snapshot) return "";
+    if (comparison.current.snapshot !== snapshot)
+      comparison.current = { snapshot, value: fingerprint(snapshot) };
+    return comparison.current.value;
+  }, [currentSnapshot]);
   const inFlight = useRef(false);
   const dirty = useRef(false);
   const conflict = useRef(false);
@@ -113,9 +148,22 @@ export default function Editor({
       try {
         const result = await loadBoard(id);
         if (cancelled) return;
+        // Normalize legacy scenes once at the SDK boundary. Native restoration
+        // is not an edit and must not create a new cloud revision by itself.
+        result.snapshot = captureScene(
+          restoreElements(result.snapshot.scene.elements, null, {
+            repairBindings: true,
+          }),
+          restoreAppState(result.snapshot.scene.appState, null),
+          result.snapshot.files,
+        );
         board.current = result.board;
         current.current = result.snapshot;
         baseline.current = fingerprint(result.snapshot);
+        comparison.current = {
+          snapshot: result.snapshot,
+          value: baseline.current,
+        };
         setLoaded(result);
         setDrafts(local);
         setSavedAt(
@@ -136,18 +184,29 @@ export default function Editor({
       alive.current = false;
       clearTimeout(cloudTimer.current);
       clearTimeout(localTimer.current);
-      if (dirty.current && current.current) void cache(current.current, true);
+      if (dirty.current && current.current)
+        void cache(currentSnapshot()!, true);
     };
-  }, [id, userId, cache]);
+  }, [id, userId, cache, currentSnapshot]);
 
   const save = useCallback(async (): Promise<boolean> => {
+    // A pending request already owns its immutable snapshot. Re-entry must not
+    // serialize the live scene or cancel its independent recovery-cache timer.
+    if (inFlight.current || conflict.current) return false;
     clearTimeout(cloudTimer.current);
     clearTimeout(localTimer.current);
-    if (!board.current || !current.current || conflict.current) return false;
-    if (inFlight.current) return false;
+    if (!board.current || !currentSnapshot()) return false;
+    if (!current.current) return false;
     if (!dirty.current && !pending.current) return true;
+    if (!pending.current && currentFingerprint() === baseline.current) {
+      dirty.current = false;
+      dirtySince.current = 0;
+      setStatus("synced");
+      await cache(currentSnapshot()!, false);
+      return true;
+    }
     if (!navigator.onLine) {
-      await cache(current.current, true);
+      await cache(currentSnapshot()!, true);
       setStatus("error");
       setMessage("Sem conexão. O rascunho está preservado neste navegador.");
       return false;
@@ -159,11 +218,11 @@ export default function Editor({
     const request = pending.current || {
       operation: crypto.randomUUID(),
       snapshot: current.current,
-      fingerprint: fingerprint(current.current),
+      fingerprint: currentFingerprint(),
       board: { ...board.current },
     };
     pending.current = request;
-    await cache(current.current, true);
+    await cache(currentSnapshot()!, true);
     try {
       const result = await saveBoard(
         request.board,
@@ -174,7 +233,7 @@ export default function Editor({
       baseline.current = request.fingerprint;
       pending.current = null;
       retryAttempts.current = 0;
-      dirty.current = fingerprint(current.current) !== baseline.current;
+      dirty.current = currentFingerprint() !== baseline.current;
       clearTimeout(localTimer.current);
       if (alive.current) {
         setStatus(dirty.current ? "pending" : "synced");
@@ -190,11 +249,16 @@ export default function Editor({
         await discardDraft(recovered.current).catch(() => undefined);
         recovered.current = null;
       }
+      // onChange can schedule a timer while RPC/cache awaits. Cancel the
+      // latest timer immediately before replacing its handle (after all awaits).
+      clearTimeout(cloudTimer.current);
       if (dirty.current)
         cloudTimer.current = setTimeout(() => void saveRef.current(), 1000);
       else dirtySince.current = 0;
       return !dirty.current;
     } catch (error) {
+      // A retry must replace, rather than orphan, the timer queued during RPC.
+      clearTimeout(cloudTimer.current);
       const isConflict = error instanceof CloudError && error.code === "40001";
       conflict.current = isConflict;
       if (alive.current) {
@@ -218,7 +282,7 @@ export default function Editor({
     } finally {
       inFlight.current = false;
     }
-  }, [cache]);
+  }, [cache, currentFingerprint, currentSnapshot]);
   useEffect(() => {
     saveRef.current = save;
   }, [save]);
@@ -237,7 +301,7 @@ export default function Editor({
     const offline = () => setOnline(false);
     const visibility = () => {
       if (document.hidden && dirty.current && current.current)
-        void cache(current.current, true);
+        void cache(currentSnapshot()!, true);
     };
     const shortcut = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
@@ -258,7 +322,7 @@ export default function Editor({
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("keydown", shortcut, true);
     };
-  }, [cache]);
+  }, [cache, currentSnapshot]);
 
   const change = useCallback(
     (
@@ -266,7 +330,7 @@ export default function Editor({
       appState: AppState,
       files: BinaryFiles,
     ) => {
-      // These are the four appState fields exported by the pinned official
+      // These are the exported appState fields exported by the pinned official
       // package. Selection, pointer, zoom and tool changes do not serialize a scene.
       const signature = JSON.stringify([
         getSceneVersion(elements),
@@ -275,34 +339,56 @@ export default function Editor({
         appState.gridSize,
         appState.gridStep,
         appState.gridModeEnabled,
+        appState.lockedMultiSelections,
+        // Native image decoding can finish without a new element version.
+        // Track availability without serializing the image bytes on pointer events.
+        Object.entries(files).map(([fileId, file]) => [
+          fileId,
+          file.dataURL.length,
+        ]),
       ]);
       if (signature === relevantChange.current) return;
       relevantChange.current = signature;
-      const snapshot = captureScene(elements, appState, files);
-      const value = fingerprint(snapshot);
-      if (current.current && fingerprint(current.current) === value) return;
-      current.current = snapshot;
-      dirty.current = value !== baseline.current || pending.current !== null;
-      if (!dirty.current) {
-        if (!inFlight.current) setStatus("synced");
-        return;
-      }
+      latestScene.current = {
+        elements,
+        files,
+        appState: {
+          viewBackgroundColor: appState.viewBackgroundColor,
+          gridSize: appState.gridSize,
+          gridStep: appState.gridStep,
+          gridModeEnabled: appState.gridModeEnabled,
+          lockedMultiSelections: appState.lockedMultiSelections,
+        },
+      };
+      // Version/nonce and exported-state signature above gates real changes.
+      // Canonical JSON comparison belongs at idle/save boundaries, not pointer frames.
+      dirty.current = true;
       if (!dirtySince.current) dirtySince.current = Date.now();
       clearTimeout(localTimer.current);
-      localTimer.current = setTimeout(() => void cache(snapshot, true), 400);
-      if (conflict.current) return;
-      if (!inFlight.current) setStatus("pending");
+      localTimer.current = setTimeout(() => {
+        dirty.current =
+          currentFingerprint() !== baseline.current || pending.current !== null;
+        if (!inFlight.current && !conflict.current)
+          setStatus(dirty.current ? "pending" : "synced");
+        if (!dirty.current) dirtySince.current = 0;
+        void cache(currentSnapshot()!, dirty.current);
+      }, 400);
+      // The acknowledgement/retry schedules the next cloud attempt. Keep the
+      // local recovery timer above, but do not poll an in-flight request.
+      if (conflict.current || inFlight.current) return;
+      setStatus("pending");
       clearTimeout(cloudTimer.current);
       cloudTimer.current = setTimeout(
         () => void saveRef.current(),
         Math.max(0, Math.min(2000, 15000 - (Date.now() - dirtySince.current))),
       );
     },
-    [cache],
+    [cache, currentFingerprint, currentSnapshot],
   );
 
   const recover = (draft: Draft) => {
     if (!loaded) return;
+    latestScene.current = null;
     current.current = { scene: draft.scene, files: draft.files };
     recovered.current = draft;
     dirty.current = true;
@@ -312,9 +398,9 @@ export default function Editor({
     setDrafts([]);
   };
   const saveCopy = async () => {
-    if (!board.current || !current.current) return;
-    const snapshot = current.current;
-    const copiedFingerprint = fingerprint(snapshot);
+    const snapshot = currentSnapshot();
+    if (!board.current || !snapshot) return;
+    const copiedFingerprint = currentFingerprint();
     setCopying(true);
     try {
       const created = await createBoard(
@@ -322,15 +408,15 @@ export default function Editor({
         null,
       );
       await saveBoard(created, snapshot, crypto.randomUUID());
-      if (fingerprint(current.current) !== copiedFingerprint) {
-        await cache(current.current, true);
+      if (currentFingerprint() !== copiedFingerprint) {
+        await cache(currentSnapshot()!, true);
         setMessage(
           "Uma cópia foi salva, mas você continuou editando durante o envio. As novas alterações permanecem neste rascunho; salve outra cópia ou exporte para preservá-las.",
         );
         return;
       }
       dirty.current = false;
-      await cache(current.current, false);
+      await cache(currentSnapshot()!, false);
       if (recovered.current) await discardDraft(recovered.current);
       onOpen(created.id);
     } catch (error) {
@@ -355,13 +441,14 @@ export default function Editor({
     onBack();
   };
   const download = useCallback(() => {
-    if (!current.current || !board.current) return;
+    const snapshot = currentSnapshot();
+    if (!snapshot || !board.current) return;
     try {
-      exportScene(current.current, board.current.titulo);
+      exportScene(snapshot, board.current.titulo);
     } catch (error) {
       setMessage(friendlyError(error));
     }
-  }, []);
+  }, [currentSnapshot]);
 
   const browserTitle = loaded?.board.titulo;
   useEffect(() => {

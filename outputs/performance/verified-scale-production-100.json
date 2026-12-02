@@ -1,0 +1,259 @@
+[
+  {
+    "target": "cloud",
+    "appUrl": "https://excalidraw-cloud-7ya.pages.dev",
+    "theme": "light",
+    "repeat": 0,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 199,
+    "meanMs": 17.252261306532667,
+    "p95Ms": 16.800000000000182,
+    "over33ms": 4,
+    "longTasks": [
+      75,
+      56
+    ],
+    "scriptSeconds": 1.0004680000000001,
+    "layoutSeconds": 0.002852000000000021,
+    "taskSeconds": 2.633206,
+    "heapBytes": 23074068,
+    "saves": 0
+  },
+  {
+    "target": "cloud",
+    "appUrl": "https://excalidraw-cloud-7ya.pages.dev",
+    "theme": "light",
+    "repeat": 1,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 198,
+    "meanMs": 17.67626262626263,
+    "p95Ms": 16.800000000000182,
+    "over33ms": 4,
+    "longTasks": [
+      79
+    ],
+    "scriptSeconds": 0.9801030000000001,
+    "layoutSeconds": 0.006345000000000045,
+    "taskSeconds": 2.606559,
+    "heapBytes": 22552940,
+    "saves": 0
+  },
+  {
+    "target": "cloud",
+    "appUrl": "https://excalidraw-cloud-7ya.pages.dev",
+    "theme": "light",
+    "repeat": 2,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 194,
+    "meanMs": 17.954639175257736,
+    "p95Ms": 16.800000000000182,
+    "over33ms": 6,
+    "longTasks": [
+      80,
+      53
+    ],
+    "scriptSeconds": 1.015367,
+    "layoutSeconds": 0.0069290000000000185,
+    "taskSeconds": 2.708559,
+    "heapBytes": 13433660,
+    "saves": 0
+  },
+  {
+    "target": "cloud",
+    "appUrl": "https://excalidraw-cloud-7ya.pages.dev",
+    "theme": "dark",
+    "repeat": 0,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 180,
+    "meanMs": 17.221111111111114,
+    "p95Ms": 16.800000000000182,
+    "over33ms": 3,
+    "longTasks": [
+      78,
+      50,
+      116
+    ],
+    "scriptSeconds": 1.0071010000000002,
+    "layoutSeconds": 0.006541999999999992,
+    "taskSeconds": 2.531139,
+    "heapBytes": 11109592,
+    "saves": 0
+  },
+  {
+    "target": "cloud",
+    "appUrl": "https://excalidraw-cloud-7ya.pages.dev",
+    "theme": "dark",
+    "repeat": 1,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 175,
+    "meanMs": 17.99942857142857,
+    "p95Ms": 16.700000000000728,
+    "over33ms": 5,
+    "longTasks": [
+      78,
+      51
+    ],
+    "scriptSeconds": 0.9623410000000001,
+    "layoutSeconds": 0.006979999999999986,
+    "taskSeconds": 2.4812370000000006,
+    "heapBytes": 23383292,
+    "saves": 0
+  },
+  {
+    "target": "cloud",
+    "appUrl": "https://excalidraw-cloud-7ya.pages.dev",
+    "theme": "dark",
+    "repeat": 2,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 179,
+    "meanMs": 17.96927374301676,
+    "p95Ms": 16.800000000000182,
+    "over33ms": 5,
+    "longTasks": [
+      77
+    ],
+    "scriptSeconds": 0.9059489999999999,
+    "layoutSeconds": 0.006830999999999976,
+    "taskSeconds": 2.3514990000000004,
+    "heapBytes": 17144784,
+    "saves": 0
+  }
+]

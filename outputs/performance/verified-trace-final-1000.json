@@ -1,0 +1,51 @@
+[
+  {
+    "target": "cloud",
+    "appUrl": "https://excalidraw-cloud-7ya.pages.dev",
+    "theme": "dark",
+    "repeat": 0,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": true,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 190,
+    "meanMs": 18.24473684210526,
+    "p95Ms": 16.800000000000182,
+    "over33ms": 6,
+    "longTasks": [
+      76,
+      100,
+      92
+    ],
+    "wallSeconds": 3.418870000052266,
+    "scriptSeconds": 1.029998,
+    "layoutSeconds": 0.007108000000000003,
+    "taskSeconds": 2.602734,
+    "heapBytes": 29805208,
+    "saves": 0,
+    "persistenceVerified": true,
+    "verificationScope": "Exact final stroke points after confirmed autosave, matched to native export",
+    "exportedStrokePoints": 101,
+    "totalSaves": 1
+  }
+]

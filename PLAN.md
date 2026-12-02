@@ -4,6 +4,8 @@ Data da investigação: **27/11/2026**. Estado: **aprovado pelo usuário; implem
 
 ### Ajustes registrados na implementação
 
+- Desempenho em 02/12/2026: captura e comparação de cenas retiradas do caminho de cada alteração; snapshots são materializados nas fronteiras de persistência/exportação. SDK oficial fixado exatamente em 0.18.0-30a4c63 após ensaio isolado com correções upstream dos filtros escuros. Validado e publicado; timers órfãos e capturas redundantes durante requisições longas corrigidos. Resultados, versões e limitações em PERFORMANCE.md. Reserva de largura beforeinput preservada em patch pequeno com guardas de versão/dev/prod; o backport de geometria 0.18.1 foi aposentado. Sem mudança de schema/auth/documentos acadêmicos.
+
 - Refinamento imersivo de 02/12/2026: cabeçalho removido; ações no MainMenu e indicador no Footer público, com alternativa móvel discreta. Título da aba dinâmico e renomeação pela RPC existente. Sem mudança de arquitetura/schema. Resultados em PROGRESS.md.
 
 - Reabertura da digitação após relato/vídeo do usuário: complementada a geometria com reserva de largura antes de input e viewport de caret, pois a primeira medição após renderização não capturava o recorte transitório. Integração específica e validada para 0.18.1; prebuild exige correspondência com o fonte. Vinte cenários finais aprovados em produção; detalhes e limitações em PROGRESS.md. Arquitetura e schema preservados.

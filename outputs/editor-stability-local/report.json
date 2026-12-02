@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-01T23:33:52.969Z",
+  "date": "2026-12-02T21:25:30.143Z",
   "url": "http://127.0.0.1:5182",
   "checks": [
     "Preferência de movimento respeitada sem criar transições de largura no editor nativo",
@@ -25,7 +25,7 @@
     "Contexto realmente novo sem IndexedDB/cache recupera cena e bytes"
   ],
   "network": {
-    "saves": 43,
+    "saves": 34,
     "uploads": 1
   },
   "status": "passed",

@@ -180,11 +180,53 @@ try {
         .toBe(true);
       assert(r.x >= 0 && r.x + r.width <= width);
       assert(r.y + r.height <= height);
+      if (width === 390) {
+        const nativeControls = page.getByRole("button", {
+          name: /^(Desfazer|Refazer|Voltar para o conteúdo)$/,
+        });
+        for (const control of await nativeControls.all()) {
+          if (!(await control.isVisible())) continue;
+          const n = await control.boundingBox();
+          assert(
+            !(
+              r.x < n.x + n.width &&
+              r.x + r.width > n.x &&
+              r.y < n.y + n.height &&
+              r.y + r.height > n.y
+            ),
+            "Cloud status overlaps native mobile control",
+          );
+        }
+      }
       const c = await page.locator(".editor-canvas").boundingBox();
       assert.equal(c.y, 0);
       assert.equal(c.height, height);
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      if(width===390) writeFileSync(`${dir}/mobile-layout-${theme}.json`,JSON.stringify(await page.evaluate(()=>[650,720,760,800].map(y=>{const el=document.elementFromPoint(200,y);return {y,tag:el?.tagName,cls:el?.className,bg:el&&getComputedStyle(el).backgroundColor,html:el?.outerHTML.slice(0,300)};})),null,2));
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          ),
+      );
+      if (width === 390)
+        writeFileSync(
+          `${dir}/mobile-layout-${theme}.json`,
+          JSON.stringify(
+            await page.evaluate(() =>
+              [650, 720, 760, 800].map((y) => {
+                const el = document.elementFromPoint(200, y);
+                return {
+                  y,
+                  tag: el?.tagName,
+                  cls: el?.className,
+                  bg: el && getComputedStyle(el).backgroundColor,
+                  html: el?.outerHTML.slice(0, 300),
+                };
+              }),
+            ),
+            null,
+            2,
+          ),
+        );
       await page.screenshot({ path: `${dir}/${width}-${theme}.png` });
     }
   }

@@ -1,0 +1,42 @@
+{
+  "status": "passed",
+  "verifiedAt": "2026-12-02T22:42:45.796Z",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "deploymentId": "73afa751-56ef-42ac-b297-5f145944fad3",
+  "files": 376,
+  "runtimeIdenticalTo": "b5f49f5b-eaeb-47f6-a745-1c4dabaeb9d2",
+  "unchangedFiles": 375,
+  "onlyAddedFile": "LICENSE-EXCALIDRAW.txt",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "bytes": 544,
+      "sha256": "321e1300fbb37ab82293fc78df1a557f2a37cf2b9ed2a6c9dd5d8f5e6d546e21"
+    },
+    {
+      "path": "/assets/index-OCCsFizE.js",
+      "status": 200,
+      "bytes": 477872,
+      "sha256": "b943310ef8a6bb11650abb96100e42fe8de85b02075d1b07556c9002459aa32e"
+    },
+    {
+      "path": "/assets/index-1ZRbQ9bz.css",
+      "status": 200,
+      "bytes": 18134,
+      "sha256": "bcf70f294b9ff722d0a17950f42b4a5cab67fb95f187047dd7309c8debc63940"
+    },
+    {
+      "path": "/LICENSE-EXCALIDRAW.txt",
+      "status": 200,
+      "bytes": 1067,
+      "sha256": "1352d204fdb90d5e482c13139d848bc2c9300a9a7de358a0a558a23e72d0d8be"
+    },
+    {
+      "path": "/assets/image-PRSU7NKD-Qg6t4bhn.js",
+      "status": 200,
+      "bytes": 1625464,
+      "sha256": "b1bb8fde71535543442ac6bdb04e5607889f571851f3d1f40398fab6adfd63f6"
+    }
+  ]
+}

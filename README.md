@@ -6,6 +6,8 @@ Editor oficial Excalidraw com quadros privados, pastas e persistência no Supaba
 
 Aplicação publicada em https://excalidraw-cloud-7ya.pages.dev; repositório privado https://github.com/Khaos41x/excalidraw-cloud. Supabase dedicado configurado com migration, RLS e Storage privado. Dez grupos de integração remota passaram; frontend em produção recuperou desenho e imagem em contexto Chromium novo sem cache. Cadastro e login GitHub OAuth validados no endereço público; logout, novo login e reabertura do quadro com imagem passaram. Consulte `PROGRESS.md` e `docs/testes-cloud.md` para evidências e limites.
 
+Diagnóstico e medições de desempenho: [PERFORMANCE.md](PERFORMANCE.md). O SDK está fixado numa versão oficial exata; `npm ci` aplica somente a pequena reserva de largura de texto verificada para essa versão. Não substituir a dependência por um canal flutuante sem repetir as regressões.
+
 ## Executar
 
 Node 22.12 ou superior compatível; npm. O uso de npm e `package-lock.json` evita instalar Yarn na VM e é a alteração de ferramenta registrada no plano.

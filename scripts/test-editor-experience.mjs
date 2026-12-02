@@ -160,11 +160,14 @@ const nextSave = () =>
     (r) => r.url().endsWith("/rpc/salvar_quadro") && r.status() === 200,
     { timeout: 40000 },
   );
-const tool = (name) =>
-  page
-    .locator("label")
-    .filter({ has: page.getByRole("radio", { name, exact: true }) })
-    .click();
+const tool = async (name) => {
+  if (name === "Inserir imagem") {
+    await page
+      .getByRole("button", { name: "Mais ferramentas", exact: true })
+      .click();
+    await page.getByRole("menuitem", { name: /Inserir imagem/ }).click();
+  } else await page.getByRole("button", { name, exact: true }).click();
+};
 const text = () => page.locator("textarea.excalidraw-wysiwyg");
 async function exportFile(p) {
   const d = p.waitForEvent("download");
@@ -186,7 +189,7 @@ const pass = (name) => {
 try {
   await page.goto(url);
   await page.getByRole("button", { name: title, exact: true }).click();
-  await page.getByRole("radio", { name: "Texto", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Texto", exact: true }).waitFor();
   await expect(
     page.getByRole("button", { name: "Salvar agora", exact: true }),
   ).toHaveCount(0);
@@ -294,10 +297,41 @@ try {
         delay: 45,
       });
       const lastLine = await page.screenshot({ clip });
-      assert.deepEqual(
-        lastLine,
-        firstLine,
-        `First line moved while typing: ${font}/${align}`,
+      // Chrome may change a handful of edge pixels by <=8/255 when the
+      // textarea width changes. Real glyph movement affects many pixels;
+      // reject it while keeping scroll/focus/DOM continuity checks exact.
+      const delta = await page.evaluate(
+        async ([a, b]) => {
+          async function decode(base64) {
+            const image = await createImageBitmap(
+              await (await fetch("data:image/png;base64," + base64)).blob(),
+            );
+            const c = document.createElement("canvas");
+            c.width = image.width;
+            c.height = image.height;
+            const x = c.getContext("2d");
+            x.drawImage(image, 0, 0);
+            image.close();
+            return x.getImageData(0, 0, c.width, c.height).data;
+          }
+          const x = await decode(a),
+            y = await decode(b);
+          let max = 0,
+            changed = 0;
+          for (let i = 0; i < x.length; i += 4) {
+            let d = 0;
+            for (let j = 0; j < 3; j++)
+              d = Math.max(d, Math.abs(x[i + j] - y[i + j]));
+            if (d) changed++;
+            max = Math.max(max, d);
+          }
+          return { max, changed };
+        },
+        [firstLine.toString("base64"), lastLine.toString("base64")],
+      );
+      assert(
+        delta.max <= 8 && delta.changed <= 8,
+        `First line moved: ${font}/${align} ${JSON.stringify(delta)}`,
       );
       const frames = await page.evaluate(
         (start) => window.editorProbe.frames.slice(start),
@@ -542,7 +576,7 @@ try {
   );
   await page.reload();
   await page.getByRole("button", { name: title, exact: true }).click();
-  await page.getByRole("radio", { name: "Texto", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Texto", exact: true }).waitFor();
   const reloaded = await exportFile(page);
   assert.deepEqual(
     normalizeNative(reloaded.elements),
@@ -557,18 +591,15 @@ try {
     ),
   );
   pass("Recarregar após confirmação recupera elementos e imagem");
-  await page
-    .getByRole("checkbox", { name: "Biblioteca", exact: true })
-    .check({ force: true });
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
   await expect(
-    page.getByRole("checkbox", { name: "Biblioteca", exact: true }),
-  ).toBeChecked();
-  await page.keyboard.press("Escape");
-  if (await page.getByTestId("sidebar-close").isVisible())
-    await page.getByTestId("sidebar-close").click();
+    page.getByRole("button", { name: "Biblioteca", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("tabpanel")).toBeVisible();
+  await page.getByTestId("sidebar-close").click();
   await expect(
-    page.getByRole("checkbox", { name: "Biblioteca", exact: true }),
-  ).not.toBeChecked();
+    page.getByRole("button", { name: "Biblioteca", exact: true }),
+  ).toHaveAttribute("aria-pressed", "false");
   await page.getByTestId("main-menu-trigger").click();
   await page.getByTestId("toggle-dark-mode").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -606,7 +637,7 @@ try {
   const p = await clean.newPage();
   await p.goto(url);
   await p.getByRole("button", { name: title, exact: true }).click();
-  await p.getByRole("radio", { name: "Texto", exact: true }).waitFor();
+  await p.getByRole("button", { name: "Texto", exact: true }).waitFor();
   const restored = await exportFile(p);
   assert.deepEqual(
     normalizeNative(restored.elements),

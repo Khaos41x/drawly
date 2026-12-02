@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "saves": 0,
+  "checks": [
+    "Legacy scene opens without artificial revision",
+    "Theme and pan do not save"
+  ],
+  "date": "2026-12-02T22:27:52.972Z"
+}

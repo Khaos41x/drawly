@@ -1,0 +1,48 @@
+{
+  "status": "passed",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "editorChunks": [
+    "image-PRSU7NKD-Qg6t4bhn.js"
+  ],
+  "resources": [
+    {
+      "name": "/assets/index-OCCsFizE.js",
+      "encoded": 139372,
+      "transfer": 139672
+    },
+    {
+      "name": "/assets/index-1ZRbQ9bz.css",
+      "encoded": 4874,
+      "transfer": 5174
+    },
+    {
+      "name": "/favicon.ico",
+      "encoded": 271,
+      "transfer": 571
+    },
+    {
+      "name": "/excalidraw-assets/fonts/Assistant/Assistant-Regular.woff2",
+      "encoded": 20232,
+      "transfer": 20532
+    },
+    {
+      "name": "/excalidraw-assets/fonts/Assistant/Assistant-SemiBold.woff2",
+      "encoded": 20212,
+      "transfer": 20512
+    },
+    {
+      "name": "/rest/v1/quadros",
+      "encoded": 0,
+      "transfer": 0
+    },
+    {
+      "name": "/rest/v1/pastas",
+      "encoded": 0,
+      "transfer": 0
+    }
+  ],
+  "checks": [
+    "Editor JavaScript not fetched on dashboard",
+    "Only shared Assistant UI fonts loaded on dashboard"
+  ]
+}

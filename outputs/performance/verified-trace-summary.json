@@ -1,0 +1,36 @@
+{
+  "verified-trace-cloud-dark.trace.json": {
+    "count": {
+      "FunctionCall": 1769,
+      "UpdateLayoutTree": 6,
+      "Layout": 4,
+      "Paint": 35,
+      "MinorGC": 2
+    },
+    "durationMs": {
+      "FunctionCall": 978.8019999999981,
+      "UpdateLayoutTree": 22.369000000000003,
+      "Layout": 7.868,
+      "Paint": 6.424000000000001,
+      "MinorGC": 5.761
+    },
+    "warning": "Nested durations are not additive CPU; traced runs excluded from comparisons"
+  },
+  "verified-trace-final-cloud-dark.trace.json": {
+    "count": {
+      "FunctionCall": 1735,
+      "UpdateLayoutTree": 4,
+      "Layout": 3,
+      "Paint": 37,
+      "MinorGC": 4
+    },
+    "durationMs": {
+      "FunctionCall": 1061.1779999999976,
+      "UpdateLayoutTree": 15.283,
+      "Layout": 7.054,
+      "Paint": 5.919999999999997,
+      "MinorGC": 16.459000000000003
+    },
+    "warning": "Nested durations are not additive CPU; traced runs excluded from comparisons"
+  }
+}

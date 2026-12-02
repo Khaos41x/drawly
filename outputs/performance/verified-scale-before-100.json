@@ -1,0 +1,266 @@
+[
+  {
+    "target": "cloud",
+    "appUrl": "https://4ca91a98.excalidraw-cloud-7ya.pages.dev",
+    "theme": "light",
+    "repeat": 0,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 296,
+    "meanMs": 17.397972972972973,
+    "p95Ms": 16.800000000000182,
+    "over33ms": 6,
+    "longTasks": [
+      75,
+      64,
+      53
+    ],
+    "scriptSeconds": 1.8940440000000003,
+    "layoutSeconds": 0.01194400000000001,
+    "taskSeconds": 4.418566,
+    "heapBytes": 19816928,
+    "saves": 3
+  },
+  {
+    "target": "cloud",
+    "appUrl": "https://4ca91a98.excalidraw-cloud-7ya.pages.dev",
+    "theme": "light",
+    "repeat": 1,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 263,
+    "meanMs": 17.29961977186312,
+    "p95Ms": 16.799999999999272,
+    "over33ms": 4,
+    "longTasks": [
+      54,
+      63,
+      55
+    ],
+    "scriptSeconds": 1.768319,
+    "layoutSeconds": 0.008143000000000011,
+    "taskSeconds": 3.955801,
+    "heapBytes": 16483340,
+    "saves": 2
+  },
+  {
+    "target": "cloud",
+    "appUrl": "https://4ca91a98.excalidraw-cloud-7ya.pages.dev",
+    "theme": "light",
+    "repeat": 2,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 258,
+    "meanMs": 17.247286821705426,
+    "p95Ms": 16.800000000000182,
+    "over33ms": 4,
+    "longTasks": [
+      69,
+      65,
+      54
+    ],
+    "scriptSeconds": 1.758709,
+    "layoutSeconds": 0.009097999999999995,
+    "taskSeconds": 3.8051530000000002,
+    "heapBytes": 20541084,
+    "saves": 2
+  },
+  {
+    "target": "cloud",
+    "appUrl": "https://4ca91a98.excalidraw-cloud-7ya.pages.dev",
+    "theme": "dark",
+    "repeat": 0,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "invert(0.93) hue-rotate(180deg)",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "invert(0.93) hue-rotate(180deg)",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 208,
+    "meanMs": 21.553846153846152,
+    "p95Ms": 33.399999999999636,
+    "over33ms": 53,
+    "longTasks": [
+      63,
+      72,
+      55
+    ],
+    "scriptSeconds": 1.7352100000000001,
+    "layoutSeconds": 0.0071850000000000525,
+    "taskSeconds": 3.6496980000000003,
+    "heapBytes": 17107136,
+    "saves": 1
+  },
+  {
+    "target": "cloud",
+    "appUrl": "https://4ca91a98.excalidraw-cloud-7ya.pages.dev",
+    "theme": "dark",
+    "repeat": 1,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "invert(0.93) hue-rotate(180deg)",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "invert(0.93) hue-rotate(180deg)",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 183,
+    "meanMs": 22.494535519125684,
+    "p95Ms": 33.399999999999636,
+    "over33ms": 60,
+    "longTasks": [
+      63,
+      64,
+      53
+    ],
+    "scriptSeconds": 1.5852389999999998,
+    "layoutSeconds": 0.009701000000000015,
+    "taskSeconds": 3.1519769999999996,
+    "heapBytes": 22443132,
+    "saves": 2
+  },
+  {
+    "target": "cloud",
+    "appUrl": "https://4ca91a98.excalidraw-cloud-7ya.pages.dev",
+    "theme": "dark",
+    "repeat": 2,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 100,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "invert(0.93) hue-rotate(180deg)",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "invert(0.93) hue-rotate(180deg)",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 214,
+    "meanMs": 21.416822429906546,
+    "p95Ms": 33.400000000000546,
+    "over33ms": 55,
+    "longTasks": [
+      63,
+      70,
+      51
+    ],
+    "scriptSeconds": 1.7292169999999998,
+    "layoutSeconds": 0.009974000000000038,
+    "taskSeconds": 3.762458,
+    "heapBytes": 17668428,
+    "saves": 2
+  }
+]

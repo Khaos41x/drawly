@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-02T21:48:44.791Z",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "checks": [],
+  "typingSeconds": 6.623,
+  "savesDuringTyping": 3,
+  "requestOffsetsMs": [
+    0,
+    3341,
+    5467
+  ],
+  "status": "failed",
+  "reason": "An obsolete autosave timer fired during continuous editing after save acknowledgement\n\n3 !== 1\n"
+}

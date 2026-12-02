@@ -1,0 +1,130 @@
+[
+  {
+    "target": "cloud",
+    "theme": "dark",
+    "repeat": 0,
+    "filterExperiment": "matrix",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "url(\"#perf-dark-matrix\")",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "url(\"#perf-dark-matrix\")",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 117,
+    "meanMs": 26.77948717948717,
+    "p95Ms": 33.400000000001455,
+    "over33ms": 62,
+    "longTasks": [
+      89,
+      134
+    ],
+    "scriptSeconds": 0.8690929999999999,
+    "layoutSeconds": 0.00967800000000002,
+    "taskSeconds": 2.084975,
+    "heapBytes": 21916384,
+    "saves": 1
+  },
+  {
+    "target": "cloud",
+    "theme": "dark",
+    "repeat": 1,
+    "filterExperiment": "matrix",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "url(\"#perf-dark-matrix\")",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "url(\"#perf-dark-matrix\")",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 143,
+    "meanMs": 24.007692307692302,
+    "p95Ms": 33.400000000000546,
+    "over33ms": 62,
+    "longTasks": [
+      51,
+      60,
+      72
+    ],
+    "scriptSeconds": 0.6903729999999999,
+    "layoutSeconds": 0.008086999999999983,
+    "taskSeconds": 1.6956999999999995,
+    "heapBytes": 21969148,
+    "saves": 1
+  },
+  {
+    "target": "cloud",
+    "theme": "dark",
+    "repeat": 2,
+    "filterExperiment": "matrix",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "url(\"#perf-dark-matrix\")",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "url(\"#perf-dark-matrix\")",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 125,
+    "meanMs": 25.998399999999993,
+    "p95Ms": 33.400000000000546,
+    "over33ms": 69,
+    "longTasks": [
+      71,
+      50,
+      74
+    ],
+    "scriptSeconds": 0.830889,
+    "layoutSeconds": 0.006642000000000037,
+    "taskSeconds": 2.0200829999999996,
+    "heapBytes": 21725576,
+    "saves": 1
+  }
+]

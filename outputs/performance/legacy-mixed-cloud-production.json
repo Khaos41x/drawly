@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "legacyCreatedAt": "2026-12-01T16:35:16.861334+00:00",
+  "saves": 0,
+  "types": [
+    "text",
+    "image",
+    "rectangle"
+  ],
+  "images": 1,
+  "checks": [
+    "Actual mixed 0.18.1 fictitious scene remains unchanged on open",
+    "Element order, text, dimensions, colors and points preserved",
+    "Private image bytes exported intact"
+  ]
+}

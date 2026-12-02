@@ -1,7 +1,7 @@
 {
   "kind": "Supabase remoto: Auth getUser + Data API/RPC + Storage real",
   "projectRef": "mbhgkjekulzhdyvpgqge",
-  "startedAt": "2026-12-01T16:47:03.894Z",
+  "startedAt": "2026-12-02T21:32:30.641Z",
   "plannedGroups": 10,
   "tests": [
     {
@@ -62,7 +62,7 @@
   "limitations": [
     "Não substitui teste de cadastro OAuth pelo navegador, build ou reimportação visual no editor."
   ],
-  "finishedAt": "2026-12-01T16:47:08.991Z",
+  "finishedAt": "2026-12-02T21:32:35.155Z",
   "passed": 10,
   "status": "passed"
 }

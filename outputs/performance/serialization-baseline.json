@@ -1,0 +1,368 @@
+{
+  "100": [
+    {
+      "captureMs": 1.7999999523162842,
+      "fingerprintMs": 1.2999999523162842,
+      "redundantMs": 4.300000071525574,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.3999999761581421,
+      "fingerprintMs": 0.6000000238418579,
+      "redundantMs": 1,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.2999999523162842,
+      "fingerprintMs": 1,
+      "redundantMs": 7,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.5,
+      "fingerprintMs": 1.7000000476837158,
+      "redundantMs": 1.100000023841858,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.3999999761581421,
+      "fingerprintMs": 0.6999999284744263,
+      "redundantMs": 1.4000000953674316,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 1.1999999284744263,
+      "fingerprintMs": 5.200000047683716,
+      "redundantMs": 2.6999999284744263,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.40000009536743164,
+      "fingerprintMs": 0.5,
+      "redundantMs": 2.5999999046325684,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.6000000238418579,
+      "fingerprintMs": 0.6000000238418579,
+      "redundantMs": 1,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.2999999523162842,
+      "fingerprintMs": 1.3000000715255737,
+      "redundantMs": 2.100000023841858,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 1.6999999284744263,
+      "fingerprintMs": 1,
+      "redundantMs": 4.5,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.3999999761581421,
+      "fingerprintMs": 0.6000000238418579,
+      "redundantMs": 2.3000000715255737,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.40000009536743164,
+      "fingerprintMs": 1.5,
+      "redundantMs": 1.5,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.5,
+      "fingerprintMs": 0.8999999761581421,
+      "redundantMs": 1.7999999523162842,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.8999999761581421,
+      "fingerprintMs": 3.200000047683716,
+      "redundantMs": 4.399999976158142,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 1.100000023841858,
+      "fingerprintMs": 3.399999976158142,
+      "redundantMs": 8.600000023841858,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.2999999523162842,
+      "fingerprintMs": 0.5,
+      "redundantMs": 1.4000000953674316,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.2999999523162842,
+      "fingerprintMs": 0.5,
+      "redundantMs": 1.2000000476837158,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.2999999523162842,
+      "fingerprintMs": 0.6000000238418579,
+      "redundantMs": 1.100000023841858,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.2999999523162842,
+      "fingerprintMs": 0.7000000476837158,
+      "redundantMs": 1.899999976158142,
+      "bytes": 44404
+    },
+    {
+      "captureMs": 0.6000000238418579,
+      "fingerprintMs": 0.5,
+      "redundantMs": 3.0999999046325684,
+      "bytes": 44404
+    }
+  ],
+  "500": [
+    {
+      "captureMs": 16.09999990463257,
+      "fingerprintMs": 6.200000047683716,
+      "redundantMs": 9.600000023841858,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 1.600000023841858,
+      "fingerprintMs": 4.299999952316284,
+      "redundantMs": 12.5,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 1.7000000476837158,
+      "fingerprintMs": 3.5,
+      "redundantMs": 7.399999976158142,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 1.5,
+      "fingerprintMs": 8.299999952316284,
+      "redundantMs": 9,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 1.3000000715255737,
+      "fingerprintMs": 3.1999999284744263,
+      "redundantMs": 12.800000071525574,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 2.5,
+      "fingerprintMs": 8.299999952316284,
+      "redundantMs": 15.399999976158142,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 3,
+      "fingerprintMs": 4.5,
+      "redundantMs": 10.700000047683716,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 2.5,
+      "fingerprintMs": 4.799999952316284,
+      "redundantMs": 6.5,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 2,
+      "fingerprintMs": 3.899999976158142,
+      "redundantMs": 6.200000047683716,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 3.399999976158142,
+      "fingerprintMs": 3.899999976158142,
+      "redundantMs": 19.600000023841858,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 2.200000047683716,
+      "fingerprintMs": 6.799999952316284,
+      "redundantMs": 11,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 1.2000000476837158,
+      "fingerprintMs": 3.100000023841858,
+      "redundantMs": 14.399999976158142,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 8.5,
+      "fingerprintMs": 11.399999976158142,
+      "redundantMs": 12.5,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 2.700000047683716,
+      "fingerprintMs": 4.099999904632568,
+      "redundantMs": 11.600000023841858,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 1.5,
+      "fingerprintMs": 7.100000023841858,
+      "redundantMs": 8.299999952316284,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 5.200000047683716,
+      "fingerprintMs": 7.600000023841858,
+      "redundantMs": 17,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 1.600000023841858,
+      "fingerprintMs": 7.199999928474426,
+      "redundantMs": 9.600000023841858,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 3.5,
+      "fingerprintMs": 6.799999952316284,
+      "redundantMs": 9.900000095367432,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 5.299999952316284,
+      "fingerprintMs": 4.100000023841858,
+      "redundantMs": 11,
+      "bytes": 221911
+    },
+    {
+      "captureMs": 5.899999976158142,
+      "fingerprintMs": 7.5,
+      "redundantMs": 16.399999976158142,
+      "bytes": 221911
+    }
+  ],
+  "2000": [
+    {
+      "captureMs": 10.099999904632568,
+      "fingerprintMs": 21.90000009536743,
+      "redundantMs": 36.59999990463257,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 7,
+      "fingerprintMs": 12.600000023841858,
+      "redundantMs": 38.200000047683716,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 22,
+      "fingerprintMs": 22.699999928474426,
+      "redundantMs": 48.800000071525574,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 10.299999952316284,
+      "fingerprintMs": 17.600000023841858,
+      "redundantMs": 47.200000047683716,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 18.699999928474426,
+      "fingerprintMs": 21,
+      "redundantMs": 63.200000047683716,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 12.5,
+      "fingerprintMs": 18.199999928474426,
+      "redundantMs": 43.60000002384186,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 7.399999976158142,
+      "fingerprintMs": 17.200000047683716,
+      "redundantMs": 28.600000023841858,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 7.899999976158142,
+      "fingerprintMs": 31.200000047683716,
+      "redundantMs": 62.89999997615814,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 5.899999976158142,
+      "fingerprintMs": 11.100000023841858,
+      "redundantMs": 35.60000002384186,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 6.899999976158142,
+      "fingerprintMs": 21.299999952316284,
+      "redundantMs": 45.39999997615814,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 7.800000071525574,
+      "fingerprintMs": 11.5,
+      "redundantMs": 77,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 10.5,
+      "fingerprintMs": 15.299999952316284,
+      "redundantMs": 23.5,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 5.700000047683716,
+      "fingerprintMs": 12.600000023841858,
+      "redundantMs": 39.89999997615814,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 10.600000023841858,
+      "fingerprintMs": 15.199999928474426,
+      "redundantMs": 38.300000071525574,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 26.699999928474426,
+      "fingerprintMs": 12.100000023841858,
+      "redundantMs": 51.299999952316284,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 7.200000047683716,
+      "fingerprintMs": 14.100000023841858,
+      "redundantMs": 33,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 6.699999928474426,
+      "fingerprintMs": 23,
+      "redundantMs": 38.90000009536743,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 7.599999904632568,
+      "fingerprintMs": 25.100000023841858,
+      "redundantMs": 34.89999997615814,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 22,
+      "fingerprintMs": 23.600000023841858,
+      "redundantMs": 65.10000002384186,
+      "bytes": 889076
+    },
+    {
+      "captureMs": 6.700000047683716,
+      "fingerprintMs": 20.5,
+      "redundantMs": 75.59999990463257,
+      "bytes": 889076
+    }
+  ]
+}

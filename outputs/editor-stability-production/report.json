@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-02T17:36:13.927Z",
+  "date": "2026-12-02T22:25:19.876Z",
   "url": "https://excalidraw-cloud-7ya.pages.dev",
   "checks": [
     "Preferência de movimento respeitada sem criar transições de largura no editor nativo",
@@ -25,7 +25,7 @@
     "Contexto realmente novo sem IndexedDB/cache recupera cena e bytes"
   ],
   "network": {
-    "saves": 39,
+    "saves": 21,
     "uploads": 1
   },
   "status": "passed",

@@ -1,0 +1,130 @@
+[
+  {
+    "target": "cloud",
+    "theme": "dark",
+    "repeat": 0,
+    "filterExperiment": "none",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 171,
+    "meanMs": 17.44561403508771,
+    "p95Ms": 16.799999999999272,
+    "over33ms": 2,
+    "longTasks": [
+      68,
+      95,
+      77
+    ],
+    "scriptSeconds": 0.7618130000000001,
+    "layoutSeconds": 0.00615899999999997,
+    "taskSeconds": 2.0093380000000005,
+    "heapBytes": 18798704,
+    "saves": 1
+  },
+  {
+    "target": "cloud",
+    "theme": "dark",
+    "repeat": 1,
+    "filterExperiment": "none",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 209,
+    "meanMs": 18.101435406698563,
+    "p95Ms": 16.700000000000728,
+    "over33ms": 4,
+    "longTasks": [
+      190,
+      81
+    ],
+    "scriptSeconds": 1.101257,
+    "layoutSeconds": 0.007973000000000008,
+    "taskSeconds": 2.9970350000000003,
+    "heapBytes": 21747692,
+    "saves": 1
+  },
+  {
+    "target": "cloud",
+    "theme": "dark",
+    "repeat": 2,
+    "filterExperiment": "none",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 192,
+    "meanMs": 17.273958333333336,
+    "p95Ms": 16.800000000000182,
+    "over33ms": 3,
+    "longTasks": [
+      71,
+      106,
+      86
+    ],
+    "scriptSeconds": 0.983079,
+    "layoutSeconds": 0.007237999999999967,
+    "taskSeconds": 2.622312,
+    "heapBytes": 21763976,
+    "saves": 1
+  }
+]

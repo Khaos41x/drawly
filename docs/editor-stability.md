@@ -1,5 +1,7 @@
 # Estabilização do editor — 01/12/2026
 
+Nota de continuidade (02/12): o relato abaixo registra a correção da versão 0.18.1. A rodada de desempenho adotou e validou o SDK oficial exato 0.18.0-30a4c63; nele a geometria/viewport são nativos e permanece somente a reserva de largura anterior ao input em scripts/editor-caret-reserve.mjs, aplicada por scripts/patch-editor-reserve.mjs. A regra de movimento reduzido com duração 0s permanece. Consulte PERFORMANCE.md e PROGRESS.md para a validação e publicação desta atualização. Os scripts antigos de geometria são preservados como histórico, sem aplicação no novo SDK.
+
 ## Refinamento imersivo — 02/12/2026
 
 O cabeçalho personalizado foi removido, incluindo seus 73 px de altura. Ações de nuvem integradas ao MainMenu público e indicador ao Footer público. No modo móvel, onde esse slot não é renderizado pela versão 0.18.1, indicador discreto fica acima do canto inferior direito. O estado é distribuído por contexto apenas aos componentes de nuvem; o editor mantém snapshot inicial estável e não recebe status de sincronização. O título da aba acompanha o nome do quadro. Renomeação reutiliza a RPC existente com revisão esperada, serializada com o salvamento. Sem mudanças de schema ou no algoritmo de digitação.

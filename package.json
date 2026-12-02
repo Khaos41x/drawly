@@ -17,7 +17,6 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "prebuild": "node scripts/patch-editor-text.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc -b",
@@ -33,10 +32,11 @@
     "check:model:remote": "node scripts/check-remote-catalog.mjs",
     "test:concurrency": "node --env-file=.env.test scripts/test-concurrency.mjs",
     "test:editor-patch": "node --test scripts/editor-text-placement.test.mjs",
-    "test:editor": "node --env-file=.env.test scripts/test-editor-experience.mjs"
+    "test:editor": "node --env-file=.env.test scripts/test-editor-experience.mjs",
+    "prebuild": "node scripts/patch-editor-reserve.mjs"
   },
   "dependencies": {
-    "@excalidraw/excalidraw": "0.18.1",
+    "@excalidraw/excalidraw": "0.18.0-30a4c63",
     "@supabase/supabase-js": "^2.86.0",
     "idb-keyval": "^6.2.2",
     "lucide-react": "^0.468.0",
