@@ -62,7 +62,8 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 async function exported(p) {
   const downloading = p.waitForEvent("download");
-  await p.getByRole("button", { name: "Exportar", exact: true }).click();
+  await p.locator(".main-menu-trigger").click();
+  await p.getByText("Exportar quadro completo", { exact: true }).click();
   const download = await downloading;
   return JSON.parse(readFileSync(await download.path(), "utf8"));
 }
@@ -160,9 +161,8 @@ try {
     "Todas as alterações salvas.",
     { timeout: 30000 },
   );
-  await page
-    .getByRole("button", { name: "Voltar aos quadros", exact: true })
-    .click();
+  await page.locator(".main-menu-trigger").click();
+  await page.getByText("Voltar para Meus quadros", { exact: true }).click();
   await page
     .getByRole("button", { name: "Sair da conta", exact: true })
     .click();
@@ -203,9 +203,8 @@ try {
   console.log(
     "PASS contexto Chromium novo sem cache recupera desenho e imagem exatos",
   );
-  await cleanPage
-    .getByRole("button", { name: "Voltar aos quadros", exact: true })
-    .click();
+  await cleanPage.locator(".main-menu-trigger").click();
+  await cleanPage.getByText("Voltar para Meus quadros", { exact: true }).click();
   await cleanPage
     .locator("input[type=file]")
     .setInputFiles("outputs/round-trip-teste.excalidraw");

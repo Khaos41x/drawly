@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "checks": [
+    "Canvas inteiro, digitação e autosave",
+    "Renomeação real, título da aba e detalhes no menu",
+    "Três dimensões, dois temas, indicador visível sem cabeçalho",
+    "Voltar pelo menu e restauração do título"
+  ]
+}

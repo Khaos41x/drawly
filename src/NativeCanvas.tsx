@@ -1,8 +1,10 @@
 import { memo, useMemo, useRef, useCallback } from "react";
-import { Excalidraw, MainMenu } from "@excalidraw/excalidraw";
+import { Excalidraw, MainMenu, Footer } from "@excalidraw/excalidraw";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { Snapshot } from "./lib/model";
+
+import { CloudMenu, CloudIndicator } from "./EditorChrome";
 
 const nativeUIOptions = { canvasActions: { toggleTheme: true } };
 
@@ -61,11 +63,15 @@ export const NativeCanvas = memo(function NativeCanvas({
       UIOptions={nativeUIOptions}
     >
       <MainMenu>
+        <CloudMenu />
+        <MainMenu.Separator />
         <MainMenu.DefaultItems.LoadScene />
         <MainMenu.Item onSelect={() => void onSave()}>
           Salvar na nuvem
         </MainMenu.Item>
-        <MainMenu.Item onSelect={onExport}>Exportar .excalidraw</MainMenu.Item>
+        <MainMenu.Item onSelect={onExport}>
+          Exportar quadro completo
+        </MainMenu.Item>
         <MainMenu.DefaultItems.SaveAsImage />
         <MainMenu.DefaultItems.Help />
         <MainMenu.DefaultItems.ClearCanvas />
@@ -73,6 +79,9 @@ export const NativeCanvas = memo(function NativeCanvas({
         <MainMenu.DefaultItems.ChangeCanvasBackground />
         <MainMenu.DefaultItems.ToggleTheme onSelect={onThemeChange} />
       </MainMenu>
+      <Footer>
+        <CloudIndicator />
+      </Footer>
     </Excalidraw>
   );
 });

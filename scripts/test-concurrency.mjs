@@ -86,7 +86,8 @@ try {
     timeout: 30000,
   });
   const downloadP = b.waitForEvent("download");
-  await b.getByRole("button", { name: "Exportar", exact: true }).click();
+  await b.locator(".main-menu-trigger").click();
+  await b.getByText("Exportar quadro completo", { exact: true }).click();
   const exported = JSON.parse(
     readFileSync(await (await downloadP).path(), "utf8"),
   );
@@ -94,7 +95,7 @@ try {
   await b
     .getByRole("button", { name: "Salvar como novo quadro", exact: true })
     .click();
-  await expect(b.getByText(`${title} (cópia)`, { exact: true })).toBeVisible({
+  await expect(b).toHaveTitle(`${title} (cópia) — Excalidraw Cloud`, {
     timeout: 30000,
   });
   await expect(b.getByRole("status")).toContainText("Todas as alterações salvas.", {

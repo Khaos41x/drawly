@@ -1,21 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSceneVersion, hashElementsVersion } from "@excalidraw/excalidraw";
+import { EditorChromeContext } from "./editorChromeContext";
+import { CloudIndicator } from "./EditorChrome";
 import { NativeCanvas } from "./NativeCanvas";
 import "@excalidraw/excalidraw/index.css";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
-import {
-  ArrowLeft,
-  Check,
-  Cloud,
-  CloudOff,
-  Copy,
-  Download,
-  LoaderCircle,
-  AlertTriangle,
-} from "lucide-react";
+import { Cloud, CloudOff, Copy, Download, LoaderCircle } from "lucide-react";
 import type { Board, Draft, Snapshot } from "./lib/model";
-import { createBoard, loadBoard, saveBoard, CloudError } from "./lib/cloud";
+import {
+  createBoard,
+  loadBoard,
+  saveBoard,
+  updateBoard,
+  CloudError,
+} from "./lib/cloud";
 import { friendlyError } from "./lib/supabase";
 import { captureScene, exportScene, fingerprint } from "./lib/scene";
 import { discardDraft, readDrafts, writeDraft } from "./lib/cache";
@@ -364,6 +363,48 @@ export default function Editor({
     }
   }, []);
 
+  const browserTitle = loaded?.board.titulo;
+  useEffect(() => {
+    document.title = browserTitle
+      ? `${browserTitle} — Excalidraw Cloud`
+      : "Excalidraw Cloud";
+    return () => {
+      document.title = "Excalidraw Cloud";
+    };
+  }, [browserTitle]);
+
+  const rename = async () => {
+    if (!board.current || inFlight.current) return;
+    const value = window.prompt("Nome do quadro", board.current.titulo)?.trim();
+    if (!value || value === board.current.titulo) return;
+    if (dirty.current && !(await save())) {
+      setMessage("Aguarde a sincronização antes de renomear o quadro.");
+      return;
+    }
+    inFlight.current = true;
+    try {
+      const result = await updateBoard(
+        board.current,
+        value,
+        board.current.pasta_id,
+      );
+      board.current = result;
+      setLoaded((previous) =>
+        previous ? { ...previous, board: result } : previous,
+      );
+    } catch (error) {
+      if (error instanceof CloudError && error.code === "40001") {
+        conflict.current = true;
+        setStatus("conflict");
+      }
+      setMessage(friendlyError(error));
+    } finally {
+      inFlight.current = false;
+      if (dirty.current && !conflict.current)
+        cloudTimer.current = setTimeout(() => void saveRef.current(), 1000);
+    }
+  };
+
   if (fatal)
     return (
       <main className="center-state">
@@ -451,83 +492,53 @@ export default function Editor({
     conflict: "Conflito de edição",
   };
   return (
-    <div className="editor-page">
-      <header className="editor-header">
-        <button
-          className="icon-button"
-          onClick={() => void leave()}
-          aria-label="Voltar aos quadros"
-        >
-          <ArrowLeft size={20} />
-        </button>
-        <div className="editor-title">
-          <strong>{loaded.board.titulo}</strong>
-          <span
-            className={`sync-status ${status}`}
-            role="status"
-            title={
-              status === "error"
-                ? message
-                : savedAt
-                  ? `Última confirmação: ${savedAt}`
-                  : undefined
-            }
-          >
-            {!online ? (
-              <CloudOff size={14} />
-            ) : status === "saving" ? (
-              <LoaderCircle size={14} className="spin" />
-            ) : status === "synced" ? (
-              <Check size={14} />
-            ) : status === "conflict" ? (
-              <AlertTriangle size={14} />
-            ) : (
-              <Cloud size={14} />
+    <EditorChromeContext.Provider
+      value={{
+        title: loaded.board.titulo,
+        status,
+        online,
+        savedAt,
+        label: !online ? "Sem conexão" : statusText[status],
+        message: message || warning,
+        onBack: () => void leave(),
+        onRename: () => void rename(),
+        onRetry: () => void save(),
+      }}
+    >
+      <div className="editor-page">
+        <div className="cloud-mobile-sync">
+          <CloudIndicator />
+        </div>
+        {(warning ||
+          status === "conflict" ||
+          (message && status !== "error")) && (
+          <div className="editor-notice" role="alert">
+            <span>
+              {message ||
+                (status === "conflict"
+                  ? "O rascunho e a nuvem têm revisões diferentes. Exporte ou salve uma cópia para preservar seu trabalho."
+                  : warning)}
+            </span>
+            {status === "conflict" && (
+              <button disabled={copying} onClick={() => void saveCopy()}>
+                <Copy size={15} />
+                {copying ? "Salvando cópia…" : "Salvar como novo quadro"}
+              </button>
             )}
-            <span>{!online ? "Sem conexão" : statusText[status]}</span>
-          </span>
+          </div>
+        )}
+        <div className="editor-canvas">
+          <NativeCanvas
+            snapshot={loaded.snapshot}
+            theme={theme}
+            title={loaded.board.titulo}
+            onChange={change}
+            onExport={download}
+            onSave={save}
+            onThemeChange={onThemeChange}
+          />
         </div>
-        <div className="editor-actions">
-          <button className="secondary" onClick={download}>
-            <Download size={16} />
-            <span>Exportar</span>
-          </button>
-          {status === "error" && online && (
-            <button className="secondary" onClick={() => void save()}>
-              Tentar novamente
-            </button>
-          )}
-        </div>
-      </header>
-      {(warning ||
-        status === "conflict" ||
-        (message && status !== "error")) && (
-        <div className="editor-notice" role="alert">
-          <span>
-            {message ||
-              (status === "conflict"
-                ? "O rascunho e a nuvem têm revisões diferentes. Exporte ou salve uma cópia para preservar seu trabalho."
-                : warning)}
-          </span>
-          {status === "conflict" && (
-            <button disabled={copying} onClick={() => void saveCopy()}>
-              <Copy size={15} />
-              {copying ? "Salvando cópia…" : "Salvar como novo quadro"}
-            </button>
-          )}
-        </div>
-      )}
-      <div className="editor-canvas">
-        <NativeCanvas
-          snapshot={loaded.snapshot}
-          theme={theme}
-          title={loaded.board.titulo}
-          onChange={change}
-          onExport={download}
-          onSave={save}
-          onThemeChange={onThemeChange}
-        />
       </div>
-    </div>
+    </EditorChromeContext.Provider>
   );
 }

@@ -168,7 +168,8 @@ const tool = (name) =>
 const text = () => page.locator("textarea.excalidraw-wysiwyg");
 async function exportFile(p) {
   const d = p.waitForEvent("download");
-  await p.getByRole("button", { name: "Exportar", exact: true }).click();
+  await p.locator(".main-menu-trigger").click();
+  await p.getByText("Exportar quadro completo", { exact: true }).click();
   return JSON.parse(readFileSync(await (await d).path(), "utf8"));
 }
 const normalizeNative = (elements) =>
@@ -421,11 +422,13 @@ try {
   await expect(page.getByRole("status")).toContainText("Falha ao salvar", {
     timeout: 10000,
   });
+  await page.locator(".cloud-sync-toggle:visible").click();
   await page
     .getByRole("button", { name: "Tentar novamente", exact: true })
     .click();
   await expect.poll(textRemote, { timeout: 40000 }).toContain("retry");
   await saved();
+  await page.locator(".cloud-sync-toggle:visible").click();
   assert.deepEqual(await page.locator(".editor-canvas").boundingBox(), bounds);
   pass(
     "Falha de rede não desloca canvas; tentativa manual só aparece no erro e confirma gravação",

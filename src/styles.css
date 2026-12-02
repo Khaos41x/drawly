@@ -808,61 +808,95 @@ a:where(:not(.excalidraw *)) {
   flex-direction: column;
   background: var(--panel);
 }
-.editor-header {
+/* Cloud actions use the native menu and public Footer slot. */
+.cloud-board-name {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 260px;
+  overflow-wrap: anywhere;
+}
+.cloud-menu-sync {
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.cloud-menu-sync summary {
+  cursor: pointer;
+}
+.cloud-details {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.cloud-details p {
+  margin: 8px 0;
+}
+.cloud-details button {
+  min-height: 34px;
+}
+.cloud-sync {
+  position: relative;
+  pointer-events: auto;
+}
+.cloud-mobile-sync {
+  display: none;
+}
+.editor-page:has(.excalidraw--mobile) .cloud-mobile-sync {
+  display: block;
+  position: absolute;
+  z-index: 5;
+  right: 12px;
+  bottom: 68px;
+  max-width: calc(100% - 24px);
+}
+.cloud-mobile-sync .cloud-sync-popover {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.cloud-sync-toggle {
   display: flex;
   align-items: center;
-  gap: 13px;
-  padding: 10px 17px;
-  border-bottom: 1px solid var(--line);
-  height: 73px;
-  flex: 0 0 73px;
-}
-.editor-title {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.editor-title > strong {
-  font-size: 14px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 45vw;
-}
-.sync-status {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  border: 0;
+  padding: 6px 10px;
+  background: var(--panel);
   color: var(--muted);
+  border-radius: 6px;
   font-size: 11px;
-  height: 18px;
-  white-space: nowrap;
+  cursor: pointer;
 }
-.sync-status > svg {
-  flex: 0 0 14px;
+.cloud-sync.quiet .cloud-sync-toggle {
+  background: transparent;
+  color: var(--muted);
 }
-.sync-status > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sync-status.synced {
-  color: #4d765e;
-}
-.sync-status.error,
-.sync-status.conflict {
+.cloud-sync.error .cloud-sync-toggle,
+.cloud-sync.conflict .cloud-sync-toggle {
   color: var(--danger);
 }
-.editor-actions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
+.cloud-sync-popover {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(290px, calc(100vw - 32px));
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
 }
-.editor-actions button {
-  font-size: 12px;
-  min-height: 38px;
-  padding: 8px 12px;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 .editor-canvas {
   flex: 1;
@@ -870,7 +904,7 @@ a:where(:not(.excalidraw *)) {
 }
 .editor-notice {
   position: absolute;
-  top: 145px;
+  top: 76px;
   left: 50%;
   transform: translateX(-50%);
   width: min(760px, calc(100% - 24px));
@@ -1133,27 +1167,6 @@ a:where(:not(.excalidraw *)) {
   }
   .desktop-only {
     display: none;
-  }
-  .editor-header {
-    padding: 9px 10px;
-    gap: 6px;
-  }
-  .editor-title > strong {
-    max-width: 38vw;
-    font-size: 12px;
-  }
-  .editor-actions {
-    gap: 5px;
-  }
-  .editor-actions button {
-    padding: 8px;
-    min-height: 38px;
-  }
-  .editor-actions button span {
-    display: none;
-  }
-  .sync-status {
-    font-size: 9px;
   }
   .editor-notice {
     padding: 9px 12px;

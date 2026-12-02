@@ -186,3 +186,20 @@ Validação final desta correção, efetivamente concluída:
 Cloudflare Pages: implantação **9d609f24-0545-40d1-9f1c-9350ac11cc73**, 367 arquivos conferidos com dist. Build ativo `assets/index-D5yONzKV.js`, CSS `assets/index-B45X6a4b.css`; HTML público idêntico ao build local. Endereço: https://excalidraw-cloud-7ya.pages.dev/. `npm run test:editor` agora emula movimento reduzido por padrão; para repetir no Chrome instalado, definir CLOUD_TEST_BROWSER_CHANNEL=chrome. CLOUD_TEST_REDUCED_MOTION=no-preference permite ensaio complementar.
 
 Resumo do A/B nativo: outputs/reduced-motion-native-regression.json. Falha anterior comprovada: outputs/motion-before-regression/report.json. Limites mantidos: Firefox/Safari e aparelhos físicos não testados; OAuth validado em entrega anterior, sem nova execução nesta rodada. Não se afirma ausência universal de defeitos.
+
+
+### Refinamento imersivo publicado — 02/12/2026
+
+Solicitação restrita à interface: cabeçalho personalizado removido com seus 73 px; canvas ocupa toda a altura. Nome, voltar, renomear, exportação completa e detalhes de sincronização integrados ao MainMenu público. Footer público recebe indicador discreto no desktop; modo móvel usa indicador acima do canto inferior direito, pois o componente oficial não renderiza esse Footer no móvel. Nenhuma barra substituta. Título da aba acompanha o quadro. Contexto atualiza apenas os controles de nuvem; snapshot e eventos do editor continuam estáveis. A renomeação usa a RPC existente e a revisão esperada, sem mudança de banco.
+
+Verificações realmente concluídas:
+
+- Typecheck, lint sem avisos, 12 testes unitários, formatação e build aprovados. Correção CSS de movimento reduzido e patch instalado do editor preservados.
+- Suíte imersiva aprovada localmente com Supabase real e em produção: canvas inteiro, renomeação remota, título da aba, detalhes no menu e retorno à lista. Capturas em 1440×1000, 900×650 e 390×844, nos temas claro/escuro, abertas e inspecionadas individualmente. Ajustado contraste do indicador móvel escuro.
+- Suíte completa de 21 cenários aprovada na produção nova com Chrome instalado 158 e movimento reduzido: 7.600 medições, rolagem interna máxima zero, nenhum pageerror, 39 saves e somente um upload de imagem. Inclui texto, zoom, save lento, edição contínua, offline, retentativa, imagem, ferramentas nativas e contexto sem cache.
+- Testes existentes de concorrência e produção aprovados novamente: conflito não sobrescreve, exportação preserva rascunho, cópia independente, pastas, importação/exportação com bytes e isolamento visual entre contas fictícias. OAuth não reexecutado nesta rodada; sessões fictícias válidas usadas nos testes.
+- Inspeção pessoal adicional no navegador integrado confirmou canvas sem cabeçalho e ações no menu. Quadros de teste fictícios; quadros anteriores, schema e documentação acadêmica preservados.
+
+Tentativas intermediárias interrompidas/falhas por hot reload durante edição, codificação de novos textos e seletores que dependiam do cabeçalho foram corrigidas; não são contadas como testes aprovados. Relatório local antigo de estabilidade restaurado como evidência histórica, sem atribuir a ele a aprovação deste refinamento. A suíte imersiva local atual tem relatório separado.
+
+Publicação Cloudflare Pages: 4ca91a98-9b98-469d-afa1-88aef34da0e4, 367 arquivos. ZIP conferido byte a byte com dist e CRC válido; HTML público igual ao build index-BHKgvgDB.js. Endereço atual https://excalidraw-cloud-7ya.pages.dev/. Relatórios em outputs/editor-immersion-production e outputs/editor-stability-production; script reproduzível scripts/test-editor-immersion.mjs. Limites: Firefox/Safari e aparelhos físicos não testados.
