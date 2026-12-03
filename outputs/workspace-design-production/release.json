@@ -1,19 +1,19 @@
 {
   "status": "passed",
-  "deploymentId": "1362c3bc-d402-4b1f-9df7-13e427f5a43c",
+  "deploymentId": "cc7643d6-ffec-4602-b743-647a1dc891f3",
   "files": 376,
   "url": "https://excalidraw-cloud-7ya.pages.dev",
-  "checkedAt": "2026-12-03T02:25:24.058Z",
+  "checkedAt": "2026-12-03T02:46:45.637Z",
   "checks": [
     {
-      "path": "/assets/index-BiYiwyvu.js",
+      "path": "/assets/index-iXLNSO5m.js",
       "status": 200,
-      "sha256": "ce4a6475116a3e3d435c741cd8f52c2f588d69287ea621f0529adf86e3051439"
+      "sha256": "7d0a28efbe1bf84d632b686727e85997c09b63de346538beaeaec0c0ff05204c"
     },
     {
-      "path": "/assets/index-DBREFY4F.css",
+      "path": "/assets/index-CyrFNarT.css",
       "status": 200,
-      "sha256": "8e3e1401121054a7c1b82218de5bed814510f1fc0e0b83e393b0e162269c141d"
+      "sha256": "31bf2b08332fe5dbbba0311fcb3dfc0acae505e5cf1cfe386fa0d5f3871e6bf9"
     }
   ]
 }

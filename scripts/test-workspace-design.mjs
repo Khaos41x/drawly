@@ -37,9 +37,12 @@ const titles = [
   "Planejamento da semana — estudo fictício",
   "Referências e anotações de um projeto com um título bastante longo para validar a leitura — fictício",
 ];
+const boardIds = [];
 for (const title of titles) {
+  const boardId = randomUUID();
+  boardIds.push(boardId);
   const r = await sb.rpc("criar_quadro", {
-    p_id: randomUUID(),
+    p_id: boardId,
     p_titulo: title,
     p_pasta_id: folder.id,
     p_operacao_id: randomUUID(),
@@ -78,6 +81,14 @@ try {
   ).toBeVisible();
   await page.getByRole("button", { name: folderName, exact: true }).click();
   await expect(page.locator(".board-card")).toHaveCount(3);
+  await expect(
+    page.getByRole("button", { name: "Sem pasta", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page
+      .locator(".list-actions")
+      .getByRole("button", { name: "Excluir pasta" }),
+  ).toHaveCount(0);
   for (const width of [1440, 900, 390, 320]) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 1000 });
     for (const theme of ["light", "dark"]) {
@@ -125,10 +136,78 @@ try {
         path: `${dir}/${width}-${theme}.png`,
         fullPage: true,
       });
-      checks.push({ width, theme, ...measure });
+      const trigger = page
+        .locator(width < 760 ? ".mobile-folders" : ".sidebar")
+        .getByRole("button", {
+          name: `Ações da pasta ${folderName}`,
+          exact: true,
+        });
+      await trigger.click();
+      const menu = page.getByRole("menu");
+      await expect(
+        menu.getByRole("menuitem", { name: "Renomear", exact: true }),
+      ).toBeVisible();
+      await expect(
+        menu.getByRole("menuitem", { name: "Excluir pasta", exact: true }),
+      ).toBeVisible();
+      const box = await menu.boundingBox();
+      assert(
+        box.x >= 0 &&
+          box.y >= 0 &&
+          box.x + box.width <= width &&
+          box.y + box.height <= (width < 600 ? 844 : 1000),
+      );
+      await page.screenshot({
+        path: `${dir}/${width}-${theme}-menu.png`,
+        fullPage: true,
+      });
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+      await expect(trigger).toBeFocused();
+      checks.push({ width, theme, ...measure, menuWithinViewport: true });
     }
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
+  const trigger = page
+    .locator(".sidebar")
+    .getByRole("button", { name: `Ações da pasta ${folderName}`, exact: true });
+  await trigger.click();
+  await page.getByRole("heading", { name: folderName, exact: true }).click();
+  await expect(page.getByRole("menu")).toBeHidden();
+  await trigger.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    page.getByRole("menuitem", { name: "Renomear", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    page.getByRole("menuitem", { name: "Excluir pasta", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  const renamedFolder = `Pasta revisada fictícia ${Date.now()}`;
+  await page.getByLabel("Nome da pasta", { exact: true }).fill(renamedFolder);
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: renamedFolder, exact: true }),
+  ).toBeVisible();
+  await page
+    .locator(".sidebar")
+    .getByRole("button", {
+      name: `Ações da pasta ${renamedFolder}`,
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("menuitem", { name: "Excluir pasta", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Seus quadros serão preservados",
+  );
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: renamedFolder, exact: true }),
+  ).toBeVisible();
   const search = page.getByRole("textbox", { name: "Buscar quadros" });
   await search.fill("nenhum resultado ficticio abc123");
   await expect(
@@ -160,7 +239,7 @@ try {
   await page.getByRole("dialog").getByRole("combobox").selectOption("");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.locator(".board-card")).toHaveCount(2);
-  await page.getByRole("button", { name: "Sem pasta", exact: true }).click();
+  await page.getByRole("button", { name: /^Todos os quadros/ }).click();
   await expect(
     page.getByRole("button", { name: `Abrir ${renamed}`, exact: true }),
   ).toBeVisible();
@@ -174,11 +253,73 @@ try {
     page.getByRole("button", { name: `Abrir ${renamed}`, exact: true }),
   ).toBeVisible();
   await page
+    .locator(".sidebar")
+    .getByRole("button", {
+      name: `Ações da pasta ${renamedFolder}`,
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("menuitem", { name: "Excluir pasta", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Excluir", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const remaining = await sb
+    .from("quadros")
+    .select("id,pasta_id")
+    .in("id", boardIds);
+  assert(!remaining.error && remaining.data.length === 3);
+  assert(
+    remaining.data.every((board) => board.pasta_id === null),
+    "Deleting folder must preserve its drawings",
+  );
+  await page
     .getByRole("button", { name: `Abrir ${renamed}`, exact: true })
     .focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".excalidraw")).toBeVisible();
   assert.equal(await page.locator(".workspace").count(), 0);
+  await page.locator(".main-menu-trigger").click();
+  await page.getByText("Voltar para Meus quadros", { exact: true }).click();
+  const freshFolder = `Pasta nova fictícia ${Date.now()}`;
+  await page
+    .locator(".sidebar")
+    .getByRole("button", { name: "Nova pasta", exact: true })
+    .click();
+  await page.getByLabel("Nome da pasta", { exact: true }).fill(freshFolder);
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: freshFolder, exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: "Esta pasta ainda está vazia",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const freshTitle = `Quadro dentro da pasta fictício ${Date.now()}`;
+  await page
+    .getByRole("button", { name: "Criar um quadro", exact: true })
+    .click();
+  await page.getByLabel("Título do quadro").fill(freshTitle);
+  await page.getByRole("button", { name: "Criar quadro", exact: true }).click();
+  await expect(page.locator(".excalidraw")).toBeVisible();
+  const newFolder = await sb
+    .from("pastas")
+    .select("id")
+    .eq("nome", freshFolder)
+    .single();
+  const newBoard = await sb
+    .from("quadros")
+    .select("pasta_id")
+    .eq("titulo", freshTitle)
+    .single();
+  assert(!newFolder.error && !newBoard.error);
+  assert.equal(newBoard.data.pasta_id, newFolder.data.id);
+
   assert.deepEqual(errors, []);
   writeFileSync(
     `${dir}/report.json`,
@@ -190,6 +331,9 @@ try {
         checks,
         functional: [
           "search and empty state",
+          "folder menus: left click, keyboard navigation, Escape and viewport bounds at eight layouts",
+          "folder rename persisted and deletion preserves all three fictitious boards",
+          "new folder opens automatically and new board belongs to it",
           "keyboard focus and open",
           "rename and move persisted through real Supabase",
           "deletion confirmation cancelled; content preserved",

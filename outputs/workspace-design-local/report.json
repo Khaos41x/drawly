@@ -1,7 +1,7 @@
 {
   "status": "passed",
   "url": "http://127.0.0.1:5182",
-  "checkedAt": "2026-12-03T02:22:18.107Z",
+  "checkedAt": "2026-12-03T02:43:29.570Z",
   "checks": [
     {
       "width": 1440,
@@ -27,7 +27,8 @@
           "width": 267,
           "height": 215
         }
-      ]
+      ],
+      "menuWithinViewport": true
     },
     {
       "width": 1440,
@@ -53,7 +54,8 @@
           "width": 267,
           "height": 215
         }
-      ]
+      ],
+      "menuWithinViewport": true
     },
     {
       "width": 900,
@@ -79,7 +81,8 @@
           "width": 310,
           "height": 215
         }
-      ]
+      ],
+      "menuWithinViewport": true
     },
     {
       "width": 900,
@@ -105,7 +108,8 @@
           "width": 310,
           "height": 215
         }
-      ]
+      ],
+      "menuWithinViewport": true
     },
     {
       "width": 390,
@@ -131,7 +135,8 @@
           "width": 350,
           "height": 201
         }
-      ]
+      ],
+      "menuWithinViewport": true
     },
     {
       "width": 390,
@@ -157,7 +162,8 @@
           "width": 350,
           "height": 201
         }
-      ]
+      ],
+      "menuWithinViewport": true
     },
     {
       "width": 320,
@@ -183,7 +189,8 @@
           "width": 280,
           "height": 201
         }
-      ]
+      ],
+      "menuWithinViewport": true
     },
     {
       "width": 320,
@@ -209,11 +216,15 @@
           "width": 280,
           "height": 201
         }
-      ]
+      ],
+      "menuWithinViewport": true
     }
   ],
   "functional": [
     "search and empty state",
+    "folder menus: left click, keyboard navigation, Escape and viewport bounds at eight layouts",
+    "folder rename persisted and deletion preserves all three fictitious boards",
+    "new folder opens automatically and new board belongs to it",
     "keyboard focus and open",
     "rename and move persisted through real Supabase",
     "deletion confirmation cancelled; content preserved",

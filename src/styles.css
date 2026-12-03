@@ -528,6 +528,33 @@ a:where(:not(.excalidraw *)) {
   min-height: 36px;
   padding: 7px;
 }
+.folder-actions-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 208px;
+  max-width: calc(100vw - 16px);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 8px 24px #0002;
+}
+.folder-actions-popover button {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 40px;
+  padding: 9px 10px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+.mobile-folders > .folder-menu {
+  position: static;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
 .sidebar-hint {
   padding: 9px 11px;
   font-size: 12px;

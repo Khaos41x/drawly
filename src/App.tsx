@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   ArrowDownToLine,
@@ -13,6 +13,7 @@ import {
   LoaderCircle,
   LogOut,
   Moon,
+  MoreHorizontal,
   Pencil,
   Plus,
   Search,
@@ -284,6 +285,97 @@ function Brand() {
   );
 }
 
+function FolderActions({
+  folder,
+  onAction,
+}: {
+  folder: FolderModel;
+  onAction: (action: Action) => void;
+}) {
+  const id = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const openAction = (kind: "folder-rename" | "folder-delete") => {
+    menu.current?.hidePopover();
+    onAction({ kind, folder });
+  };
+  return (
+    <>
+      <button
+        className="folder-menu icon-button"
+        popoverTarget={id}
+        aria-label={`Ações da pasta ${folder.nome}`}
+        aria-haspopup="menu"
+        title="Ações da pasta"
+        onClick={(event) => {
+          const bounds = event.currentTarget.getBoundingClientRect();
+          if (menu.current) {
+            menu.current.style.left = `${Math.max(8, Math.min(bounds.right - 208, window.innerWidth - 216))}px`;
+            menu.current.style.top = `${Math.max(8, Math.min(bounds.bottom + 5, window.innerHeight - 112))}px`;
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            event.currentTarget.click();
+          }
+        }}
+      >
+        <MoreHorizontal size={17} aria-hidden="true" />
+      </button>
+      <div
+        ref={menu}
+        id={id}
+        popover="auto"
+        role="menu"
+        className="folder-actions-popover"
+        aria-label={`Ações da pasta ${folder.nome}`}
+        onToggle={(event) => {
+          if (event.currentTarget.matches(":popover-open"))
+            event.currentTarget
+              .querySelector<HTMLButtonElement>("button")
+              ?.focus();
+        }}
+        onKeyDown={(event) => {
+          const buttons = Array.from(
+            event.currentTarget.querySelectorAll("button"),
+          );
+          const index = buttons.indexOf(
+            document.activeElement as HTMLButtonElement,
+          );
+          if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+            event.preventDefault();
+            const next =
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? buttons.length - 1
+                  : (index +
+                      (event.key === "ArrowDown" ? 1 : -1) +
+                      buttons.length) %
+                    buttons.length;
+            buttons[next]?.focus();
+          }
+        }}
+      >
+        <button
+          role="menuitem"
+          className="text-button"
+          onClick={() => openAction("folder-rename")}
+        >
+          <Pencil size={15} aria-hidden="true" /> Renomear
+        </button>
+        <button
+          role="menuitem"
+          className="text-button danger-text"
+          onClick={() => openAction("folder-delete")}
+        >
+          <Trash2 size={15} aria-hidden="true" /> Excluir pasta
+        </button>
+      </div>
+    </>
+  );
+}
+
 function Workspace({
   session,
   onOpen,
@@ -297,6 +389,10 @@ function Workspace({
   const [folders, setFolders] = useState<FolderModel[]>([]);
   const [selected, setSelected] = useState("all");
   const [search, setSearch] = useState("");
+  const selectFolder = (id: string) => {
+    setSelected(id);
+    setSearch("");
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [action, setAction] = useState<Action | null>(null);
@@ -335,19 +431,11 @@ function Workspace({
       cancelled = true;
     };
   }, []);
-  const title =
-    selected === "all"
-      ? "Meus quadros"
-      : selected === "root"
-        ? "Sem pasta"
-        : folders.find((folder) => folder.id === selected)?.nome ||
-          "Meus quadros";
+  const selectedFolder = folders.find((folder) => folder.id === selected);
+  const title = selectedFolder?.nome || "Meus quadros";
   const visible = boards.filter(
     (board) =>
-      (selected === "all" ||
-        (selected === "root"
-          ? !board.pasta_id
-          : board.pasta_id === selected)) &&
+      (selected === "all" || board.pasta_id === selected) &&
       board.titulo
         .toLocaleLowerCase("pt-BR")
         .includes(search.toLocaleLowerCase("pt-BR")),
@@ -359,7 +447,7 @@ function Workspace({
       if (action.kind === "new") {
         const board = await createBoard(
           value,
-          selected !== "all" && selected !== "root" ? selected : null,
+          selected !== "all" ? selected : null,
         );
         setAction(null);
         onOpen(board.id);
@@ -371,12 +459,15 @@ function Workspace({
         await updateBoard(action.board, action.board.titulo, folderId);
       if (action.kind === "delete" && action.board)
         await deleteBoard(action.board);
-      if (action.kind === "folder-new") await createFolder(value);
+      if (action.kind === "folder-new") {
+        const folder = await createFolder(value);
+        selectFolder(folder.id);
+      }
       if (action.kind === "folder-rename" && action.folder)
         await renameFolder(action.folder.id, value);
       if (action.kind === "folder-delete" && action.folder) {
         await deleteFolder(action.folder.id);
-        setSelected("all");
+        selectFolder("all");
       }
       setAction(null);
       await load();
@@ -394,7 +485,7 @@ function Workspace({
       created = await createBoard(
         file.name.replace(/\.excalidraw$|\.json$/i, "").slice(0, 200) ||
           "Quadro importado",
-        selected !== "all" && selected !== "root" ? selected : null,
+        selected !== "all" ? selected : null,
       );
       await saveBoard(created, snapshot, crypto.randomUUID());
       onOpen(created.id);
@@ -427,18 +518,10 @@ function Workspace({
           <button
             className={selected === "all" ? "nav-item selected" : "nav-item"}
             aria-current={selected === "all" ? "page" : undefined}
-            onClick={() => setSelected("all")}
+            onClick={() => selectFolder("all")}
           >
             <LayoutGrid size={18} />
             Todos os quadros<span>{boards.length}</span>
-          </button>
-          <button
-            className={selected === "root" ? "nav-item selected" : "nav-item"}
-            aria-current={selected === "root" ? "page" : undefined}
-            onClick={() => setSelected("root")}
-          >
-            <FilePenLine size={18} />
-            Sem pasta
           </button>
           <div className="sidebar-label">
             <span>PASTAS</span>
@@ -458,18 +541,12 @@ function Workspace({
                   className={
                     selected === folder.id ? "nav-item selected" : "nav-item"
                   }
-                  onClick={() => setSelected(folder.id)}
+                  onClick={() => selectFolder(folder.id)}
                 >
                   <Folder size={18} />
                   <span className="truncate">{folder.nome}</span>
                 </button>
-                <button
-                  className="folder-menu icon-button"
-                  aria-label={`Renomear pasta ${folder.nome}`}
-                  onClick={() => setAction({ kind: "folder-rename", folder })}
-                >
-                  <Pencil size={14} />
-                </button>
+                <FolderActions folder={folder} onAction={setAction} />
               </div>
             ))}
             {!folders.length && (
@@ -515,7 +592,11 @@ function Workspace({
           <div className="page-heading">
             <div>
               <h1>{title}</h1>
-              <p>Guarde suas ideias. Volte quando quiser.</p>
+              <p>
+                {selectedFolder
+                  ? "Os quadros desta pasta, em um só lugar."
+                  : "Guarde suas ideias. Volte quando quiser."}
+              </p>
             </div>
             <button onClick={() => setAction({ kind: "new" })} disabled={busy}>
               <Plus size={18} />
@@ -526,16 +607,18 @@ function Workspace({
             <select
               aria-label="Escolher pasta"
               value={selected}
-              onChange={(event) => setSelected(event.target.value)}
+              onChange={(event) => selectFolder(event.target.value)}
             >
               <option value="all">Todos os quadros</option>
-              <option value="root">Sem pasta</option>
               {folders.map((folder) => (
                 <option key={folder.id} value={folder.id}>
                   {folder.nome}
                 </option>
               ))}
             </select>
+            {selectedFolder && (
+              <FolderActions folder={selectedFolder} onAction={setAction} />
+            )}
             <button
               className="secondary"
               onClick={() => setAction({ kind: "folder-new" })}
@@ -555,21 +638,6 @@ function Workspace({
               />
             </label>
             <div className="list-actions">
-              {selected !== "all" && selected !== "root" && (
-                <button
-                  className="text-button danger-text"
-                  aria-label="Excluir pasta"
-                  onClick={() =>
-                    setAction({
-                      kind: "folder-delete",
-                      folder: folders.find((folder) => folder.id === selected),
-                    })
-                  }
-                >
-                  <Trash2 size={15} />
-                  <span>Excluir pasta</span>
-                </button>
-              )}
               <button
                 className="secondary"
                 disabled={busy}
@@ -633,7 +701,7 @@ function Workspace({
                           <span className="truncate">
                             {folders.find(
                               (folder) => folder.id === board.pasta_id,
-                            )?.nome || "Sem pasta"}
+                            )?.nome || "Fora de pastas"}
                           </span>
                         </>
                       )}
@@ -696,12 +764,16 @@ function Workspace({
               <h2>
                 {search
                   ? "Nenhum quadro encontrado"
-                  : "Dê espaço à próxima ideia"}
+                  : selectedFolder
+                    ? "Esta pasta ainda está vazia"
+                    : "Dê espaço à próxima ideia"}
               </h2>
               <p>
                 {search
                   ? "Experimente buscar por outro título."
-                  : "Um rascunho, um mapa, um plano. Seu primeiro quadro pode ser o começo de qualquer coisa."}
+                  : selectedFolder
+                    ? "Crie um quadro aqui ou mova um dos seus quadros para esta pasta."
+                    : "Um rascunho, um mapa, um plano. Seu primeiro quadro pode ser o começo de qualquer coisa."}
               </p>
               {!search && (
                 <button onClick={() => setAction({ kind: "new" })}>
@@ -810,7 +882,7 @@ function ActionDialog({
             ) : (
               <>
                 A pasta <strong>{action.folder?.nome}</strong> será removida.
-                Seus quadros serão preservados em “Sem pasta”.
+                Seus quadros serão preservados em “Todos os quadros”.
               </>
             )}
           </p>
@@ -822,7 +894,7 @@ function ActionDialog({
               value={folderId}
               onChange={(event) => setFolderId(event.target.value)}
             >
-              <option value="">Sem pasta</option>
+              <option value="">Nenhuma pasta</option>
               {folders.map((folder) => (
                 <option key={folder.id} value={folder.id}>
                   {folder.nome}
