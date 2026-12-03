@@ -1,4 +1,4 @@
-# Contrato SQL/API — Excalidraw Cloud
+# Contrato SQL/API — Drawly
 
 Versão de implementação: 1. Todas as RPCs abaixo exigem sessão Supabase autenticada. Retornos compostos são objetos JSON da linha retornada (PostgREST); funções de exclusão/validação retornam `void` ou boolean. Datas são ISO UTC; revisão é inteiro seguro no MVP. Nomes de argumentos fazem parte do contrato.
 

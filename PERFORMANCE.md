@@ -1,6 +1,6 @@
-# Desempenho do Excalidraw Cloud
+# Desempenho do Drawly
 
-Investigação de **02/12/2026**. Versão publicada em https://excalidraw-cloud-7ya.pages.dev/. Schema, autenticação, documentos acadêmicos e quadros dos usuários foram preservados. Todos os ensaios usam contas e conteúdo fictícios.
+Investigação de **02/12/2026**, anterior à adoção da marca Drawly em 03/12; URLs, versões e evidências históricas abaixo foram preservadas. Versão publicada em https://excalidraw-cloud-7ya.pages.dev/. Schema, autenticação, documentos acadêmicos e quadros dos usuários foram preservados. Todos os ensaios usam contas e conteúdo fictícios.
 
 ## Diagnóstico e alterações
 

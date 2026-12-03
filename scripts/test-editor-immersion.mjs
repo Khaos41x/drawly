@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const e = process.env,
-  url = e.CLOUD_TEST_APP_URL || "https://excalidraw-cloud-7ya.pages.dev";
+  url = e.CLOUD_TEST_APP_URL || "https://drawly-agu.pages.dev";
 assert.equal(e.CLOUD_TEST_ALLOW_REMOTE, "dedicated-test-project");
 assert.equal(e.CLOUD_TEST_PROJECT_REF, "mbhgkjekulzhdyvpgqge");
 assert(
-  ["https://excalidraw-cloud-7ya.pages.dev", "http://127.0.0.1:5182"].includes(
+  ["https://drawly-agu.pages.dev", "https://excalidraw-cloud-7ya.pages.dev", "http://127.0.0.1:5182"].includes(
     url,
   ),
 );
@@ -119,7 +119,7 @@ try {
   await page.goto(url);
   await page.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await page.locator(".main-menu-trigger").waitFor();
-  await expect(page).toHaveTitle(title + " — Excalidraw Cloud");
+  await expect(page).toHaveTitle(title + " — Drawly");
   await expect(page.locator(".editor-header")).toHaveCount(0);
   const canvas = await page.locator(".editor-canvas").boundingBox();
   assert.equal(canvas.y, 0);
@@ -136,7 +136,7 @@ try {
   await page.locator(".main-menu-trigger").click();
   page.once("dialog", (dialog) => dialog.accept("Quadro renomeado — teste"));
   await page.getByText("Renomear quadro", { exact: true }).click();
-  await expect(page).toHaveTitle("Quadro renomeado — teste — Excalidraw Cloud");
+  await expect(page).toHaveTitle("Quadro renomeado — teste — Drawly");
   await page.locator(".main-menu-trigger").click();
   await expect(page.locator(".cloud-board-name")).toHaveText(
     "Quadro renomeado — teste",
@@ -236,7 +236,7 @@ try {
   await expect(
     page.getByRole("heading", { name: "Meus quadros" }),
   ).toBeVisible();
-  await expect(page).toHaveTitle("Excalidraw Cloud");
+  await expect(page).toHaveTitle("Drawly");
   checks.push("Voltar pelo menu e restauração do título");
   writeFileSync(
     `${dir}/report.json`,

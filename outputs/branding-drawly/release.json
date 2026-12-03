@@ -1,0 +1,111 @@
+{
+  "status": "passed",
+  "checkedAt": "2026-12-03T16:52:15.658Z",
+  "files": 383,
+  "sites": [
+    {
+      "url": "https://drawly-agu.pages.dev",
+      "deploymentId": "a8e2c2b9-1ee5-4dba-91de-34067d90f170",
+      "status": "passed",
+      "checks": [
+        {
+          "path": "/",
+          "sha256": "7743da55b6f2d953d9c5510df4a972d32c18e7b82d96554410857b1ee4c3354a",
+          "bytes": 1443
+        },
+        {
+          "path": "/assets/index-Ccceas-Z.js",
+          "sha256": "24096e3412fc6cf095cd15e377cb7e0c10b16a3a70226add35338db70406d561",
+          "bytes": 479036
+        },
+        {
+          "path": "/assets/index-DY3hS4R_.css",
+          "sha256": "95d9de3472959f8723e6d4c506e2b47d8ee00b75118508c0f9ba6d5ca4228df3",
+          "bytes": 18966
+        },
+        {
+          "path": "/site.webmanifest",
+          "sha256": "8315a92ba301f99f088f668d580fe9ba371f84d5f6b1eabaae69af18845d639d",
+          "bytes": 318
+        },
+        {
+          "path": "/brand/drawly-icon-32.png",
+          "sha256": "c652407e41fdd8839b301406ba64800e94daa038d469c3399084e49fabdfd18d",
+          "bytes": 2079
+        },
+        {
+          "path": "/brand/drawly-icon-180.png",
+          "sha256": "5cbfb516f3c7d70626d35ace332b15ed416852d88855d35b7d01a6c74717acbe",
+          "bytes": 26740
+        },
+        {
+          "path": "/brand/drawly-icon-512.png",
+          "sha256": "364154234f865899f009410c83e151e4e6a04f5e3dc098936cbd4eb47c3d9b0d",
+          "bytes": 185090
+        },
+        {
+          "path": "/brand/drawly-wordmark.png",
+          "sha256": "d88bf3b8504ffe1da9f89da693034bc54686aca5d933a13901158fecfb8f9e0e",
+          "bytes": 23016
+        }
+      ]
+    },
+    {
+      "url": "https://excalidraw-cloud-7ya.pages.dev",
+      "deploymentId": "867cc0e1-3430-4daa-b87c-e3b44213b687",
+      "status": "passed",
+      "checks": [
+        {
+          "path": "/",
+          "sha256": "7743da55b6f2d953d9c5510df4a972d32c18e7b82d96554410857b1ee4c3354a",
+          "bytes": 1443
+        },
+        {
+          "path": "/assets/index-Ccceas-Z.js",
+          "sha256": "24096e3412fc6cf095cd15e377cb7e0c10b16a3a70226add35338db70406d561",
+          "bytes": 479036
+        },
+        {
+          "path": "/assets/index-DY3hS4R_.css",
+          "sha256": "95d9de3472959f8723e6d4c506e2b47d8ee00b75118508c0f9ba6d5ca4228df3",
+          "bytes": 18966
+        },
+        {
+          "path": "/site.webmanifest",
+          "sha256": "8315a92ba301f99f088f668d580fe9ba371f84d5f6b1eabaae69af18845d639d",
+          "bytes": 318
+        },
+        {
+          "path": "/brand/drawly-icon-32.png",
+          "sha256": "c652407e41fdd8839b301406ba64800e94daa038d469c3399084e49fabdfd18d",
+          "bytes": 2079
+        },
+        {
+          "path": "/brand/drawly-icon-180.png",
+          "sha256": "5cbfb516f3c7d70626d35ace332b15ed416852d88855d35b7d01a6c74717acbe",
+          "bytes": 26740
+        },
+        {
+          "path": "/brand/drawly-icon-512.png",
+          "sha256": "364154234f865899f009410c83e151e4e6a04f5e3dc098936cbd4eb47c3d9b0d",
+          "bytes": 185090
+        },
+        {
+          "path": "/brand/drawly-wordmark.png",
+          "sha256": "d88bf3b8504ffe1da9f89da693034bc54686aca5d933a13901158fecfb8f9e0e",
+          "bytes": 23016
+        }
+      ]
+    }
+  ],
+  "realOAuthRoundtrip": {
+    "status": "passed",
+    "observedVia": "authenticated browser session",
+    "origin": "https://drawly-agu.pages.dev",
+    "title": "Drawly",
+    "dashboard": "Meus quadros",
+    "realBoardContentsOpened": 0
+  },
+  "runtimeIdenticalToFirstPublication": true,
+  "lastUploadChange": "index.html canonical/social metadata only"
+}

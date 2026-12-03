@@ -21,22 +21,22 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  color: #292737;
-  background: #fbfafc;
+  color: #0b0b0d;
+  background: #f7f5ef;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --bg: #fbfafc;
+  --bg: #f7f5ef;
   --panel: #fff;
-  --ink: #292737;
-  --muted: #777383;
-  --line: #e9e6ef;
-  --primary: #6252ba;
-  --primary-hover: #5041a0;
-  --tint: #efedf9;
-  --subtle: #f5f3f8;
+  --ink: #0b0b0d;
+  --muted: #6b6b70;
+  --line: #e4e3df;
+  --primary: #0b0b0d;
+  --primary-hover: #303034;
+  --tint: #eeece5;
+  --subtle: #f2f0ea;
   --danger: #af3647;
-  --shadow: 0 3px 16px #21143b06;
+  --shadow: 0 3px 16px #00000006;
 }
 * {
   box-sizing: border-box;
@@ -77,7 +77,7 @@ button:where(:not(.excalidraw *)):disabled {
 button:where(:not(.excalidraw *)):focus-visible,
 input:where(:not(.excalidraw *)):focus-visible,
 select:where(:not(.excalidraw *)):focus-visible {
-  outline: 3px solid #a69ae4;
+  outline: 3px solid #267ba9;
   outline-offset: 3px;
 }
 input:where(:not(.excalidraw *)),
@@ -108,7 +108,7 @@ a:where(:not(.excalidraw *)) {
 }
 .secondary:hover {
   background: var(--subtle);
-  border-color: #c9c3d9;
+  border-color: #a3a3a8;
 }
 .text-button,
 .icon-button {
@@ -274,112 +274,68 @@ a:where(:not(.excalidraw *)) {
   margin-top: 22px;
   max-width: 410px;
 }
-.idea-preview {
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: var(--bg);
-  transform: rotate(-1deg);
-  box-shadow: 0 16px 70px #44306409;
-  overflow: hidden;
+.brand-symbol {
+  display: block;
+  flex-shrink: 0;
+  object-fit: contain;
 }
-.preview-toolbar {
-  border-bottom: 1px solid var(--line);
-  padding: 14px 17px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: var(--panel);
+.brand-wordmark {
+  display: block;
+  object-fit: contain;
 }
-.preview-toolbar > span {
-  width: 6px;
-  height: 6px;
-  background: #d8d4e0;
-  border-radius: 50%;
+[data-theme="dark"] .brand-wordmark {
+  filter: brightness(0) invert(1);
 }
-.preview-toolbar i {
-  font-style: normal;
-  margin-left: 12px;
-  color: var(--muted);
-  font-size: 10px;
-}
-.preview-sheet {
-  height: 390px;
-  position: relative;
-  background-image: radial-gradient(#cac4d7 0.7px, transparent 0.7px);
-  background-size: 18px 18px;
-}
-.preview-caption {
-  position: absolute;
-  top: 36px;
-  left: 37px;
-  font-size: 16px;
-  font-weight: 700;
-  transform: rotate(-3deg);
-  letter-spacing: -0.4px;
-}
-.sketch-box {
-  position: absolute;
-  top: 104px;
-  left: 11%;
-  width: 165px;
-  height: 99px;
-  border: 2px solid #7465bd;
-  border-radius: 4% 8% 7% 3%;
-  transform: rotate(-5deg);
+.brand-preview {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #6252ba;
-  background: #f0edfbd9;
+  padding: 35px;
 }
-.sketch-box > span {
-  font-size: 23px;
-  font-weight: 700;
+.brand-preview > img {
+  max-width: min(100%, 360px);
+  height: auto;
 }
-.sketch-box > small {
-  font-size: 10px;
-  margin-top: 5px;
+.brand-preview p {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin-top: 24px;
 }
-.sketch-arrow {
-  position: absolute;
-  top: 155px;
-  left: 47%;
-  font-size: 67px;
-  font-weight: 400;
-  color: #958ba9;
-  transform: rotate(-14deg);
+.brand-preview > span {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 10px;
 }
-.sketch-note {
-  position: absolute;
-  right: 8%;
-  top: 173px;
-  font-size: 18px;
-  line-height: 1.65;
-  background: #f7edb8;
-  color: #746344;
-  padding: 20px 26px;
-  transform: rotate(5deg);
-  box-shadow: 1px 2px 2px #00000008;
-  border-radius: 1px;
+.login-page {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
-.sketch-cloud {
-  position: absolute;
-  left: 13%;
-  bottom: 73px;
+.login-content {
+  gap: 5vw;
+}
+.brand {
+  gap: 3px;
+}
+.brand img {
+  flex-shrink: 0;
+}
+.sidebar .brand {
+  gap: 2px;
+}
+.excalidraw .drawly-welcome-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: var(--primary);
+  justify-content: center;
+  gap: 8px;
 }
-.preview-footer {
-  position: absolute;
-  bottom: 25px;
-  width: 100%;
-  text-align: center;
-  color: var(--muted);
-  font-size: 10px;
+.excalidraw .drawly-welcome-brand .brand-symbol {
+  width: 56px;
+  height: 56px;
+}
+.excalidraw .drawly-welcome-brand .brand-wordmark {
+  width: 168px;
+  height: 56px;
 }
 .public-footer {
   padding: 28px 6.5vw;
@@ -1055,15 +1011,15 @@ a:where(:not(.excalidraw *)) {
 }
 
 [data-theme="dark"] {
-  --bg: #17171c;
-  --panel: #202027;
-  --ink: #eceaf2;
-  --muted: #aaa4b8;
-  --line: #34323f;
-  --primary: #b1a2ed;
-  --primary-hover: #c3b7f7;
-  --tint: #332d49;
-  --subtle: #282630;
+  --bg: #0b0b0d;
+  --panel: #171719;
+  --ink: #f7f5ef;
+  --muted: #a2a2aa;
+  --line: #303034;
+  --primary: #f7f5ef;
+  --primary-hover: #ffffff;
+  --tint: #262629;
+  --subtle: #202023;
   --danger: #f1a0aa;
   --shadow: none;
   background: var(--bg);
@@ -1073,7 +1029,7 @@ a:where(:not(.excalidraw *)) {
   button:where(:not(.excalidraw *)):where(:not(.workspace *)):not(
     .secondary
   ):not(.text-button):not(.icon-button):not(.nav-item) {
-  color: #211b35;
+  color: #0b0b0d;
 }
 [data-theme="dark"] .danger {
   background: #b94d60 !important;
@@ -1084,17 +1040,6 @@ a:where(:not(.excalidraw *)) {
   color: #f4aeb8;
   border-color: #60404b;
 }
-[data-theme="dark"] .preview-sheet {
-  background-image: radial-gradient(#655b7a 0.7px, transparent 0.7px);
-}
-[data-theme="dark"] .sketch-box {
-  background: #342c50;
-  color: #c6b9f2;
-  border-color: #9380ce;
-}
-[data-theme="dark"] .preview-toolbar > span {
-  background: #554e64;
-}
 [data-theme="dark"] .sync-status.synced {
   color: #9bc6a7;
 }
@@ -1102,21 +1047,6 @@ a:where(:not(.excalidraw *)) {
 @media (max-width: 1100px) {
   .login-content {
     gap: 4vw;
-  }
-  .preview-sheet {
-    height: 355px;
-  }
-  .sketch-box {
-    width: 145px;
-    left: 9%;
-  }
-  .sketch-note {
-    font-size: 16px;
-    right: 6%;
-    padding: 17px 20px;
-  }
-  .sketch-cloud {
-    bottom: 65px;
   }
 }
 @media (max-width: 760px) {
@@ -1142,26 +1072,6 @@ a:where(:not(.excalidraw *)) {
     gap: 15px;
     flex-direction: column;
   }
-  .idea-preview {
-    max-width: 540px;
-    width: 100%;
-  }
-  .preview-sheet {
-    height: 330px;
-  }
-  .preview-caption {
-    font-size: 14px;
-    left: 25px;
-  }
-  .sketch-box {
-    top: 95px;
-  }
-  .sketch-note {
-    top: 140px;
-  }
-  .sketch-cloud {
-    bottom: 58px;
-  }
   .desktop-only {
     display: none;
   }
@@ -1183,32 +1093,6 @@ a:where(:not(.excalidraw *)) {
 @media (max-width: 420px) {
   .login-copy h1 {
     font-size: 43px;
-  }
-  .preview-toolbar i {
-    font-size: 9px;
-  }
-  .sketch-box {
-    width: 132px;
-    left: 8%;
-    top: 95px;
-  }
-  .sketch-box > span {
-    font-size: 20px;
-  }
-  .sketch-note {
-    font-size: 14px;
-    right: 5%;
-    padding: 15px;
-  }
-  .sketch-arrow {
-    left: 44%;
-    font-size: 57px;
-  }
-  .preview-footer {
-    font-size: 8px;
-  }
-  .sketch-cloud {
-    font-size: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1368,5 +1252,30 @@ a:where(:not(.excalidraw *)) {
   }
   .board-open-top {
     margin-bottom: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace .mobile-brand .brand {
+    padding: 0;
+    margin: 0;
+    gap: 0;
+  }
+  .mobile-brand .brand-symbol {
+    width: 30px;
+    height: 30px;
+  }
+  .mobile-brand .brand-wordmark {
+    width: 90px;
+    height: 30px;
+  }
+  .brand-preview {
+    padding: 0 16px 24px;
+  }
+  .brand-preview > img {
+    max-width: 240px;
+  }
+  .brand-preview p {
+    font-size: 22px;
   }
 }

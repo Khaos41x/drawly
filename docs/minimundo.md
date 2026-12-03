@@ -2,7 +2,7 @@
 
 O Excalidraw permite criar desenhos, diagramas e anotações visuais. Na aplicação gratuita, parte importante da persistência depende dos dados do navegador. A limpeza desses dados ou o uso de outra máquina pode impedir recuperar um desenho que não tenha sido exportado. O problema é frequente em ambientes com máquinas virtuais ou dispositivos diferentes.
 
-O Excalidraw Cloud incorpora o editor oficial e acrescenta autenticação, organização e persistência privada na nuvem. A pessoa entra com sua conta GitHub, mantém vários quadros e os organiza em pastas opcionais. Após um salvamento confirmado, pode voltar a abrir o conteúdo em outro navegador autenticado, incluindo suas imagens.
+O Drawly incorpora o editor oficial e acrescenta autenticação, organização e persistência privada na nuvem. A pessoa entra com sua conta GitHub, mantém vários quadros e os organiza em pastas opcionais. Após um salvamento confirmado, pode voltar a abrir o conteúdo em outro navegador autenticado, incluindo suas imagens.
 
 O minimundo compreende usuários autenticados, perfis, pastas, quadros e arquivos dos quadros. A identidade é mantida pelo Supabase Auth; o perfil contém apenas dados de apresentação. Cada pasta e cada quadro pertencem a um único perfil. Uma pasta pode não conter quadros ou conter vários. Um quadro pode ficar sem pasta, na raiz, ou pertencer a uma única pasta de seu proprietário. Um quadro possui uma cena gráfica e pode usar vários arquivos de imagem; cada registro de arquivo pertence a um único quadro.
 

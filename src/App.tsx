@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { Brand } from "./Brand";
 import type { Session } from "@supabase/supabase-js";
 import {
   ArrowDownToLine,
@@ -228,59 +229,21 @@ function Login({
             </div>
           )}
         </section>
-        <section
-          className="idea-preview"
-          aria-label="Ilustração de um quadro digital"
-        >
-          <div className="preview-toolbar">
-            <span />
-            <span />
-            <span />
-            <i>Um lugar para suas próximas ideias</i>
-          </div>
-          <div className="preview-sheet">
-            <span className="preview-caption">Tudo começa com um rabisco.</span>
-            <div className="sketch-box">
-              <span>uma ideia</span>
-              <small>pequena, por enquanto</small>
-            </div>
-            <span className="sketch-arrow" aria-hidden="true">
-              ↘
-            </span>
-            <div className="sketch-note">
-              desenhar
-              <br />
-              experimentar
-              <br />
-              conectar
-            </div>
-            <div className="sketch-cloud">
-              <Cloud size={29} />
-              <span>salvo na nuvem</span>
-            </div>
-            <span className="preview-footer">
-              Mais espaço para criar. Menos preocupação em perder.
-            </span>
-          </div>
+        <section className="brand-preview" aria-label="Drawly">
+          <img
+            src="/brand/drawly-icon-512.png"
+            width="360"
+            height="360"
+            alt="Ícone Drawly: lápis branco e traço azul"
+          />
+          <p>Mais espaço para criar.</p>
+          <span>Suas ideias, sempre com você.</span>
         </section>
       </main>
       <footer className="public-footer">
         <span>Feito com o editor open source Excalidraw.</span>
         <span>Um quadro de cada vez.</span>
       </footer>
-    </div>
-  );
-}
-
-function Brand() {
-  return (
-    <div className="brand">
-      <span className="brand-icon">
-        <FilePenLine size={23} />
-      </span>
-      <span>
-        Excalidraw <em>Cloud</em>
-      </span>
     </div>
   );
 }
@@ -569,7 +532,9 @@ function Workspace({
       </aside>
       <div className="workspace-main">
         <header className="workspace-header">
-          <span className="mobile-brand">Excalidraw Cloud</span>
+          <div className="mobile-brand">
+            <Brand />
+          </div>
           <span className="workspace-location">Seus quadros</span>
           <div className="header-spacer" />
           {themeButton}

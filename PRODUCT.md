@@ -1,4 +1,4 @@
-# Excalidraw Cloud
+# Drawly
 
 Aplicação web para salvar quadros Excalidraw na nuvem e recuperá-los em outro navegador/computador. Uso pessoal e entrega acadêmica de banco de dados.
 

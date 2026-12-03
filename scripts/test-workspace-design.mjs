@@ -5,13 +5,15 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const e = process.env;
-const url = e.CLOUD_TEST_APP_URL || "https://excalidraw-cloud-7ya.pages.dev";
+const url = e.CLOUD_TEST_APP_URL || "https://drawly-agu.pages.dev";
 assert.equal(e.CLOUD_TEST_ALLOW_REMOTE, "dedicated-test-project");
 assert.equal(e.CLOUD_TEST_PROJECT_REF, "mbhgkjekulzhdyvpgqge");
 assert(
-  ["http://127.0.0.1:5182", "https://excalidraw-cloud-7ya.pages.dev"].includes(
-    url,
-  ),
+  [
+    "http://127.0.0.1:5182",
+    "https://drawly-agu.pages.dev",
+    "https://excalidraw-cloud-7ya.pages.dev",
+  ].includes(url),
 );
 const sb = createClient(e.VITE_SUPABASE_URL, e.VITE_SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },

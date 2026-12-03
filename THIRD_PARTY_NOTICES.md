@@ -1,6 +1,6 @@
 # Avisos de terceiros
 
-Excalidraw Cloud incorpora o componente `@excalidraw/excalidraw` 0.18.0-30a4c63, projeto de código aberto sob licença MIT. Copyright (c) 2020 Excalidraw. O texto integral está em `LICENSE-EXCALIDRAW` e é redistribuído no frontend em `public/LICENSE-EXCALIDRAW.txt`.
+Drawly incorpora o componente `@excalidraw/excalidraw` 0.18.0-30a4c63, projeto de código aberto sob licença MIT. Copyright (c) 2020 Excalidraw. O texto integral está em `LICENSE-EXCALIDRAW` e é redistribuído no frontend em `public/LICENSE-EXCALIDRAW.txt`.
 
 Fontes do editor são redistribuídas como assets não modificados do próprio pacote. Avisos de copyright e licença extraídos dos metadados das fontes estão em `public/FONT-NOTICES.txt`, incluído no build. Dependências adicionais mantêm suas respectivas licenças em node_modules; não remover os avisos da distribuição gerada.
 

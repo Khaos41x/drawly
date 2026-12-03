@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-02T22:25:19.876Z",
-  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "date": "2026-12-03T16:39:03.830Z",
+  "url": "https://drawly-agu.pages.dev",
   "checks": [
     "Preferência de movimento respeitada sem criar transições de largura no editor nativo",
     "Reprodução do vídeo: primeiro glifo permanece idêntico a cada tecla de Opa codex, teste",
@@ -25,7 +25,7 @@
     "Contexto realmente novo sem IndexedDB/cache recupera cena e bytes"
   ],
   "network": {
-    "saves": 21,
+    "saves": 20,
     "uploads": 1
   },
   "status": "passed",

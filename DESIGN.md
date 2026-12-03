@@ -1,13 +1,11 @@
-# Identidade visual
+# Identidade visual Drawly
 
-Autoridade: editor oficial Excalidraw, suas fontes, controles e temas. Extensão funcional autorizada, sem mudança da identidade.
+Marca fornecida pelo usuário em 03/12/2026: ícone preto com lápis branco e traço azul; wordmark Drawly. Anexos disponíveis são PNGs transparentes, não SVGs. Derivações web mantêm a arte, sem redesenho. Fontes SF Pro não são redistribuídas; a marca gráfica é a fornecida, e a interface usa fontes de sistema.
 
-Editor imersivo: canvas ocupa 100dvh, sem cabeçalho personalizado. Nome, navegação, renomeação, exportação completa e detalhes da sincronização ficam no menu nativo. Indicador de nuvem usa o Footer público no desktop; no modo móvel, um pequeno indicador acima do canto inferior direito evita os controles nativos. Estado salvo mostra apenas um ícone com nome acessível; pendências e falhas mostram texto. Detalhes e retentativa ficam disponíveis ao clicar. Nenhuma barra substituta.
+Paleta: preto #0B0B0D, branco quente #F7F5EF, azul #58BCFF como detalhe. Dashboard neutro, bordas discretas, hierarquia clara, menus contextuais. Nenhum gradiente ou efeito pesado acrescentado ao canvas. O pequeno wordmark escuro é invertido somente no tema escuro, sem filtros sobre o canvas.
 
-Modo Operate: editor em primeiro plano; lista de quadros com título, data e ações. Navegação por pastas, ação clara para criar/importar, estado vazio útil. Sem métricas fictícias, imagens de marketing ou dashboard corporativo.
+Login usa a arte real da marca. Ícones de aba/aparelho e manifesto usam Drawly. Editor mantém a implementação oficial, os controles, a digitação corrigida e a tela cheia. Tela vazia usa o slot público WelcomeScreen para a marca Drawly; fontes/cores dos desenhos não são alteradas.
 
-Paleta: lilás Excalidraw como ação primária, superfícies neutras e bordas discretas; tema escuro herdado. Usar Lucide em um único peso nas áreas novas e controles originais no editor. Feedback de sincronização combina texto e ícone, sem depender somente de cor.
+Modo Operate: foco em criar, organizar, desenhar e recuperar. Ações de pasta no botão …, com clique esquerdo/teclado; confirmação de exclusão preserva os quadros. Não reintroduzir cabeçalhos no editor.
 
-Acessibilidade: labels reais, foco visível, modais com foco protegido e retorno ao acionador, contraste legível, botões com nome acessível, estado aria-live. Responsividade sem rolagem horizontal da aplicação; o canvas preserva gestos nativos.
-
-Revisão visual por screenshots de desktop/móvel e estados de erro/configuração/login. O plano aprovado e PRODUCT.md definem o escopo.
+Acessibilidade: foco visível, nomes acessíveis, contraste, modais com foco protegido, temas claro/escuro, navegação móvel sem overflow. Atribuições e licença do Excalidraw permanecem; formato .excalidraw e identificadores internos de compatibilidade não são marcas de produto.

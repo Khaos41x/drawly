@@ -1,8 +1,11 @@
-# Excalidraw Cloud — plano técnico e acadêmico
+# Drawly — plano técnico e acadêmico
 
 Data da investigação: **27/11/2026**. Estado: **aprovado pelo usuário; implementação iniciada**. Consulte PROGRESS.md para o estado real das entregas.
 
 ### Ajustes registrados na implementação
+
+- Identidade aprovada em 03/12/2026: Drawly, URL principal https://drawly-agu.pages.dev e repositório privado https://github.com/Khaos41x/drawly. Editor oficial e backend preservados. Nome interno do cache e migrations existentes mantidos por compatibilidade; endereço anterior segue funcionando para recuperação de rascunhos. Arte PNG fornecida pelo usuário, com derivados web sem redesenho. Documentação acadêmica recebe somente a substituição nominal, preservando oito páginas.
+
 
 - Desempenho em 02/12/2026: captura e comparação de cenas retiradas do caminho de cada alteração; snapshots são materializados nas fronteiras de persistência/exportação. SDK oficial fixado exatamente em 0.18.0-30a4c63 após ensaio isolado com correções upstream dos filtros escuros. Validado e publicado; timers órfãos e capturas redundantes durante requisições longas corrigidos. Resultados, versões e limitações em PERFORMANCE.md. Reserva de largura beforeinput preservada em patch pequeno com guardas de versão/dev/prod; o backport de geometria 0.18.1 foi aposentado. Sem mudança de schema/auth/documentos acadêmicos.
 

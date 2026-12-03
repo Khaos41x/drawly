@@ -1,6 +1,7 @@
 import { createStore, entries, set, del } from "idb-keyval";
 import type { Draft } from "./model";
 
+// Legacy internal name intentionally retained so existing local drafts stay recoverable.
 const store = createStore("excalidraw-cloud", "drafts");
 // Per-tab keys avoid one tab replacing another tab's unsent drawing.
 const tabId = crypto.randomUUID();

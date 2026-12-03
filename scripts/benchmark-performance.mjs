@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const e = process.env,
-  url = e.CLOUD_TEST_APP_URL || "https://excalidraw-cloud-7ya.pages.dev";
+  url = e.CLOUD_TEST_APP_URL || "https://drawly-agu.pages.dev";
 assert.equal(e.CLOUD_TEST_ALLOW_REMOTE, "dedicated-test-project");
 assert.equal(e.CLOUD_TEST_PROJECT_REF, "mbhgkjekulzhdyvpgqge");
 assert(
   [
+    "https://drawly-agu.pages.dev",
     "https://excalidraw-cloud-7ya.pages.dev",
     "http://127.0.0.1:5182",
     "https://4ca91a98.excalidraw-cloud-7ya.pages.dev",

@@ -46,7 +46,7 @@ export interface Draft extends Snapshot {
 export const emptyScene = (): Scene => ({
   type: "excalidraw",
   version: 2,
-  source: "excalidraw-cloud",
+  source: "Drawly",
   elements: [],
   appState: { viewBackgroundColor: "#ffffff" },
 });

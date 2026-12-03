@@ -1,4 +1,4 @@
-# Excalidraw Cloud
+# Drawly
 
 React/TypeScript/Vite com pacote oficial Excalidraw e Supabase. Leia PLAN.md e PROGRESS.md.
 

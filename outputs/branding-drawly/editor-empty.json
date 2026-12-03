@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "url": "https://drawly-agu.pages.dev",
+  "checks": [
+    "light: supplied Drawly logo visible in native WelcomeScreen, canvas filters none, no pageerror",
+    "dark: supplied Drawly logo visible in native WelcomeScreen, canvas filters none, no pageerror"
+  ],
+  "realDataUsed": false
+}

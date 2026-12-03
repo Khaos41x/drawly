@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "url": "https://drawly-agu.pages.dev",
+  "checkedAt": "2026-12-03T16:48:54.284Z",
+  "checks": [
+    "1440/light: brand, images, title and no horizontal overflow",
+    "1440/dark: brand, images, title and no horizontal overflow",
+    "390/light: brand, images, title and no horizontal overflow",
+    "390/dark: brand, images, title and no horizontal overflow",
+    "Manifest/icon resources and correct outgoing OAuth destination (intercepted; not human OAuth)"
+  ],
+  "pageErrors": []
+}

@@ -29,11 +29,11 @@ for (const token of [env.CLOUD_TEST_JWT_A, env.CLOUD_TEST_JWT_B]) {
   });
 }
 assert.notEqual(sessions[0].user.id, sessions[1].user.id);
-const url = env.CLOUD_TEST_APP_URL || "https://excalidraw-cloud-7ya.pages.dev",
+const url = env.CLOUD_TEST_APP_URL || "https://drawly-agu.pages.dev",
   title = `Demonstração fictícia ${Date.now()}`,
   folder = `Pasta fictícia ${Date.now()}`;
 assert(
-  ["https://excalidraw-cloud-7ya.pages.dev", "http://127.0.0.1:5182"].includes(
+  ["https://drawly-agu.pages.dev", "https://excalidraw-cloud-7ya.pages.dev", "http://127.0.0.1:5182"].includes(
     url,
   ),
 );

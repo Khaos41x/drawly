@@ -1,10 +1,10 @@
-# Excalidraw Cloud
+# Drawly
 
 Editor oficial Excalidraw com quadros privados, pastas e persistência no Supabase. React, TypeScript e Vite; sem servidor permanente na máquina do usuário.
 
 ## Estado da entrega
 
-Aplicação publicada em https://excalidraw-cloud-7ya.pages.dev; repositório privado https://github.com/Khaos41x/excalidraw-cloud. Supabase dedicado configurado com migration, RLS e Storage privado. Dez grupos de integração remota passaram; frontend em produção recuperou desenho e imagem em contexto Chromium novo sem cache. Cadastro e login GitHub OAuth validados no endereço público; logout, novo login e reabertura do quadro com imagem passaram. Consulte `PROGRESS.md` e `docs/testes-cloud.md` para evidências e limites.
+Aplicação publicada em https://drawly-agu.pages.dev; repositório privado https://github.com/Khaos41x/drawly. Supabase dedicado configurado com migration, RLS e Storage privado. Dez grupos de integração remota passaram; frontend em produção recuperou desenho e imagem em contexto Chromium novo sem cache. Cadastro e login GitHub OAuth validados no endereço público; logout, novo login e reabertura do quadro com imagem passaram. Consulte `PROGRESS.md` e `docs/testes-cloud.md` para evidências e limites.
 
 Diagnóstico e medições de desempenho: [PERFORMANCE.md](PERFORMANCE.md). O SDK está fixado numa versão oficial exata; `npm ci` aplica somente a pequena reserva de largura de texto verificada para essa versão. Não substituir a dependência por um canal flutuante sem repetir as regressões.
 
@@ -40,13 +40,13 @@ Tabelas: `perfis`, `pastas`, `quadros`, `arquivos_quadro`. Auth mantém credenci
 
 ## Documentação acadêmica
 
-- `outputs/documentacao-academica-revisada.docx` e `.pdf`: oito páginas; DOCX editável e PDF com texto selecionável, DER em paisagem.
+- `outputs/documentacao-academica-drawly.docx` e `.pdf`: oito páginas; DOCX editável e PDF com texto selecionável, DER em paisagem.
 - `outputs/der-logico-revisado.brM3` e `.png`: DER nativo e exportação em alta resolução.
 - `outputs/modelo-fisico-completo.sql`: migration integral executável, incluindo funções, triggers e RLS.
-- `outputs/documentacao-academica-revisada.zip`: pacote final com os cinco arquivos acima.
+- `outputs/drawly-documentacao-academica.zip`: pacote final com os cinco arquivos acima.
 - `docs/modelo/catalogo-remoto.json`: extraído do projeto dedicado real; colunas, constraints, índices e políticas conferidos com o catálogo usado na documentação, sem divergências.
 
-Capa preenchida com instituição CEMI, cinco integrantes e turma 1ºA. Arquivos anteriores preservados localmente para comparação. Fontes de geração em `scripts/generate-academic-revised.py` e `scripts/brmodelo_revised.py`.
+Capa preenchida com instituição CEMI, cinco integrantes e turma 1ºA. Arquivos anteriores preservados localmente para comparação. Fontes de geração em `scripts/generate-academic-revised.py` e `scripts/brmodelo_revised.py`; `scripts/rebrand-academic.py` aplica somente a troca nominal à cópia aprovada. Renderização e validação Drawly descritas em REBRAND.md.
 
 ## Limites e recuperação
 
@@ -66,7 +66,7 @@ Projeto independente, sem afiliação com Excalidraw/Excalidraw+. Editor MIT; av
 
 ## Usar a aplicação publicada
 
-1. Acessar https://excalidraw-cloud-7ya.pages.dev e escolher **Entrar com GitHub**. O primeiro acesso cria o perfil; a autorização pede somente leitura do e-mail.
+1. Acessar https://drawly-agu.pages.dev e escolher **Entrar com GitHub**. O primeiro acesso cria o perfil; a autorização pede somente leitura do e-mail.
 2. Criar uma pasta, se desejar, e selecionar **Novo quadro**. Desenhar e inserir imagens usando o editor oficial.
 3. Aguardar **Todas as alterações salvas.** O salvamento é automático. Se houver erro ou conflito, preservar o rascunho, exportar ou salvar uma cópia antes de limpar os dados locais.
 4. Entrar com a mesma conta em outro navegador/dispositivo e abrir o quadro na lista. Exportar gera um `.excalidraw` com as imagens para backup.
@@ -74,3 +74,7 @@ Projeto independente, sem afiliação com Excalidraw/Excalidraw+. Editor MIT; av
 Supabase e Cloudflare mantêm a aplicação sem depender da VM. As cotas e a pausa por inatividade do plano gratuito continuam aplicáveis. Backup operacional completo ainda precisa de ensaio de restauração; a exportação nativa com imagens foi testada.
 
 A experiência do editor e o autosave estão documentados em `docs/editor-stability.md`; Ctrl+S/menu são alternativas opcionais e a retentativa aparece quando há falha.
+
+## Identidade Drawly e endereço anterior
+
+URL principal: https://drawly-agu.pages.dev. Repositório privado: https://github.com/Khaos41x/drawly. O endereço anterior continua com a marca Drawly para recuperação de rascunhos ainda locais; não há redirecionamento automático que os torne inacessíveis. Quadros já sincronizados ficam disponíveis ao entrar com a mesma conta no novo endereço. Detalhes e evidências em REBRAND.md.

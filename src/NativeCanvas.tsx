@@ -1,5 +1,11 @@
 import { memo, useMemo, useRef, useCallback } from "react";
-import { Excalidraw, MainMenu, Footer } from "@excalidraw/excalidraw";
+import {
+  Excalidraw,
+  MainMenu,
+  Footer,
+  WelcomeScreen,
+} from "@excalidraw/excalidraw";
+import { Brand } from "./Brand";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { Snapshot } from "./lib/model";
@@ -65,6 +71,25 @@ export const NativeCanvas = memo(function NativeCanvas({
       name={title}
       UIOptions={nativeUIOptions}
     >
+      <WelcomeScreen>
+        <WelcomeScreen.Hints.MenuHint />
+        <WelcomeScreen.Hints.ToolbarHint />
+        <WelcomeScreen.Hints.HelpHint />
+        <WelcomeScreen.Center>
+          <WelcomeScreen.Center.Logo>
+            <div className="drawly-welcome-brand">
+              <Brand />
+            </div>
+          </WelcomeScreen.Center.Logo>
+          <WelcomeScreen.Center.Heading>
+            Um espaço para sua próxima ideia.
+          </WelcomeScreen.Center.Heading>
+          <WelcomeScreen.Center.Menu>
+            <WelcomeScreen.Center.MenuItemLoadScene />
+            <WelcomeScreen.Center.MenuItemHelp />
+          </WelcomeScreen.Center.Menu>
+        </WelcomeScreen.Center>
+      </WelcomeScreen>
       <MainMenu>
         <CloudMenu />
         <MainMenu.Separator />

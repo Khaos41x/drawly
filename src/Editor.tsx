@@ -452,11 +452,9 @@ export default function Editor({
 
   const browserTitle = loaded?.board.titulo;
   useEffect(() => {
-    document.title = browserTitle
-      ? `${browserTitle} — Excalidraw Cloud`
-      : "Excalidraw Cloud";
+    document.title = browserTitle ? `${browserTitle} — Drawly` : "Drawly";
     return () => {
-      document.title = "Excalidraw Cloud";
+      document.title = "Drawly";
     };
   }, [browserTitle]);
 

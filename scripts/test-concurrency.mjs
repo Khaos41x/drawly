@@ -14,7 +14,7 @@ const sb = createClient(e.VITE_SUPABASE_URL, e.VITE_SUPABASE_PUBLISHABLE_KEY, {
 });
 const { data, error } = await sb.auth.getUser(e.CLOUD_TEST_JWT_A);
 if (error) throw new Error("Fictitious session invalid");
-const origin = e.CLOUD_TEST_APP_URL || "https://excalidraw-cloud-7ya.pages.dev",
+const origin = e.CLOUD_TEST_APP_URL || "https://drawly-agu.pages.dev",
   session = {
     access_token: e.CLOUD_TEST_JWT_A,
     refresh_token: "",
@@ -26,7 +26,7 @@ const origin = e.CLOUD_TEST_APP_URL || "https://excalidraw-cloud-7ya.pages.dev",
   },
   title = `Concorrência fictícia ${Date.now()}`;
 assert(
-  ["https://excalidraw-cloud-7ya.pages.dev", "http://127.0.0.1:5182"].includes(
+  ["https://drawly-agu.pages.dev", "https://excalidraw-cloud-7ya.pages.dev", "http://127.0.0.1:5182"].includes(
     origin,
   ),
 );
@@ -106,7 +106,7 @@ try {
   await b
     .getByRole("button", { name: "Salvar como novo quadro", exact: true })
     .click();
-  await expect(b).toHaveTitle(`${title} (cópia) — Excalidraw Cloud`, {
+  await expect(b).toHaveTitle(`${title} (cópia) — Drawly`, {
     timeout: 30000,
   });
   await expect(b.getByRole("status")).toContainText(
