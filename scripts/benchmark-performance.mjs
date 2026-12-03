@@ -159,7 +159,7 @@ for (const target of e.PERF_TARGET ? [e.PERF_TARGET] : ["cloud", "official"])
       await page.goto(target === "cloud" ? url : "https://excalidraw.com/");
       if (target === "cloud")
         await page
-          .getByRole("button", { name: fixtureTitle, exact: true })
+          .getByRole("button", { name: `Abrir ${fixtureTitle}`, exact: true })
           .click();
       else {
         await page.evaluate(() => {

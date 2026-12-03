@@ -1,0 +1,207 @@
+import { chromium, expect } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+
+const e = process.env;
+const url = e.CLOUD_TEST_APP_URL || "https://excalidraw-cloud-7ya.pages.dev";
+assert.equal(e.CLOUD_TEST_ALLOW_REMOTE, "dedicated-test-project");
+assert.equal(e.CLOUD_TEST_PROJECT_REF, "mbhgkjekulzhdyvpgqge");
+assert(
+  ["http://127.0.0.1:5182", "https://excalidraw-cloud-7ya.pages.dev"].includes(
+    url,
+  ),
+);
+const sb = createClient(e.VITE_SUPABASE_URL, e.VITE_SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+  global: { headers: { Authorization: `Bearer ${e.CLOUD_TEST_JWT_A}` } },
+});
+const auth = await sb.auth.getUser(e.CLOUD_TEST_JWT_A);
+assert(!auth.error, "Valid fictitious session required");
+const session = {
+  access_token: e.CLOUD_TEST_JWT_A,
+  refresh_token: "",
+  token_type: "bearer",
+  expires_at: JSON.parse(
+    Buffer.from(e.CLOUD_TEST_JWT_A.split(".")[1], "base64url"),
+  ).exp,
+  user: auth.data.user,
+};
+const folderName = `Ideias e projetos fictícios ${Date.now()}`;
+const made = await sb.rpc("criar_pasta", { p_nome: folderName });
+assert(!made.error);
+const folder = Array.isArray(made.data) ? made.data[0] : made.data;
+const titles = [
+  "Mapa de ideias — estudo fictício",
+  "Planejamento da semana — estudo fictício",
+  "Referências e anotações de um projeto com um título bastante longo para validar a leitura — fictício",
+];
+for (const title of titles) {
+  const r = await sb.rpc("criar_quadro", {
+    p_id: randomUUID(),
+    p_titulo: title,
+    p_pasta_id: folder.id,
+    p_operacao_id: randomUUID(),
+  });
+  assert(!r.error);
+}
+const dir = `outputs/workspace-design-${url.startsWith("http://") ? "local" : "production"}`;
+mkdirSync(dir, { recursive: true });
+const browser = await chromium.launch({ headless: true, channel: "chrome" });
+const context = await browser.newContext({
+  viewport: { width: 1440, height: 1000 },
+  reducedMotion: "reduce",
+  storageState: {
+    cookies: [],
+    origins: [
+      {
+        origin: url,
+        localStorage: [
+          {
+            name: "sb-mbhgkjekulzhdyvpgqge-auth-token",
+            value: JSON.stringify(session),
+          },
+        ],
+      },
+    ],
+  },
+});
+const page = await context.newPage();
+const errors = [];
+page.on("pageerror", (error) => errors.push(error.message));
+const checks = [];
+try {
+  await page.goto(url);
+  await expect(
+    page.getByRole("heading", { name: "Meus quadros", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: folderName, exact: true }).click();
+  await expect(page.locator(".board-card")).toHaveCount(3);
+  for (const width of [1440, 900, 390, 320]) {
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 1000 });
+    for (const theme of ["light", "dark"]) {
+      if ((await page.locator("html").getAttribute("data-theme")) !== theme)
+        await page.locator(".workspace-header .icon-button").first().click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      const measure = await page.evaluate(() => {
+        const root = document.querySelector(".workspace");
+        const css = getComputedStyle(root);
+        const card = document.querySelector(".board-open");
+        const rgb = getComputedStyle(card).color.match(/\d+/g).map(Number);
+        const key = document.querySelector(".page-heading > button");
+        const color = getComputedStyle(key).color.match(/\d+/g).map(Number);
+        const background = getComputedStyle(key)
+          .backgroundColor.match(/\d+/g)
+          .map(Number);
+        const luminance = (values) =>
+          values
+            .slice(0, 3)
+            .map((v) => {
+              const s = v / 255;
+              return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            })
+            .reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const a = luminance(color),
+          b = luminance(background);
+        return {
+          overflow: document.documentElement.scrollWidth > innerWidth,
+          ink: rgb,
+          primaryContrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+          font: css.fontFamily,
+          cards: [...document.querySelectorAll(".board-card")].map((el) => ({
+            width: el.getBoundingClientRect().width,
+            height: el.getBoundingClientRect().height,
+          })),
+        };
+      });
+      assert(!measure.overflow, `Overflow at ${width}/${theme}`);
+      assert(
+        Math.max(...measure.ink) - Math.min(...measure.ink) <= 3,
+        "Neutral text required",
+      );
+      assert(measure.primaryContrast >= 4.5, "Primary control contrast");
+      await page.screenshot({
+        path: `${dir}/${width}-${theme}.png`,
+        fullPage: true,
+      });
+      checks.push({ width, theme, ...measure });
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const search = page.getByRole("textbox", { name: "Buscar quadros" });
+  await search.fill("nenhum resultado ficticio abc123");
+  await expect(
+    page.getByRole("heading", { name: "Nenhum quadro encontrado" }),
+  ).toBeVisible();
+  await page.screenshot({ path: `${dir}/empty-search.png` });
+  await search.fill("");
+  await search.press("Tab");
+  assert.notEqual(
+    await page.evaluate(
+      () => getComputedStyle(document.activeElement).outlineStyle,
+    ),
+    "none",
+  );
+  await page
+    .getByRole("button", { name: `Renomear ${titles[0]}`, exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.screenshot({ path: `${dir}/rename-dialog.png` });
+  const renamed = `Mapa de ideias revisado — fictício ${Date.now()}`;
+  await page.getByLabel("Título do quadro", { exact: true }).fill(renamed);
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: `Abrir ${renamed}`, exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: `Mover ${renamed}`, exact: true })
+    .click();
+  await page.getByRole("dialog").getByRole("combobox").selectOption("");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.locator(".board-card")).toHaveCount(2);
+  await page.getByRole("button", { name: "Sem pasta", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: `Abrir ${renamed}`, exact: true }),
+  ).toBeVisible();
+  await search.fill(renamed);
+  await page
+    .getByRole("button", { name: `Excluir ${renamed}`, exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("não pode ser desfeita");
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: `Abrir ${renamed}`, exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: `Abrir ${renamed}`, exact: true })
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".excalidraw")).toBeVisible();
+  assert.equal(await page.locator(".workspace").count(), 0);
+  assert.deepEqual(errors, []);
+  writeFileSync(
+    `${dir}/report.json`,
+    JSON.stringify(
+      {
+        status: "passed",
+        url,
+        checkedAt: new Date().toISOString(),
+        checks,
+        functional: [
+          "search and empty state",
+          "keyboard focus and open",
+          "rename and move persisted through real Supabase",
+          "deletion confirmation cancelled; content preserved",
+          "native editor opens outside dashboard styling",
+        ],
+        pageErrors: errors,
+      },
+      null,
+      2,
+    ),
+  );
+  console.log(`Dashboard: eight layouts and functional paths passed (${url})`);
+} finally {
+  await browser.close();
+}

@@ -73,7 +73,7 @@ try {
   );
   console.log("Primeiro desenho sincronizado");
   await b.goto(origin);
-  await b.getByRole("button", { name: title, exact: true }).click();
+  await b.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await b.getByRole("button", { name: "Retângulo", exact: true }).waitFor();
   await expect(b.getByRole("status")).toContainText(
     "Todas as alterações salvas.",

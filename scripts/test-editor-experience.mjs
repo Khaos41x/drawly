@@ -188,7 +188,7 @@ const pass = (name) => {
 };
 try {
   await page.goto(url);
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await page.getByRole("button", { name: "Texto", exact: true }).waitFor();
   await expect(
     page.getByRole("button", { name: "Salvar agora", exact: true }),
@@ -575,7 +575,7 @@ try {
     "Typing measurements must exist before navigation",
   );
   await page.reload();
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await page.getByRole("button", { name: "Texto", exact: true }).waitFor();
   const reloaded = await exportFile(page);
   assert.deepEqual(
@@ -636,7 +636,7 @@ try {
   });
   const p = await clean.newPage();
   await p.goto(url);
-  await p.getByRole("button", { name: title, exact: true }).click();
+  await p.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await p.getByRole("button", { name: "Texto", exact: true }).waitFor();
   const restored = await exportFile(p);
   assert.deepEqual(

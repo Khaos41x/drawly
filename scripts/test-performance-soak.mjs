@@ -65,7 +65,7 @@ const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
 try {
   await page.goto(url);
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await page.locator("canvas.interactive").waitFor();
   await page.mouse.dblclick(500, 400);
   const area = page.locator("textarea.excalidraw-wysiwyg");

@@ -148,7 +148,7 @@ await p.route("**/rest/v1/rpc/salvar_quadro", async (route) => {
 const result = { date: new Date().toISOString(), url };
 try {
   await p.goto(url);
-  await p.getByRole("button", { name: title, exact: true }).click();
+  await p.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await p.locator("canvas.interactive").waitFor();
   await p.mouse.dblclick(1100, 350);
   const area = p.locator("textarea.excalidraw-wysiwyg");

@@ -76,7 +76,7 @@ p.on("request", (r) => {
 });
 try {
   await p.goto(url);
-  await p.getByRole("button", { name: title, exact: true }).click();
+  await p.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await p.locator("canvas.interactive").waitFor();
   await p.waitForTimeout(5000);
   assert.equal(saves, 0, "Opening legacy scene must not save its restoration");

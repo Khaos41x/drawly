@@ -71,7 +71,7 @@ await ctx.addInitScript(() => {
 const p = await ctx.newPage();
 try {
   await p.goto(url);
-  await p.getByRole("button", { name: legacy.titulo, exact: true }).click();
+  await p.getByRole("button", { name: `Abrir ${legacy.titulo}`, exact: true }).click();
   await p.locator("canvas.interactive").waitFor();
   await p.locator(".main-menu-trigger").click();
   await p.getByTestId("image-export-button").click();

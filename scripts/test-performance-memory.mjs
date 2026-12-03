@@ -62,7 +62,7 @@ await cdp.send("Performance.enable");
 const samples = [];
 await page.goto(url);
 for (let i = 0; i < 8; i++) {
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await page.locator("canvas.interactive").waitFor();
   await page.mouse.dblclick(500, 400);
   const text = page.locator("textarea.excalidraw-wysiwyg");

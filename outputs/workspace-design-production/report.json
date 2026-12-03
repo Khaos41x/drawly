@@ -1,0 +1,223 @@
+{
+  "status": "passed",
+  "url": "https://excalidraw-cloud-7ya.pages.dev",
+  "checkedAt": "2026-12-03T02:25:31.488Z",
+  "checks": [
+    {
+      "width": 1440,
+      "theme": "light",
+      "overflow": false,
+      "ink": [
+        32,
+        32,
+        34
+      ],
+      "primaryContrast": 15.2995792052788,
+      "font": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "cards": [
+        {
+          "width": 267,
+          "height": 215
+        },
+        {
+          "width": 267,
+          "height": 215
+        },
+        {
+          "width": 267,
+          "height": 215
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "overflow": false,
+      "ink": [
+        237,
+        237,
+        238
+      ],
+      "primaryContrast": 14.698989666607451,
+      "font": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "cards": [
+        {
+          "width": 267,
+          "height": 215
+        },
+        {
+          "width": 267,
+          "height": 215
+        },
+        {
+          "width": 267,
+          "height": 215
+        }
+      ]
+    },
+    {
+      "width": 900,
+      "theme": "light",
+      "overflow": false,
+      "ink": [
+        32,
+        32,
+        34
+      ],
+      "primaryContrast": 15.2995792052788,
+      "font": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "cards": [
+        {
+          "width": 310,
+          "height": 215
+        },
+        {
+          "width": 310,
+          "height": 215
+        },
+        {
+          "width": 310,
+          "height": 215
+        }
+      ]
+    },
+    {
+      "width": 900,
+      "theme": "dark",
+      "overflow": false,
+      "ink": [
+        237,
+        237,
+        238
+      ],
+      "primaryContrast": 14.698989666607451,
+      "font": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "cards": [
+        {
+          "width": 310,
+          "height": 215
+        },
+        {
+          "width": 310,
+          "height": 215
+        },
+        {
+          "width": 310,
+          "height": 215
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "overflow": false,
+      "ink": [
+        32,
+        32,
+        34
+      ],
+      "primaryContrast": 15.2995792052788,
+      "font": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "cards": [
+        {
+          "width": 350,
+          "height": 208
+        },
+        {
+          "width": 350,
+          "height": 201
+        },
+        {
+          "width": 350,
+          "height": 201
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "overflow": false,
+      "ink": [
+        237,
+        237,
+        238
+      ],
+      "primaryContrast": 14.698989666607451,
+      "font": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "cards": [
+        {
+          "width": 350,
+          "height": 208
+        },
+        {
+          "width": 350,
+          "height": 201
+        },
+        {
+          "width": 350,
+          "height": 201
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "theme": "light",
+      "overflow": false,
+      "ink": [
+        32,
+        32,
+        34
+      ],
+      "primaryContrast": 15.2995792052788,
+      "font": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "cards": [
+        {
+          "width": 280,
+          "height": 208
+        },
+        {
+          "width": 280,
+          "height": 208
+        },
+        {
+          "width": 280,
+          "height": 201
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "overflow": false,
+      "ink": [
+        237,
+        237,
+        238
+      ],
+      "primaryContrast": 14.698989666607451,
+      "font": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "cards": [
+        {
+          "width": 280,
+          "height": 208
+        },
+        {
+          "width": 280,
+          "height": 208
+        },
+        {
+          "width": 280,
+          "height": 201
+        }
+      ]
+    }
+  ],
+  "functional": [
+    "search and empty state",
+    "keyboard focus and open",
+    "rename and move persisted through real Supabase",
+    "deletion confirmation cancelled; content preserved",
+    "native editor opens outside dashboard styling"
+  ],
+  "pageErrors": []
+}

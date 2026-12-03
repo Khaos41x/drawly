@@ -426,6 +426,7 @@ function Workspace({
         <nav aria-label="Organização dos quadros">
           <button
             className={selected === "all" ? "nav-item selected" : "nav-item"}
+            aria-current={selected === "all" ? "page" : undefined}
             onClick={() => setSelected("all")}
           >
             <LayoutGrid size={18} />
@@ -433,6 +434,7 @@ function Workspace({
           </button>
           <button
             className={selected === "root" ? "nav-item selected" : "nav-item"}
+            aria-current={selected === "root" ? "page" : undefined}
             onClick={() => setSelected("root")}
           >
             <FilePenLine size={18} />
@@ -452,6 +454,7 @@ function Workspace({
             {folders.map((folder) => (
               <div className="folder-row" key={folder.id}>
                 <button
+                  aria-current={selected === folder.id ? "page" : undefined}
                   className={
                     selected === folder.id ? "nav-item selected" : "nav-item"
                   }
@@ -490,9 +493,15 @@ function Workspace({
       <div className="workspace-main">
         <header className="workspace-header">
           <span className="mobile-brand">Excalidraw Cloud</span>
+          <span className="workspace-location">Seus quadros</span>
           <div className="header-spacer" />
           {themeButton}
-          <span className="account-name">{name}</span>
+          <span className="account-name" title={name}>
+            <span className="account-avatar" aria-hidden="true">
+              {String(name).trim().slice(0, 1).toLocaleUpperCase("pt-BR")}
+            </span>
+            <span className="truncate">{name}</span>
+          </span>
           <button
             className="icon-button"
             aria-label="Sair da conta"
@@ -549,6 +558,7 @@ function Workspace({
               {selected !== "all" && selected !== "root" && (
                 <button
                   className="text-button danger-text"
+                  aria-label="Excluir pasta"
                   onClick={() =>
                     setAction({
                       kind: "folder-delete",
@@ -602,48 +612,43 @@ function Workspace({
               {visible.map((board) => (
                 <article key={board.id} className="board-card">
                   <button
-                    className={`board-preview ${board.estado === "excluindo" ? "deleting" : ""}`}
+                    className="board-open"
                     disabled={board.estado === "excluindo"}
                     onClick={() => onOpen(board.id)}
                     aria-label={`Abrir ${board.titulo}`}
                   >
-                    <div className="paper-lines" />
-                    <FilePenLine size={38} strokeWidth={1.2} />
-                    <span>
-                      {board.estado === "excluindo"
-                        ? "Exclusão pendente"
-                        : "Abrir quadro"}
-                      <ArrowRight size={15} />
+                    <span className="board-open-top" aria-hidden="true">
+                      <FilePenLine size={23} strokeWidth={1.5} />
+                      <ArrowRight size={17} />
+                    </span>
+                    <span className="board-name" title={board.titulo}>
+                      {board.titulo}
+                    </span>
+                    <span className="board-folder truncate">
+                      {board.estado === "excluindo" ? (
+                        "Exclusão pendente"
+                      ) : (
+                        <>
+                          <Folder size={13} aria-hidden="true" />
+                          <span className="truncate">
+                            {folders.find(
+                              (folder) => folder.id === board.pasta_id,
+                            )?.nome || "Sem pasta"}
+                          </span>
+                        </>
+                      )}
                     </span>
                   </button>
                   <div className="board-card-body">
-                    <h2>
-                      <button
-                        className="board-title"
-                        onClick={() =>
-                          board.estado === "ativo" && onOpen(board.id)
-                        }
-                      >
-                        {board.titulo}
-                      </button>
-                    </h2>
-                    <p>
-                      {board.pasta_id && (
-                        <>
-                          <Folder size={12} />
-                          {
-                            folders.find(
-                              (folder) => folder.id === board.pasta_id,
-                            )?.nome
-                          }{" "}
-                          ·{" "}
-                        </>
-                      )}
+                    <time
+                      dateTime={board.atualizado_em}
+                      title="Última alteração"
+                    >
                       {new Date(board.atualizado_em).toLocaleDateString(
                         "pt-BR",
                         { day: "2-digit", month: "short" },
                       )}
-                    </p>
+                    </time>
                     <div className="card-actions">
                       {board.estado === "ativo" && (
                         <>

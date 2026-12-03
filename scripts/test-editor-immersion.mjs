@@ -117,7 +117,7 @@ const page = await context.newPage();
 const checks = [];
 try {
   await page.goto(url);
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await page.locator(".main-menu-trigger").waitFor();
   await expect(page).toHaveTitle(title + " — Excalidraw Cloud");
   await expect(page.locator(".editor-header")).toHaveCount(0);

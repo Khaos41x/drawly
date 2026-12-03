@@ -116,7 +116,7 @@ await context.addInitScript(() => {
 const page = await context.newPage();
 try {
   await page.goto(url);
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await page.locator("canvas.interactive").waitFor();
   await page.mouse.dblclick(500, 350);
   await page
@@ -136,7 +136,7 @@ try {
   );
   await page.locator(".main-menu-trigger").click();
   await page.getByText("Voltar para Meus quadros", { exact: true }).click();
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await page.locator("canvas.interactive").waitFor();
   const row = await sb.from("quadros").select("conteudo").eq("id", id).single();
   assert(!row.error);

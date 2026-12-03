@@ -170,7 +170,7 @@ try {
   });
   const cleanPage = await clean.newPage();
   await cleanPage.goto(url);
-  await cleanPage.getByRole("button", { name: title, exact: true }).click();
+  await cleanPage.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await cleanPage
     .getByRole("button", { name: "Retângulo", exact: true })
     .waitFor();
@@ -227,7 +227,7 @@ try {
     .getByRole("heading", { name: "Meus quadros", exact: true })
     .waitFor();
   await expect(
-    pageB.getByRole("button", { name: title, exact: true }),
+    pageB.getByRole("button", { name: `Abrir ${title}`, exact: true }),
   ).toHaveCount(0);
   console.log("PASS interface segunda conta não lista quadros da primeira");
   await isolated.close();
