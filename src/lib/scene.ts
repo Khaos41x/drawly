@@ -8,6 +8,7 @@ export function captureScene(
   elements: readonly ExcalidrawElement[],
   appState: Partial<AppState>,
   files: BinaryFiles,
+  keepDeleted = false,
 ): Snapshot {
   const active = elements.filter((element) => !element.isDeleted);
   // Only exported state affects cloud autosave. Pointer, selection and tool changes do not.
@@ -22,6 +23,7 @@ export function captureScene(
       selectedFiles[element.fileId] = { ...files[element.fileId] };
     }
   }
+  if (keepDeleted) exported.elements = structuredClone(elements);
   delete exported.files;
   return { scene: exported, files: selectedFiles };
 }
@@ -39,7 +41,7 @@ export async function importScene(file: File): Promise<Snapshot> {
 export function exportScene(snapshot: Snapshot, title: string) {
   validateSnapshot(snapshot);
   const json = serializeAsJSON(
-    snapshot.scene.elements,
+    snapshot.scene.elements.filter((element) => !element.isDeleted),
     snapshot.scene.appState,
     snapshot.files,
     "local",

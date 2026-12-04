@@ -1,0 +1,80 @@
+[
+  {
+    "version": "stable-before-collaboration",
+    "theme": "light",
+    "runs": 3,
+    "meanMs": 18.420467836257313,
+    "p95Ms": 16.799999999999272,
+    "scriptSeconds": 0.9683129999999998,
+    "layoutSeconds": 0.006965999999999972,
+    "taskSeconds": 2.529452,
+    "heapBytes": 30605580,
+    "totalSaves": 1,
+    "longTasksMedian": 3
+  },
+  {
+    "version": "stable-before-collaboration",
+    "theme": "dark",
+    "runs": 3,
+    "meanMs": 18.46282527881041,
+    "p95Ms": 16.80000000000109,
+    "scriptSeconds": 1.3499370000000002,
+    "layoutSeconds": 0.005252000000000034,
+    "taskSeconds": 3.0388010000000003,
+    "heapBytes": 24211888,
+    "totalSaves": 1,
+    "longTasksMedian": 3
+  },
+  {
+    "version": "final-private",
+    "theme": "light",
+    "runs": 3,
+    "meanMs": 17.62517985611511,
+    "p95Ms": 16.799999999999272,
+    "scriptSeconds": 0.9848439999999998,
+    "layoutSeconds": 0.005718000000000001,
+    "taskSeconds": 2.5765000000000002,
+    "heapBytes": 30864260,
+    "totalSaves": 1,
+    "longTasksMedian": 3
+  },
+  {
+    "version": "final-private",
+    "theme": "dark",
+    "runs": 3,
+    "meanMs": 18.509134615384617,
+    "p95Ms": 16.799999999999272,
+    "scriptSeconds": 0.8844919999999998,
+    "layoutSeconds": 0.00748099999999996,
+    "taskSeconds": 2.3703010000000004,
+    "heapBytes": 24998324,
+    "totalSaves": 1,
+    "longTasksMedian": 2
+  },
+  {
+    "version": "final-collaboration",
+    "theme": "light",
+    "runs": 3,
+    "meanMs": 18.454634146341466,
+    "p95Ms": 16.80000000000109,
+    "scriptSeconds": 0.9651200000000002,
+    "layoutSeconds": 0.006906000000000023,
+    "taskSeconds": 2.4254179999999996,
+    "heapBytes": 13327540,
+    "totalSaves": 1,
+    "longTasksMedian": 3
+  },
+  {
+    "version": "final-collaboration",
+    "theme": "dark",
+    "runs": 3,
+    "meanMs": 18.567934782608695,
+    "p95Ms": 16.80000000000109,
+    "scriptSeconds": 0.9001399999999999,
+    "layoutSeconds": 0.009627999999999998,
+    "taskSeconds": 2.4495799999999996,
+    "heapBytes": 21498768,
+    "totalSaves": 1,
+    "longTasksMedian": 2
+  }
+]

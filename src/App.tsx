@@ -1,5 +1,16 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Brand } from "./Brand";
+import { AuthPanel } from "./AuthPanel";
+import { collaborationEnabled } from "./lib/features";
+import { AcceptInvite } from "./AcceptInvite";
 import type { Session } from "@supabase/supabase-js";
 import {
   ArrowDownToLine,
@@ -9,7 +20,6 @@ import {
   Folder,
   FolderOpen,
   FolderPlus,
-  Github,
   LayoutGrid,
   LoaderCircle,
   LogOut,
@@ -61,7 +71,35 @@ export default function App() {
   const [checking, setChecking] = useState(configured);
   const [authError, setAuthError] = useState("");
   const [theme, setTheme] = useState(initialTheme);
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActiveState] = useState<string | null>(() => {
+    const id = new URL(location.href).searchParams.get("quadro");
+    return collaborationEnabled && id && /^[0-9a-f-]{36}$/i.test(id)
+      ? id
+      : null;
+  });
+  const [invite, setInvite] = useState(() => {
+    if (!collaborationEnabled) return "";
+    try {
+      const token = new URLSearchParams(location.hash.slice(1)).get("invite");
+      if (token && /^[0-9a-f]{64}$/.test(token)) {
+        sessionStorage.setItem("drawly-invite", token);
+        const url = new URL(location.href);
+        url.hash = "";
+        history.replaceState(null, "", url);
+      }
+      return sessionStorage.getItem("drawly-invite") || "";
+    } catch {
+      return "";
+    }
+  });
+  const setActive = useCallback((id: string | null) => {
+    const url = new URL(location.href);
+    if (id) url.searchParams.set("quadro", id);
+    else url.searchParams.delete("quadro");
+    history.replaceState(null, "", url);
+    setActiveState(id);
+  }, []);
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
@@ -120,8 +158,18 @@ export default function App() {
       <Login
         configured={configured}
         error={authError}
-        onError={setAuthError}
         themeButton={themeButton}
+      />
+    );
+  if (invite)
+    return (
+      <AcceptInvite
+        token={invite}
+        onDone={(id) => {
+          sessionStorage.removeItem("drawly-invite");
+          setInvite("");
+          if (id) setActive(id);
+        }}
       />
     );
   if (active)
@@ -158,31 +206,12 @@ export default function App() {
 function Login({
   configured: ready,
   error,
-  onError,
   themeButton,
 }: {
   configured: boolean;
   error: string;
-  onError: (value: string) => void;
   themeButton: React.ReactNode;
 }) {
-  const [busy, setBusy] = useState(false);
-  const login = async () => {
-    if (!supabase) return;
-    setBusy(true);
-    onError("");
-    const { error: loginError } = await supabase.auth.signInWithOAuth({
-      provider: "github",
-      options: {
-        redirectTo: new URL(import.meta.env.BASE_URL, window.location.origin)
-          .href,
-      },
-    });
-    if (loginError) {
-      onError(friendlyError(loginError));
-      setBusy(false);
-    }
-  };
   return (
     <div className="login-page">
       <header className="public-header">
@@ -201,22 +230,7 @@ function Login({
             <br className="desktop-only" /> Salve seus quadros na nuvem e
             continue de onde parou, em qualquer computador.
           </p>
-          <button
-            className="login-button"
-            onClick={() => void login()}
-            disabled={busy || !ready}
-          >
-            {busy ? (
-              <LoaderCircle className="spin" size={20} />
-            ) : (
-              <Github size={20} />
-            )}
-            {busy ? "Abrindo o GitHub…" : "Entrar com GitHub"}
-            {!busy && <ArrowRight size={19} />}
-          </button>
-          <small>
-            Seu primeiro acesso cria uma conta. Seus quadros são privados.
-          </small>
+          <AuthPanel ready={ready} />
           {!ready && (
             <div className="notice" role="status">
               A conexão com a nuvem ainda não foi configurada. Consulte as
@@ -682,7 +696,10 @@ function Workspace({
                         { day: "2-digit", month: "short" },
                       )}
                     </time>
-                    <div className="card-actions">
+                    <div
+                      className="card-actions"
+                      hidden={board.proprietario_id !== session.user.id}
+                    >
                       {board.estado === "ativo" && (
                         <>
                           <button

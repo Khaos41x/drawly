@@ -1,5 +1,6 @@
 import type { BinaryFileData, BinaryFiles } from "@excalidraw/excalidraw/types";
 import { client } from "./supabase";
+import { collaborationEnabled } from "./features";
 import { blobToDataURL, fileToBlob, sha256 } from "./binary";
 import { validateSnapshot } from "./validation";
 import type { Board, Folder, Scene, Snapshot, StoredFile } from "./model";
@@ -22,9 +23,12 @@ export async function listWorkspace() {
     client()
       .from("quadros")
       .select(
-        "id,proprietario_id,pasta_id,titulo,revisao,ultima_operacao_id,estado,criado_em,atualizado_em",
+        (collaborationEnabled
+          ? "id,proprietario_id,pasta_id,titulo,revisao,ultima_operacao_id,estado,colaborativo,canal_versao,criado_em,atualizado_em"
+          : "id,proprietario_id,pasta_id,titulo,revisao,ultima_operacao_id,estado,criado_em,atualizado_em") as string,
       )
-      .order("atualizado_em", { ascending: false }),
+      .order("atualizado_em", { ascending: false })
+      .returns<Board[]>(),
     client().from("pastas").select("*").order("nome"),
   ]);
   if (boards.error) throw new CloudError(boards.error);
@@ -33,6 +37,7 @@ export async function listWorkspace() {
 }
 export async function loadBoard(
   id: string,
+  cachedFiles: BinaryFiles = {},
 ): Promise<{ board: Board; snapshot: Snapshot }> {
   const [boardResult, fileResult] = await Promise.all([
     client().from("quadros").select("*").eq("id", id).single(),
@@ -56,6 +61,10 @@ export async function loadBoard(
   const downloads = new Map<string, Promise<Blob>>();
   for (const file of fileResult.data as StoredFile[]) {
     if (!wantedIds.has(file.file_id as BinaryFileData["id"])) continue;
+    if (cachedFiles[file.file_id]) {
+      files[file.file_id] = cachedFiles[file.file_id];
+      continue;
+    }
     let download = downloads.get(file.sha256);
     if (!download) {
       download = (async () => {
@@ -152,12 +161,15 @@ export async function saveBoard(
       p_criado_nativo: file.created,
     });
   }
-  return rpc<Board>("salvar_quadro", {
-    p_id: board.id,
-    p_revisao: board.revisao,
-    p_operacao_id: operationId,
-    p_conteudo: snapshot.scene,
-  });
+  return rpc<Board>(
+    board.colaborativo ? "salvar_quadro_compartilhado" : "salvar_quadro",
+    {
+      p_id: board.id,
+      p_revisao: board.revisao,
+      p_operacao_id: operationId,
+      p_conteudo: snapshot.scene,
+    },
+  );
 }
 export async function deleteBoard(board: Board) {
   await rpc<Board>("iniciar_exclusao_quadro", {

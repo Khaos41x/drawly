@@ -10,6 +10,6 @@ assert.deepEqual(project(remote.indexes,Object.keys(local.indexes[0])),local.ind
 assert.deepEqual(project(remote.policies,Object.keys(local.policies[0])),local.policies);
 assert(remote.policies.every(p=>p.permissive==='PERMISSIVE'));
 assert(remote.tables.every(t=>t.rls));
-const report={at:new Date().toISOString(),projectRef:remote.source.projectRef,result:'passed',tables:remote.tables.length,columns:remote.tables.reduce((n,t)=>n+t.columns.length,0),checks:['Nomes, tipos, nulabilidade, defaults e comentários das colunas idênticos','PK, FK, UNIQUE e CHECK idênticos','Índices idênticos','Políticas RLS public e Storage idênticas','RLS ativo nas quatro tabelas'],note:'Diferenças permitidas: ordem das tabelas; metadados de motor/data; campos adicionais de catálogo tablespace=null e permissive=PERMISSIVE.'};
+const report={at:new Date().toISOString(),projectRef:remote.source.projectRef,result:'passed',tables:remote.tables.length,columns:remote.tables.reduce((n,t)=>n+t.columns.length,0),checks:['Nomes, tipos, nulabilidade, defaults e comentários das colunas idênticos','PK, FK, UNIQUE e CHECK idênticos','Índices idênticos','Políticas RLS public e Storage idênticas','RLS ativo em todas as tabelas de domínio'],note:'Diferenças permitidas: ordem das tabelas; metadados de motor/data; campos adicionais de catálogo tablespace=null e permissive=PERMISSIVE.'};
 writeFileSync('outputs/consistencia-catalogo-remoto.json',JSON.stringify(report,null,2));
-console.log('PASS catálogo remoto: quatro tabelas, 26 colunas, constraints, índices e RLS correspondem ao catálogo acadêmico local.');
+console.log(`PASS catálogo remoto: ${remote.tables.length} tabelas, ${report.columns} colunas, constraints, índices e RLS correspondem ao catálogo acadêmico local.`);

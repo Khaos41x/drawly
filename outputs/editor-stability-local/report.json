@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-03T02:22:20.461Z",
+  "date": "2026-12-04T02:27:11.971Z",
   "url": "http://127.0.0.1:5182",
   "checks": [
     "Preferência de movimento respeitada sem criar transições de largura no editor nativo",
@@ -35,7 +35,7 @@
   "deviceScaleFactor": 1,
   "cpuSlowdown": 1,
   "reducedMotion": "reduce",
-  "browser": "158.0.8127.88",
+  "browser": "159.0.8154.6",
   "pageErrors": [],
   "auth": "JWTs fictícios válidos; não reexecuta OAuth"
 }

@@ -6,12 +6,16 @@ import {
   WelcomeScreen,
 } from "@excalidraw/excalidraw";
 import { Brand } from "./Brand";
+import { ShareControls } from "./Sharing";
+import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import type { Collaboration } from "./lib/collaboration";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { Snapshot } from "./lib/model";
 
 import { CloudMenu, CloudIndicator } from "./EditorChrome";
 
+const renderSharing = () => <ShareControls />;
 const nativeUIOptions = { canvasActions: { toggleTheme: true } };
 
 // Persistence feedback never becomes an editor prop. The scene is supplied once
@@ -24,7 +28,13 @@ export const NativeCanvas = memo(function NativeCanvas({
   onExport,
   onSave,
   onThemeChange,
+  onReady,
+  collaboration,
+  initiallyReadOnly,
 }: {
+  onReady?: (api: ExcalidrawImperativeAPI | null) => void;
+  collaboration?: Collaboration | null;
+  initiallyReadOnly?: boolean;
   snapshot: Snapshot;
   theme: "light" | "dark";
   title: string;
@@ -38,8 +48,15 @@ export const NativeCanvas = memo(function NativeCanvas({
   onThemeChange: (theme: "light" | "dark") => void;
 }) {
   const initialData = useMemo(
-    () => ({ ...snapshot.scene, files: snapshot.files }),
-    [snapshot],
+    () => ({
+      ...snapshot.scene,
+      appState: {
+        ...snapshot.scene.appState,
+        ...(initiallyReadOnly ? { viewModeEnabled: true } : {}),
+      },
+      files: snapshot.files,
+    }),
+    [snapshot, initiallyReadOnly],
   );
   const previousNativeTheme = useRef(theme);
   const change = useCallback(
@@ -62,6 +79,10 @@ export const NativeCanvas = memo(function NativeCanvas({
   return (
     <Excalidraw
       initialData={initialData}
+      onExcalidrawAPI={onReady}
+      onPointerUpdate={collaboration?.pointer}
+      isCollaborating={!!collaboration}
+      renderTopRightUI={renderSharing}
       onChange={change}
       theme={theme}
       onThemeChange={(next) => {

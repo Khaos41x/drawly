@@ -8,6 +8,9 @@ import {
 import { EditorChromeContext } from "./editorChromeContext";
 import { CloudIndicator } from "./EditorChrome";
 import { NativeCanvas } from "./NativeCanvas";
+import { SharingContext } from "./sharingContext";
+import { Collaboration, collaborationEnabled } from "./lib/collaboration";
+import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import "@excalidraw/excalidraw/index.css";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
@@ -57,6 +60,14 @@ export default function Editor({
   const [savedAt, setSavedAt] = useState("");
   const [copying, setCopying] = useState(false);
   const board = useRef<Board | null>(null);
+  const nativeApi = useRef<ExcalidrawImperativeAPI | null>(null);
+  const collaboration = useRef<Collaboration | null>(null);
+  const [controller, setController] = useState<Collaboration | null>(null);
+  const ready = useCallback((api: ExcalidrawImperativeAPI | null) => {
+    nativeApi.current = api;
+    if (api) collaboration.current?.attach(api);
+  }, []);
+
   const current = useRef<Snapshot | null>(null);
   const latestScene = useRef<{
     elements: readonly ExcalidrawElement[];
@@ -70,6 +81,7 @@ export default function Editor({
         latest.elements,
         latest.appState,
         latest.files,
+        !!board.current?.colaborativo,
       );
       latestScene.current = null;
     }
@@ -90,6 +102,7 @@ export default function Editor({
     return comparison.current.value;
   }, [currentSnapshot]);
   const inFlight = useRef(false);
+  const sharingTransition = useRef(false);
   const dirty = useRef(false);
   const conflict = useRef(false);
   const alive = useRef(true);
@@ -156,6 +169,7 @@ export default function Editor({
           }),
           restoreAppState(result.snapshot.scene.appState, null),
           result.snapshot.files,
+          !!result.board.colaborativo,
         );
         board.current = result.board;
         current.current = result.snapshot;
@@ -189,10 +203,54 @@ export default function Editor({
     };
   }, [id, userId, cache, currentSnapshot]);
 
+  const shared = loaded?.board.colaborativo === true;
+  useEffect(() => {
+    if (!collaborationEnabled || !shared || !board.current || !current.current)
+      return;
+    const room = new Collaboration(
+      id,
+      userId,
+      current.current,
+      board.current.revisao,
+      (revision) => {
+        const api = nativeApi.current;
+        if (api)
+          latestScene.current = {
+            elements: api.getSceneElementsIncludingDeleted(),
+            appState: api.getAppState(),
+            files: api.getFiles(),
+          };
+        if (board.current)
+          board.current.revisao = Math.max(board.current.revisao, revision);
+        if (dirty.current && !conflict.current && !inFlight.current) {
+          clearTimeout(cloudTimer.current);
+          cloudTimer.current = setTimeout(() => void saveRef.current(), 1000);
+        }
+      },
+      () => {
+        conflict.current = true;
+        clearTimeout(cloudTimer.current);
+        setStatus("conflict");
+        setMessage(
+          "Seu acesso foi revogado. Exporte seu rascunho para preservar as alterações locais.",
+        );
+      },
+    );
+    collaboration.current = room;
+    if (nativeApi.current) room.attach(nativeApi.current);
+    setController(room);
+    void room.start();
+    return () => {
+      collaboration.current = null;
+      void room.stop();
+    };
+  }, [shared, id, userId]);
+
   const save = useCallback(async (): Promise<boolean> => {
     // A pending request already owns its immutable snapshot. Re-entry must not
     // serialize the live scene or cancel its independent recovery-cache timer.
-    if (inFlight.current || conflict.current) return false;
+    if (inFlight.current || conflict.current || sharingTransition.current)
+      return false;
     clearTimeout(cloudTimer.current);
     clearTimeout(localTimer.current);
     if (!board.current || !currentSnapshot()) return false;
@@ -257,6 +315,31 @@ export default function Editor({
       else dirtySince.current = 0;
       return !dirty.current;
     } catch (error) {
+      if (
+        board.current?.colaborativo &&
+        error instanceof Error &&
+        /^Uma imagem do desenho não está disponível/.test(error.message)
+      )
+        pending.current = null;
+      if (
+        error instanceof CloudError &&
+        error.code === "40001" &&
+        /Quadro compartilhado:/.test(error.message) &&
+        board.current
+      ) {
+        board.current.colaborativo = true;
+        pending.current = null;
+        conflict.current = false;
+        setLoaded((previous) =>
+          previous
+            ? { ...previous, board: { ...previous.board, colaborativo: true } }
+            : previous,
+        );
+        clearTimeout(cloudTimer.current);
+        cloudTimer.current = setTimeout(() => void saveRef.current(), 1000);
+        setStatus("pending");
+        return false;
+      }
       // A retry must replace, rather than orphan, the timer queued during RPC.
       clearTimeout(cloudTimer.current);
       const isConflict = error instanceof CloudError && error.code === "40001";
@@ -349,6 +432,11 @@ export default function Editor({
       ]);
       if (signature === relevantChange.current) return;
       relevantChange.current = signature;
+      const localChange = collaboration.current?.observe(
+        elements,
+        appState,
+        files,
+      );
       latestScene.current = {
         elements,
         files,
@@ -360,6 +448,7 @@ export default function Editor({
           lockedMultiSelections: appState.lockedMultiSelections,
         },
       };
+      if (collaboration.current && localChange === false) return;
       // Version/nonce and exported-state signature above gates real changes.
       // Canonical JSON comparison belongs at idle/save boundaries, not pointer frames.
       dirty.current = true;
@@ -375,7 +464,8 @@ export default function Editor({
       }, 400);
       // The acknowledgement/retry schedules the next cloud attempt. Keep the
       // local recovery timer above, but do not poll an in-flight request.
-      if (conflict.current || inFlight.current) return;
+      if (conflict.current || inFlight.current || sharingTransition.current)
+        return;
       setStatus("pending");
       clearTimeout(cloudTimer.current);
       cloudTimer.current = setTimeout(
@@ -577,53 +667,91 @@ export default function Editor({
     conflict: "Conflito de edição",
   };
   return (
-    <EditorChromeContext.Provider
+    <SharingContext.Provider
       value={{
-        title: loaded.board.titulo,
-        status,
-        online,
-        savedAt,
-        label: !online ? "Sem conexão" : statusText[status],
-        message: message || warning,
-        onBack: () => void leave(),
-        onRename: () => void rename(),
-        onRetry: () => void save(),
+        id,
+        userId,
+        ownerId: loaded.board.proprietario_id,
+        controller,
+        onPrepare: async () => {
+          if (inFlight.current || conflict.current) return false;
+          if (dirty.current && !(await save())) return false;
+          sharingTransition.current = true;
+          clearTimeout(cloudTimer.current);
+          return true;
+        },
+        onSettled: () => {
+          sharingTransition.current = false;
+          if (dirty.current && !conflict.current) {
+            clearTimeout(cloudTimer.current);
+            cloudTimer.current = setTimeout(() => void saveRef.current(), 1000);
+          }
+        },
+        onEnabled: () => {
+          if (board.current) board.current.colaborativo = true;
+          setLoaded((previous) =>
+            previous
+              ? {
+                  ...previous,
+                  board: { ...previous.board, colaborativo: true },
+                }
+              : previous,
+          );
+        },
       }}
     >
-      <div className="editor-page">
-        <div className="cloud-mobile-sync">
-          <CloudIndicator />
-        </div>
-        {(warning ||
-          status === "conflict" ||
-          (message && status !== "error")) && (
-          <div className="editor-notice" role="alert">
-            <span>
-              {message ||
-                (status === "conflict"
-                  ? "O rascunho e a nuvem têm revisões diferentes. Exporte ou salve uma cópia para preservar seu trabalho."
-                  : warning)}
-            </span>
-            {status === "conflict" && (
-              <button disabled={copying} onClick={() => void saveCopy()}>
-                <Copy size={15} />
-                {copying ? "Salvando cópia…" : "Salvar como novo quadro"}
-              </button>
-            )}
+      <EditorChromeContext.Provider
+        value={{
+          title: loaded.board.titulo,
+          canRename: loaded.board.proprietario_id === userId,
+          status,
+          online,
+          savedAt,
+          label: !online ? "Sem conexão" : statusText[status],
+          message: message || warning,
+          onBack: () => void leave(),
+          onRename: () => void rename(),
+          onRetry: () => void save(),
+        }}
+      >
+        <div className="editor-page">
+          <div className="cloud-mobile-sync">
+            <CloudIndicator />
           </div>
-        )}
-        <div className="editor-canvas">
-          <NativeCanvas
-            snapshot={loaded.snapshot}
-            theme={theme}
-            title={loaded.board.titulo}
-            onChange={change}
-            onExport={download}
-            onSave={save}
-            onThemeChange={onThemeChange}
-          />
+          {(warning ||
+            status === "conflict" ||
+            (message && status !== "error")) && (
+            <div className="editor-notice" role="alert">
+              <span>
+                {message ||
+                  (status === "conflict"
+                    ? "O rascunho e a nuvem têm revisões diferentes. Exporte ou salve uma cópia para preservar seu trabalho."
+                    : warning)}
+              </span>
+              {status === "conflict" && (
+                <button disabled={copying} onClick={() => void saveCopy()}>
+                  <Copy size={15} />
+                  {copying ? "Salvando cópia…" : "Salvar como novo quadro"}
+                </button>
+              )}
+            </div>
+          )}
+          <div className="editor-canvas">
+            <NativeCanvas
+              initiallyReadOnly={loaded.board.proprietario_id !== userId}
+              onReady={ready}
+              collaboration={controller}
+              snapshot={loaded.snapshot}
+              theme={theme}
+              title={loaded.board.titulo}
+              onChange={change}
+              onExport={download}
+              onSave={save}
+              onThemeChange={onThemeChange}
+            />
+          </div>
         </div>
-      </div>
-    </EditorChromeContext.Provider>
+      </EditorChromeContext.Provider>
+    </SharingContext.Provider>
   );
 }

@@ -20,6 +20,8 @@ export interface Board {
   revisao: number;
   ultima_operacao_id: string;
   estado: "ativo" | "excluindo";
+  colaborativo?: boolean;
+  canal_versao?: string;
   criado_em: string;
   atualizado_em: string;
 }

@@ -8,6 +8,7 @@ export function validateSnapshot(snapshot: Snapshot) {
     );
   for (const element of snapshot.scene.elements) {
     if (
+      !element.isDeleted &&
       element.type === "image" &&
       element.fileId &&
       !snapshot.files[element.fileId]

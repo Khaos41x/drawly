@@ -4,7 +4,7 @@ Aplicação web para salvar quadros Excalidraw na nuvem e recuperá-los em outro
 
 Usuário principal: pessoa que usa máquinas virtuais ou limpa dados do navegador e precisa manter desenhos e imagens. Sucesso: cadastrar-se, desenhar, salvar, abrir um contexto limpo e recuperar integralmente o quadro.
 
-Fluxos: autenticação GitHub, lista de quadros, pastas simples, edição no Excalidraw oficial, salvar/exportar/importar e recuperar pendências. Sem colaboração, compartilhamento, equipes ou cobrança.
+Fluxos: autenticação GitHub, lista de quadros, pastas simples, edição no Excalidraw oficial, salvar/exportar/importar e recuperar pendências. Compartilhamento privado por convite e colaboração entre usuários autenticados, com proprietário, editor e visualizador. Sem equipes ou cobrança. Google OAuth e cadastro público aguardam configuração externa; não exibir opções indisponíveis.
 
 Prioridades: velocidade, consistência acadêmica, integridade, feedback claro e custo zero dentro dos limites Free. O editor existente é a autoridade visual. Novos controles devem parecer parte do mesmo produto.
 

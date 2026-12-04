@@ -152,7 +152,7 @@ try {
   });
 
   const tables=[];
-  for(const tableName of ['perfis','pastas','quadros','arquivos_quadro']) {
+  for(const tableName of ['perfis','pastas','quadros','arquivos_quadro','participantes_quadro','convites_quadro']) {
     const table=await row(`select c.relname name,obj_description(c.oid) description,c.relrowsecurity rls
       from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname=$1`,[tableName]);
     const columns=(await sql(`select a.attname name,format_type(a.atttypid,a.atttypmod) type,not a.attnotnull nullable,
@@ -169,7 +169,7 @@ try {
       where n.nspname='public' and c.relname=$1 order by co.conname`,[tableName])).rows;
     tables.push({schema:'public',...table,columns,constraints});
   }
-  const policies=(await sql("select schemaname,tablename,policyname,roles,cmd,qual,with_check from pg_policies where schemaname='public' or policyname like 'cloud_%' order by schemaname,tablename,policyname")).rows;
+  const policies=(await sql("select schemaname,tablename,policyname,roles,cmd,qual,with_check from pg_policies where schemaname='public' or policyname like 'cloud_%' or policyname like 'drawly_%' order by schemaname,tablename,policyname")).rows;
   const indexes=(await sql("select schemaname,tablename,indexname,indexdef from pg_indexes where schemaname='public' order by tablename,indexname")).rows;
   const catalog={source:{engine:'PostgreSQL/PGlite',environment:'local: schemas auth/storage substitutos; não é validação Supabase remoto',appliedAt:new Date().toISOString(),migrations},tables,policies,indexes};
   await mkdir('docs/modelo',{recursive:true}); await mkdir('outputs',{recursive:true});

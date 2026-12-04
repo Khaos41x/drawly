@@ -6,7 +6,7 @@ const manifest = JSON.parse(await readFile('outputs/consistencia-documentacao.js
 const raw = await readFile(manifest.catalog);
 const catalog = JSON.parse(raw);
 assert.equal(sha(raw),manifest.catalogSha256,'Regenerar documentação: catálogo mudou');
-const expected = ['arquivos_quadro','pastas','perfis','quadros'];
+const expected = ['arquivos_quadro','convites_quadro','participantes_quadro','pastas','perfis','quadros'];
 assert.deepEqual(catalog.tables.map(t=>t.name).sort(),expected);
 for (const migration of manifest.migrations) {
   assert.equal(sha(await readFile(`supabase/migrations/${migration.name}`)),migration.sha256,`Migration divergente: ${migration.name}`);
@@ -20,7 +20,7 @@ for (const t of catalog.tables) {
   assert(dictionary.includes(`## ${t.name}`));
   for (const c of t.columns) {assert(c.description,`Descrição ausente ${t.name}.${c.name}`); assert(dictionary.includes(`| ${c.name} | ${c.type} |`));}
 }
-const derProof=await readFile('outputs/der-logico-verificacao.txt','utf8');
+const derProof=await readFile('outputs/der-logico-colaboracao-verificacao.txt','utf8');
 assert(derProof.includes(`SHA-256 catálogo: ${sha(raw)}`),'Regenerar DER: catálogo mudou');
 const result={executedAt:new Date().toISOString(),environment:catalog.source.environment,passed:true,tables:catalog.tables.length,columns:manifest.columns,checks:['catalog/document manifest hash','migration hashes','physical SQL equality','dictionary columns/types/descriptions','RLS enabled','native brModelo round-trip catalog hash']};
 await writeFile('outputs/verificacao-consistencia.json',JSON.stringify(result,null,2)+'\n');

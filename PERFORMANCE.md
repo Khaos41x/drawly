@@ -174,3 +174,22 @@ Scripts dirigidos: test-autosave-timers.mjs, test-slow-request-performance.mjs, 
 A cobertura é Chrome/software/DPR 1 e as cargas descritas. Não foram testados Firefox/Safari, display físico, toda a pilha remota do SERPRO, muitas fotos grandes, DPR 2 ou várias horas de sessão. Prova de integridade não equivale a FPS constante; heap não cobre toda a RAM do navegador.
 
 Não há pendência funcional observada nos cenários aprovados. Recomenda-se validar a sensação de uso na VM real, prolongar memória com imagens grandes e substituir o snapshot por release estável com os mesmos fixes após repetir a regressão. Não é necessária outra arquitetura para obter os ganhos registrados.
+
+## Colaboração privada — regressão direcionada em 03/12/2026
+
+Baseline publicada 8fd5ffb versus build final pessoal e compartilhado. Chrome 158.0.8127.88, viewport 1280×900, DPR 1, CPU CDP 4×, 1.000 retângulos e traço nativo de cem movimentos; três execuções por tema/versão, sequenciais. Colaboração com segundo contexto independente, participante e cursor remoto ativos. Somente a página medida recebe CPU throttling; isso não simula exatamente a VM nem rasterização puramente por software. Nenhum novo filtro ou alteração do renderer/caret.
+
+| Versão | Tema | Frame médio mediano (ms) | p95 mediano (ms) | Script (s) | Heap JS observado (MiB) | Saves finais |
+|---|---|---:|---:|---:|---:|---:|
+| stable-before-collaboration | light | 18.42 | 16.80 | 0.968 | 29.2 | 1 |
+| stable-before-collaboration | dark | 18.46 | 16.80 | 1.350 | 23.1 | 1 |
+| final-private | light | 17.63 | 16.80 | 0.985 | 29.4 | 1 |
+| final-private | dark | 18.51 | 16.80 | 0.884 | 23.8 | 1 |
+| final-collaboration | light | 18.45 | 16.80 | 0.965 | 12.7 | 1 |
+| final-collaboration | dark | 18.57 | 16.80 | 0.900 | 20.5 | 1 |
+
+Nos 18 ensaios, a persistência final foi conferida no Supabase comparando exatamente os 101 pontos do traço com a exportação nativa. O p95 permaneceu em 16,8 ms em todos os grupos; a diferença de cadência média entre compartilhado e pessoal foi pequena nesta carga. Isso demonstra ausência de regressão relevante neste ensaio, não aceleração universal ou garantia de 60 FPS. Heap é amostra sensível a GC, não teste de vazamento ou memória física; não inferir economia de RAM a partir da diferença.
+
+Não foram repetidos nesta etapa os benchmarks do site oficial/3.000 elementos nem uma sessão prolongada específica de memória. A baseline histórica e suas limitações acima continuam válidas; métricas brutas e identificação do navegador em outputs/auth-collaboration/performance. Build medido difere do final de publicação apenas pelo aria-label do botão Compartilhar e ajuste CSS das linhas do diálogo móvel (sem alteração do caminho computacional do canvas).
+
+Colaboração acrescenta apenas reconciliação de elementos alterados, lotes transitórios e refresh de autorização no caminho compartilhado; quadros pessoais não abrem canais. Regressões visuais de texto: 7.600 amostras locais, zero scroll interno e nenhum pageerror. Testes colaborativos em dois contextos também verificam texto durante RPC lenta, imagens, offline e revogação. Resultados finais de produção em PROGRESS.md.

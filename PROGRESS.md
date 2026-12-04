@@ -272,3 +272,27 @@ Documentação acadêmica: cópia Drawly do DOCX aprovado com apenas duas substi
 Sem domínio ou plano pago, novas dependências ou backend. Chrome/Chromium; sem novo benchmark/Safari/Firefox nesta etapa. Fontes oficiais e decisões de compatibilidade registradas em REBRAND.md. A aplicação Drawly ficou aberta e autenticada no navegador integrado.
 
 Conferência visual final: tela vazia do editor desktop clara/escura e celular escura, mais dashboard desktop/celular, inspecionados individualmente. Marca legível e controles nativos preservados; canvases com filter: none e nenhum pageerror no ensaio. Evidências editor-empty* em outputs/branding-drawly.
+
+
+### Autenticação e colaboração — em execução — 03/12/2026
+
+Baseline estável: 8fd5ffb, URL https://drawly-agu.pages.dev. Autorizada implementação/publicação; não alterar outros projetos. Sessões Supabase/Google/Cloudflare/Resend preparadas pelo usuário. Google Cloud: criação de projeto dedicado bloqueada por cota de projetos (tela Increase Project Limit); projeto ClipMark existente não foi alterado. Resend: No domains yet; SMTP próprio ausente no Supabase e Confirm email continua habilitado. Usuário confirmou ausência de domínio e adiou Google/SMTP; não há projeto Google vazio comprovado e autorizado. Não bloquear a entrega nem expor cadastro público indisponível. Google/cadastro público permanecem atrás de flags até configuração/validação, sem recuperação de senha.
+
+Implementados localmente painel de acesso por OAuth/e-mail, validação, erros seguros e username opcional/único para preservar perfis antigos. 14 testes Vitest, lint/typecheck e 18 testes PostgreSQL existentes aprovados durante a primeira etapa. Migrations 202612030001_auth_username e 202612030002_collaboration aplicadas via SQL Editor no projeto dedicado; segunda confirmou Success. No rows returned. Colunas/tabelas verificadas por REST autenticado. Sem recriar tabelas anteriores ou alterar quadros existentes.
+
+Colaboração ainda em validação, flag de produção não ativada: participantes/convites de uso único com hash e 24h; proprietário administra; merge durável por ID/versão/nonce com tombstones; CAS original para quadros pessoais. Canais privados por época UUID, rotacionada ao mudar permissões; eventos transitórios enviados por Broadcast REST para reavaliar RLS por requisição, sem persistir cursores. Presence e reconciliador público oficial do SDK. Cache/undo/caret/renderer otimizado preservados. UI contextual sem cabeçalho novo.
+
+Testes novos: nove casos PostgreSQL/PGlite de convites/permissões/merge/revogação aprovados (Auth/Storage/Realtime substitutos locais). Segurança Supabase real em duas contas fictícias aprovada: acesso não convidado bloqueado, Broadcast privado entregue, visualizador sem Broadcast de escrita, receptor já conectado revogado não recebe dados da nova época e REST na época antiga negado. Relatórios outputs/auth-collaboration/{local-db,cloud-security}.json. Primeiro join remoto encontrou MissingPartition; reconexão/configuração e partições gerenciadas conferidas, sem editar schema realtime manualmente. Harness REST corrigido para callback accessToken autenticado. Ensaios visuais/end-to-end, benchmark, catálogo/DER/documentos e publicação ainda pendentes; não declarar concluídos.
+
+
+### Colaboração — validação final local e banco remoto — 03/12/2026
+
+Três migrations incrementais aplicadas no Supabase existente; seis tabelas/43 colunas/dez FKs conferidos contra catálogo remoto exportado. Realtime configurado para aceitar somente canais privados. Sem modificação de projetos não relacionados ou conteúdo real.
+
+Último build com colaboração habilitada, Google/cadastro público ocultos. Typecheck, lint, 14 Vitest, 18 casos PostgreSQL/PGlite existentes e dez de colaboração aprovados. Segurança remota em duas contas fictícias: canal privado, viewer sem escrita/upload, isolamento e receptor revogado sem novos dados aprovados. Login real por senha em conta fictícia pré-confirmada aprovado; não comprova entrega pública de e-mail.
+
+Suíte final local entre dois contextos independentes: dez cenários aprovados (convite UI, presença, desenhos simultâneos, arraste concorrente do mesmo elemento, texto durante RPC lenta, offline/reconexão, imagem privada enviada uma vez, tombstone/undo/redo, viewer/revogação ativa, recuperação após fechar todos os contextos). Corrigida chegada prematura de imagens: elemento só é transmitido depois de os bytes estarem duráveis e recuperáveis.
+
+Regressão do editor pessoal: 21 cenários, 7.600 amostras, scroll interno zero, nenhum pageerror. Harness ajustado ao novo deep link: reload agora reabre o editor diretamente, sem esperar botão do dashboard. Produto não precisou perder essa navegação.
+
+Documentação afetada atualizada mantendo o template aprovado: DOCX editável/PDF texto nativo, dez páginas, DER terceiro em paisagem; todas renderizadas e inspecionadas individualmente. Novo DER nativo round-trip no brModelo (sete tabelas incluindo auth.users), PNG 4200×2700; pacote com oito artefatos e CRC verificado. Arquivos anteriores preservados. Benchmarks finais, publicação e repetição em produção em andamento.

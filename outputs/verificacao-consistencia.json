@@ -1,0 +1,15 @@
+{
+  "executedAt": "2026-12-04T02:29:00.836Z",
+  "environment": "Supabase remote dedicated",
+  "passed": true,
+  "tables": 6,
+  "columns": 43,
+  "checks": [
+    "catalog/document manifest hash",
+    "migration hashes",
+    "physical SQL equality",
+    "dictionary columns/types/descriptions",
+    "RLS enabled",
+    "native brModelo round-trip catalog hash"
+  ]
+}

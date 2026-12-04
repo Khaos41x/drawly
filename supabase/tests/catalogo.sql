@@ -22,9 +22,9 @@ select jsonb_pretty(jsonb_build_object(
         left join pg_namespace fn on fn.oid=fc.relnamespace where co.conrelid=c.oid)
     ) order by c.relname)
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
-    where n.nspname='public' and c.relname in ('perfis','pastas','quadros','arquivos_quadro') and c.relkind='r'
+    where n.nspname='public' and c.relname in ('perfis','pastas','quadros','arquivos_quadro','participantes_quadro','convites_quadro') and c.relkind='r'
   ),
   'policies',(select jsonb_agg(to_jsonb(p) order by p.schemaname,p.tablename,p.policyname) from pg_policies p
-    where p.schemaname='public' or p.policyname like 'cloud_%'),
+    where p.schemaname='public' or p.policyname like 'cloud_%' or p.policyname like 'drawly_%'),
   'indexes',(select jsonb_agg(to_jsonb(i) order by i.tablename,i.indexname) from pg_indexes i where i.schemaname='public')
 )) as catalogo;

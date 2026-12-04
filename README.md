@@ -34,11 +34,20 @@ O teste de banco local usa PostgreSQL/PGlite e substitutos SQL mínimos de Auth/
 
 ## Banco e autenticação
 
-Veja `supabase/README.md` e `docs/modelo/contrato-api.md`. Aplicar migrations somente em um projeto Supabase novo dedicado. Configurar GitHub OAuth, callback fornecido pelo Supabase e redirects do frontend; segredo OAuth fica no painel Supabase, nunca em VITE_*.
+Veja `supabase/README.md` e `docs/modelo/contrato-api.md`. Aplicar as migrations versionadas em ordem; as migrations de 03/12 são incrementais sobre o projeto existente. Nunca aplicar os stubs de teste na nuvem. Configurar GitHub OAuth, callback fornecido pelo Supabase e redirects do frontend; segredo OAuth fica no painel Supabase, nunca em VITE_*.
 
-Tabelas: `perfis`, `pastas`, `quadros`, `arquivos_quadro`. Auth mantém credenciais; cenas ficam em JSONB sem bytes, imagens em bucket privado. RLS impõe isolamento. Escritas via RPC validam proprietário e revisão; não conceder DML direto ao cliente.
+Tabelas: `perfis`, `pastas`, `quadros`, `arquivos_quadro`, `participantes_quadro` e `convites_quadro`. Auth mantém credenciais; cenas ficam em JSONB sem bytes, imagens em bucket privado. RLS impõe isolamento. Escritas via RPC validam proprietário e revisão; não conceder DML direto ao cliente.
+
+## Autenticação e colaboração
+
+GitHub preservado e login por e-mail/senha para contas existentes. Google OAuth e cadastro público ficam ocultos pelas flags `VITE_GOOGLE_AUTH_ENABLED=false` e `VITE_PUBLIC_SIGNUP_ENABLED=false`: não há projeto Google dedicado disponível nem domínio SMTP autorizado. Confirmação de e-mail permanece ativa; não há recuperação de senha.
+
+`VITE_COLLABORATION_ENABLED=true` habilita convites privados de uso único (24 horas), editor/visualizador, participantes online, cursores e edição concorrente com persistência. Somente o proprietário administra acessos. Canais privados mudam de época ao alterar permissões; imagens mantêm Storage privado. Detalhes e limites em AUTH_COLLABORATION.md.
 
 ## Documentação acadêmica
+
+Entrega atual: `outputs/documentacao-academica-colaboracao.docx` e `.pdf` (dez páginas), `outputs/der-logico-colaboracao.brM3` e `.png`, e `outputs/modelo-fisico-colaboracao-completo.sql`. Catálogo real: seis tabelas, 43 colunas e dez FKs; dependência auth.users identificada separadamente. Versão anterior de oito páginas preservada para comparação.
+
 
 - `outputs/documentacao-academica-drawly.docx` e `.pdf`: oito páginas; DOCX editável e PDF com texto selecionável, DER em paisagem.
 - `outputs/der-logico-revisado.brM3` e `.png`: DER nativo e exportação em alta resolução.
@@ -50,7 +59,7 @@ Capa preenchida com instituição CEMI, cinco integrantes e turma 1ºA. Arquivos
 
 ## Limites e recuperação
 
-MVP sem compartilhamento, histórico ou colaboração simultânea. Arquivos até 10 MiB; imagens registradas somam até 50 MiB por quadro, contando hashes distintos. Imagens retiradas da cena permanecem até excluir o quadro, para preservar recuperação/undo. Cenas sem bytes até 5 MiB; importação até 100 MiB.
+Compartilhamento privado e colaboração habilitados; sem histórico de versões, equipes ou cobrança. Arquivos até 10 MiB; imagens registradas somam até 50 MiB por quadro, contando hashes distintos. Imagens retiradas da cena permanecem até excluir o quadro, para preservar recuperação/undo. Cenas sem bytes até 5 MiB; importação até 100 MiB.
 
 Somente “Todas as alterações salvas.” confirma nuvem. Rascunhos locais complementam recuperação; apagar dados do navegador antes da sincronização pode apagá-los. Duas abas com revisão diferente geram conflito; salvar cópia preserva o conteúdo. Exportar `.excalidraw` permite guardar backup fora do site.
 

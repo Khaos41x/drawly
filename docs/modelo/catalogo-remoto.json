@@ -1,8 +1,8 @@
 {
   "source": {
     "engine": "PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
-    "appliedAt": "2026-12-01T00:18:48.936624+00:00",
-    "environment": "Supabase remoto dedicado: preencher project_ref no registro de execução",
+    "appliedAt": "2026-12-03T22:34:52.329863+00:00",
+    "environment": "Supabase remote dedicated",
     "projectRef": "mbhgkjekulzhdyvpgqge"
   },
   "tables": [
@@ -147,6 +147,280 @@
     },
     {
       "rls": true,
+      "name": "convites_quadro",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "description": "Identificador único do convite."
+        },
+        {
+          "name": "quadro_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "description": "Quadro a que o convite concede acesso."
+        },
+        {
+          "name": "token_hash",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "description": "Hash SHA-256 único do token aleatório de 256 bits; segredo original não é armazenado."
+        },
+        {
+          "name": "permissao",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "description": "Permissão editor ou visualizador concedida na aceitação inicial."
+        },
+        {
+          "name": "criado_por",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "description": "Perfil proprietário que criou o convite."
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "description": "Data/hora UTC de criação do convite."
+        },
+        {
+          "name": "expira_em",
+          "type": "timestamp with time zone",
+          "default": "(now() + '24:00:00'::interval)",
+          "nullable": false,
+          "description": "Expiração obrigatoriamente posterior à criação; 24 horas por padrão."
+        },
+        {
+          "name": "revogado",
+          "type": "boolean",
+          "default": "false",
+          "nullable": false,
+          "description": "Impede novas aceitações; não substitui a revogação de participantes já aceitos."
+        },
+        {
+          "name": "aceito_por",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "description": "Perfil que utilizou o convite; nulo enquanto pendente."
+        },
+        {
+          "name": "aceito_em",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "description": "Data/hora da aceitação; preenchida junto com aceito_por."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "convites_quadro_aceito_por_fkey",
+          "type": "f",
+          "columns": [
+            "aceito_por"
+          ],
+          "definition": "FOREIGN KEY (aceito_por) REFERENCES perfis(id) ON DELETE RESTRICT",
+          "referencedTable": "perfis",
+          "referencedSchema": "public",
+          "referencedColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "convites_quadro_check",
+          "type": "c",
+          "columns": [
+            "expira_em",
+            "criado_em"
+          ],
+          "definition": "CHECK ((expira_em > criado_em))",
+          "referencedTable": null,
+          "referencedSchema": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "convites_quadro_check1",
+          "type": "c",
+          "columns": [
+            "aceito_por",
+            "aceito_em"
+          ],
+          "definition": "CHECK (((aceito_por IS NULL) = (aceito_em IS NULL)))",
+          "referencedTable": null,
+          "referencedSchema": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "convites_quadro_criado_por_fkey",
+          "type": "f",
+          "columns": [
+            "criado_por"
+          ],
+          "definition": "FOREIGN KEY (criado_por) REFERENCES perfis(id) ON DELETE RESTRICT",
+          "referencedTable": "perfis",
+          "referencedSchema": "public",
+          "referencedColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "convites_quadro_permissao_check",
+          "type": "c",
+          "columns": [
+            "permissao"
+          ],
+          "definition": "CHECK ((permissao = ANY (ARRAY['editor'::text, 'visualizador'::text])))",
+          "referencedTable": null,
+          "referencedSchema": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "convites_quadro_pkey",
+          "type": "p",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "referencedTable": null,
+          "referencedSchema": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "convites_quadro_quadro_id_fkey",
+          "type": "f",
+          "columns": [
+            "quadro_id"
+          ],
+          "definition": "FOREIGN KEY (quadro_id) REFERENCES quadros(id) ON DELETE CASCADE",
+          "referencedTable": "quadros",
+          "referencedSchema": "public",
+          "referencedColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "convites_quadro_token_hash_check",
+          "type": "c",
+          "columns": [
+            "token_hash"
+          ],
+          "definition": "CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))",
+          "referencedTable": null,
+          "referencedSchema": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "convites_quadro_token_hash_key",
+          "type": "u",
+          "columns": [
+            "token_hash"
+          ],
+          "definition": "UNIQUE (token_hash)",
+          "referencedTable": null,
+          "referencedSchema": null,
+          "referencedColumns": []
+        }
+      ],
+      "description": "Convite privado de uso único, revogável, válido por 24h; somente hash do segredo é armazenado."
+    },
+    {
+      "rls": true,
+      "name": "participantes_quadro",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "quadro_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "description": "Quadro compartilhado; PK composta e FK para quadros.id."
+        },
+        {
+          "name": "perfil_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "description": "Perfil convidado; PK composta e FK para perfis.id."
+        },
+        {
+          "name": "permissao",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "description": "editor pode editar; visualizador somente lê. Proprietário é definido no quadro."
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "description": "Data/hora UTC de concessão do acesso."
+        }
+      ],
+      "constraints": [
+        {
+          "name": "participantes_quadro_perfil_id_fkey",
+          "type": "f",
+          "columns": [
+            "perfil_id"
+          ],
+          "definition": "FOREIGN KEY (perfil_id) REFERENCES perfis(id) ON DELETE RESTRICT",
+          "referencedTable": "perfis",
+          "referencedSchema": "public",
+          "referencedColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "participantes_quadro_permissao_check",
+          "type": "c",
+          "columns": [
+            "permissao"
+          ],
+          "definition": "CHECK ((permissao = ANY (ARRAY['editor'::text, 'visualizador'::text])))",
+          "referencedTable": null,
+          "referencedSchema": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "participantes_quadro_pkey",
+          "type": "p",
+          "columns": [
+            "quadro_id",
+            "perfil_id"
+          ],
+          "definition": "PRIMARY KEY (quadro_id, perfil_id)",
+          "referencedTable": null,
+          "referencedSchema": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "participantes_quadro_quadro_id_fkey",
+          "type": "f",
+          "columns": [
+            "quadro_id"
+          ],
+          "definition": "FOREIGN KEY (quadro_id) REFERENCES quadros(id) ON DELETE CASCADE",
+          "referencedTable": "quadros",
+          "referencedSchema": "public",
+          "referencedColumns": [
+            "id"
+          ]
+        }
+      ],
+      "description": "Acesso concedido por convite. Proprietário permanece somente em quadros.proprietario_id."
+    },
+    {
+      "rls": true,
       "name": "pastas",
       "schema": "public",
       "columns": [
@@ -269,6 +543,13 @@
           "default": "now()",
           "nullable": false,
           "description": "Data/hora UTC da última alteração, atualizada por trigger."
+        },
+        {
+          "name": "username",
+          "type": "character varying(30)",
+          "default": null,
+          "nullable": true,
+          "description": "Nome de usuário opcional e único, em minúsculas; obrigatório no cadastro convencional da interface. Perfis anteriores são preservados."
         }
       ],
       "constraints": [
@@ -303,6 +584,17 @@
             "id"
           ],
           "definition": "PRIMARY KEY (id)",
+          "referencedTable": null,
+          "referencedSchema": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "perfis_username_check",
+          "type": "c",
+          "columns": [
+            "username"
+          ],
+          "definition": "CHECK (((username IS NULL) OR ((username)::text ~ '^[a-z0-9_]{3,30}$'::text)))",
           "referencedTable": null,
           "referencedSchema": null,
           "referencedColumns": []
@@ -384,6 +676,20 @@
           "default": "now()",
           "nullable": false,
           "description": "Data/hora UTC da última alteração, atualizada por trigger."
+        },
+        {
+          "name": "colaborativo",
+          "type": "boolean",
+          "default": "false",
+          "nullable": false,
+          "description": "Ativado explicitamente por proprietário; quadros pessoais mantêm CAS original."
+        },
+        {
+          "name": "canal_versao",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "description": "Época imprevisível do canal privado; rotacionada a cada alteração de permissão."
         }
       ],
       "constraints": [
@@ -490,6 +796,41 @@
       "tablespace": null
     },
     {
+      "indexdef": "CREATE INDEX convites_quadro_idx ON public.convites_quadro USING btree (quadro_id)",
+      "indexname": "convites_quadro_idx",
+      "tablename": "convites_quadro",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX convites_quadro_pkey ON public.convites_quadro USING btree (id)",
+      "indexname": "convites_quadro_pkey",
+      "tablename": "convites_quadro",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX convites_quadro_token_hash_key ON public.convites_quadro USING btree (token_hash)",
+      "indexname": "convites_quadro_token_hash_key",
+      "tablename": "convites_quadro",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX participantes_perfil_idx ON public.participantes_quadro USING btree (perfil_id, quadro_id)",
+      "indexname": "participantes_perfil_idx",
+      "tablename": "participantes_quadro",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX participantes_quadro_pkey ON public.participantes_quadro USING btree (quadro_id, perfil_id)",
+      "indexname": "participantes_quadro_pkey",
+      "tablename": "participantes_quadro",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
       "indexdef": "CREATE UNIQUE INDEX pastas_id_proprietario_unique ON public.pastas USING btree (id, proprietario_id)",
       "indexname": "pastas_id_proprietario_unique",
       "tablename": "pastas",
@@ -513,6 +854,13 @@
     {
       "indexdef": "CREATE UNIQUE INDEX perfis_pkey ON public.perfis USING btree (id)",
       "indexname": "perfis_pkey",
+      "tablename": "perfis",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX perfis_username_unique ON public.perfis USING btree (username) WHERE (username IS NOT NULL)",
+      "indexname": "perfis_username_unique",
       "tablename": "perfis",
       "schemaname": "public",
       "tablespace": null
@@ -542,6 +890,18 @@
   "policies": [
     {
       "cmd": "SELECT",
+      "qual": "(drawly_permissao(quadro_id) IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "arquivos_quadro",
+      "permissive": "PERMISSIVE",
+      "policyname": "arquivos_ler_participante",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
       "qual": "(EXISTS ( SELECT 1\n   FROM quadros q\n  WHERE ((q.id = arquivos_quadro.quadro_id) AND (q.proprietario_id = ( SELECT auth.uid() AS uid)))))",
       "roles": [
         "authenticated"
@@ -549,6 +909,30 @@
       "tablename": "arquivos_quadro",
       "permissive": "PERMISSIVE",
       "policyname": "arquivos_ler_proprios",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(drawly_permissao(quadro_id) = 'proprietario'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "convites_quadro",
+      "permissive": "PERMISSIVE",
+      "policyname": "convites_ler_dono",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(drawly_permissao(quadro_id) IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "participantes_quadro",
+      "permissive": "PERMISSIVE",
+      "policyname": "participantes_ler",
       "schemaname": "public",
       "with_check": null
     },
@@ -578,6 +962,18 @@
     },
     {
       "cmd": "SELECT",
+      "qual": "(drawly_permissao(id) IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "quadros",
+      "permissive": "PERMISSIVE",
+      "policyname": "quadros_ler_participante",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
       "qual": "(proprietario_id = ( SELECT auth.uid() AS uid))",
       "roles": [
         "authenticated"
@@ -586,6 +982,30 @@
       "permissive": "PERMISSIVE",
       "policyname": "quadros_ler_proprios",
       "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "messages",
+      "permissive": "PERMISSIVE",
+      "policyname": "drawly_realtime_escrever",
+      "schemaname": "realtime",
+      "with_check": "((topic = ( SELECT realtime.topic() AS topic)) AND (((extension = 'presence'::text) AND drawly_canal_permitido(( SELECT realtime.topic() AS topic))) OR ((extension = 'broadcast'::text) AND drawly_canal_permitido(( SELECT realtime.topic() AS topic), true))))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((topic = ( SELECT realtime.topic() AS topic)) AND drawly_canal_permitido(( SELECT realtime.topic() AS topic)) AND (extension = ANY (ARRAY['broadcast'::text, 'presence'::text])))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "messages",
+      "permissive": "PERMISSIVE",
+      "policyname": "drawly_realtime_ler",
+      "schemaname": "realtime",
       "with_check": null
     },
     {
@@ -621,6 +1041,30 @@
       "tablename": "objects",
       "permissive": "PERMISSIVE",
       "policyname": "cloud_imagens_ler",
+      "schemaname": "storage",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "objects",
+      "permissive": "PERMISSIVE",
+      "policyname": "drawly_imagens_inserir",
+      "schemaname": "storage",
+      "with_check": "((bucket_id = 'quadros-imagens'::text) AND (EXISTS ( SELECT 1\n   FROM quadros q\n  WHERE ((drawly_permissao(q.id) = ANY (ARRAY['proprietario'::text, 'editor'::text])) AND (split_part(objects.name, '/'::text, 1) = (q.proprietario_id)::text) AND (split_part(objects.name, '/'::text, 2) = (q.id)::text) AND (split_part(objects.name, '/'::text, 3) ~ '^[0-9a-f]{64}$'::text) AND (array_length(string_to_array(objects.name, '/'::text), 1) = 3)))))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'quadros-imagens'::text) AND (EXISTS ( SELECT 1\n   FROM quadros q\n  WHERE ((drawly_permissao(q.id) IS NOT NULL) AND (split_part(objects.name, '/'::text, 1) = (q.proprietario_id)::text) AND (split_part(objects.name, '/'::text, 2) = (q.id)::text) AND (split_part(objects.name, '/'::text, 3) ~ '^[0-9a-f]{64}$'::text) AND (array_length(string_to_array(objects.name, '/'::text), 1) = 3)))))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "objects",
+      "permissive": "PERMISSIVE",
+      "policyname": "drawly_imagens_ler",
       "schemaname": "storage",
       "with_check": null
     }

@@ -1,0 +1,23 @@
+{
+  "catalog": "docs/modelo/catalogo-remoto.json",
+  "catalogSha256": "03ba2618ba6c29650930e7fe490635a70bcf308c72512110c205d017c416ddb8",
+  "migrations": [
+    {
+      "name": "202611270001_cloud.sql",
+      "sha256": "65b1cad0c8d2263893f4c57e7e7deeaf88012686e7abc683cd43c746f6207af0"
+    },
+    {
+      "name": "202612030001_auth_username.sql",
+      "sha256": "02c0986f5bdcc170813dc218162cf8541a0d712576fde5df47787e6851c97a4f"
+    },
+    {
+      "name": "202612030002_collaboration.sql",
+      "sha256": "4c780ff6f0731ab8868d85d4e4cb01a489b8f61a66781d918c45f48db44a7a0a"
+    },
+    {
+      "name": "202612030003_catalog_comments.sql",
+      "sha256": "0785c4f005fb5676f4aa09d9e8adb333101b094f2f33673b842f1d1855bc220d"
+    }
+  ],
+  "columns": 43
+}

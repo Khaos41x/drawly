@@ -15,3 +15,15 @@ create table storage.objects(id uuid primary key default gen_random_uuid(),bucke
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated;
 grant select,insert,update,delete on storage.objects to authenticated;
+
+-- Contrato Realtime substituto exclusivo do PostgreSQL local.
+create schema realtime;
+create table realtime.messages(id bigserial primary key,topic text,extension text,payload jsonb,event text,private boolean);
+alter table realtime.messages enable row level security;
+create function realtime.topic() returns text language sql stable as $$ select current_setting('realtime.topic',true) $$;
+create function realtime.send(payload jsonb,event text,topic text,private boolean default true) returns void language sql security definer as $$
+ insert into realtime.messages(topic,extension,payload,event,private) values(topic,'broadcast',payload,event,private)
+$$;
+grant usage on schema realtime to authenticated;
+grant select,insert on realtime.messages to authenticated;
+grant usage on sequence realtime.messages_id_seq to authenticated;

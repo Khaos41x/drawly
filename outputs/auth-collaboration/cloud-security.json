@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "projectRef": "mbhgkjekulzhdyvpgqge",
+  "boardId": "0054cef5-d24f-4d54-b514-247d2e863b08",
+  "checks": [
+    "Uninvited account cannot read board",
+    "Private Broadcast REST reaches invited authenticated browser; Presence tracks both",
+    "Private image readable by member; viewer Storage upload rejected",
+    "Viewer broadcast rejected by actual Realtime authorization",
+    "Revoked member cannot download private image again",
+    "Connected revoked receiver gets no new-epoch data; stale-epoch REST sender denied"
+  ]
+}

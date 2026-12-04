@@ -28,7 +28,7 @@ try {
       );
       await page.goto(url);
       await expect(
-        page.getByRole("button", { name: "Entrar com GitHub", exact: true }),
+        page.getByRole("button", { name: "Continuar com GitHub", exact: true }),
       ).toBeVisible();
       await expect(page).toHaveTitle("Drawly");
       await expect(page.getByAltText("Drawly", { exact: true })).toBeVisible();
@@ -80,7 +80,7 @@ try {
     }),
   );
   await page
-    .getByRole("button", { name: "Entrar com GitHub", exact: true })
+    .getByRole("button", { name: "Continuar com GitHub", exact: true })
     .click();
   const destination = new URL((await requestPromise).url());
   assert.equal(destination.searchParams.get("provider"), "github");

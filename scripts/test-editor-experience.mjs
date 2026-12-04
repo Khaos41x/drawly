@@ -575,7 +575,7 @@ try {
     "Typing measurements must exist before navigation",
   );
   await page.reload();
-  await page.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
+  // The board deep link now restores the editor directly after a reload.
   await page.getByRole("button", { name: "Texto", exact: true }).waitFor();
   const reloaded = await exportFile(page);
   assert.deepEqual(

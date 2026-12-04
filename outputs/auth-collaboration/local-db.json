@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "environment": "PGlite PostgreSQL; Auth/Storage/Realtime contracts mocked, not Supabase Cloud",
+  "checks": [
+    "Username único e perfis anteriores compatíveis",
+    "Convite só pelo proprietário; segredo não é persistido",
+    "Não convidado não lê nem administra",
+    "Aceitação autenticada concede editor",
+    "Convite de uso único não pode ser reutilizado por outra conta",
+    "Edições concorrentes adicionam elementos sem substituir cena",
+    "Empates convergem por versão e nonce; exclusão permanece tombstone",
+    "Viewer sem escrita; revogação rotaciona época e bloqueia canal antigo",
+    "Convite revogado não concede acesso",
+    "Convite expirado não concede acesso"
+  ]
+}

@@ -4,6 +4,8 @@ Data da investigação: **27/11/2026**. Estado: **aprovado pelo usuário; implem
 
 ### Ajustes registrados na implementação
 
+- Evolução autorizada em 03/12/2026: autenticação por e-mail para contas existentes e colaboração privada. Duas entidades incrementais (participantes_quadro e convites_quadro), reconciliação oficial por elemento, persistência com merge e canais privados por época. Confirmação de e-mail mantida; Google e cadastro público desativados até OAuth/SMTP disponíveis. Documentação acadêmica afetada ampliada para dez páginas sem refazer o template; pacote anterior preservado.
+
 - Identidade aprovada em 03/12/2026: Drawly, URL principal https://drawly-agu.pages.dev e repositório privado https://github.com/Khaos41x/drawly. Editor oficial e backend preservados. Nome interno do cache e migrations existentes mantidos por compatibilidade; endereço anterior segue funcionando para recuperação de rascunhos. Arte PNG fornecida pelo usuário, com derivados web sem redesenho. Documentação acadêmica recebe somente a substituição nominal, preservando oito páginas.
 
 

@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "url": "http://127.0.0.1:5182",
+  "boardId": "3c7b74aa-ec0a-4969-b1b6-19a9f18cc4e5",
+  "checks": [
+    "Owner creates private invite in UI; second context accepts; both online",
+    "Simultaneous drawings converge and persist without whole-scene replacement",
+    "Concurrent drags on the same element converge by native version/nonce",
+    "Typing remains stable; text and accents reach the second browser",
+    "Offline and online edits merge after reconnection",
+    "Private image bytes uploaded once and retrieved intact by invited peer",
+    "Deletion tombstones propagate; local undo/redo stays usable",
+    "Sharing dialog fits desktop/mobile at 1440/390/320px in both themes",
+    "Viewer becomes read-only during active session; durable write denied",
+    "Revoked active context receives no later drawings",
+    "All contexts closed; clean context restores durable scene"
+  ],
+  "pageErrors": []
+}

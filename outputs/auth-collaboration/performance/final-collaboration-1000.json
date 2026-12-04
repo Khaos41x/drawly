@@ -1,0 +1,297 @@
+[
+  {
+    "target": "cloud",
+    "collaborationActive": true,
+    "appUrl": "http://127.0.0.1:5182",
+    "theme": "light",
+    "repeat": 0,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 205,
+    "meanMs": 18.454634146341466,
+    "p95Ms": 16.799999999999272,
+    "over33ms": 8,
+    "longTasks": [
+      65,
+      74,
+      78
+    ],
+    "wallSeconds": 3.801780000096187,
+    "scriptSeconds": 1.0342919999999998,
+    "layoutSeconds": 0.00805699999999998,
+    "taskSeconds": 2.4698960000000003,
+    "heapBytes": 13327540,
+    "saves": 0,
+    "persistenceVerified": true,
+    "verificationScope": "Exact final stroke points after confirmed autosave, matched to native export",
+    "exportedStrokePoints": 101,
+    "totalSaves": 1
+  },
+  {
+    "target": "cloud",
+    "collaborationActive": true,
+    "appUrl": "http://127.0.0.1:5182",
+    "theme": "light",
+    "repeat": 1,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 238,
+    "meanMs": 18.696638655462188,
+    "p95Ms": 16.80000000000109,
+    "over33ms": 10,
+    "longTasks": [
+      68
+    ],
+    "wallSeconds": 4.458418000023812,
+    "scriptSeconds": 0.6780850000000003,
+    "layoutSeconds": 0.001580999999999999,
+    "taskSeconds": 1.97714,
+    "heapBytes": 24972928,
+    "saves": 0,
+    "persistenceVerified": true,
+    "verificationScope": "Exact final stroke points after confirmed autosave, matched to native export",
+    "exportedStrokePoints": 101,
+    "totalSaves": 1
+  },
+  {
+    "target": "cloud",
+    "collaborationActive": true,
+    "appUrl": "http://127.0.0.1:5182",
+    "theme": "light",
+    "repeat": 2,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 230,
+    "meanMs": 18.043043478260866,
+    "p95Ms": 16.80000000000109,
+    "over33ms": 9,
+    "longTasks": [
+      100,
+      57,
+      62
+    ],
+    "wallSeconds": 4.159768000012264,
+    "scriptSeconds": 0.9651200000000002,
+    "layoutSeconds": 0.006906000000000023,
+    "taskSeconds": 2.4254179999999996,
+    "heapBytes": 13299936,
+    "saves": 0,
+    "persistenceVerified": true,
+    "verificationScope": "Exact final stroke points after confirmed autosave, matched to native export",
+    "exportedStrokePoints": 101,
+    "totalSaves": 1
+  },
+  {
+    "target": "cloud",
+    "collaborationActive": true,
+    "appUrl": "http://127.0.0.1:5182",
+    "theme": "dark",
+    "repeat": 0,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 182,
+    "meanMs": 18.77142857142857,
+    "p95Ms": 16.80000000000109,
+    "over33ms": 6,
+    "longTasks": [
+      62,
+      81
+    ],
+    "wallSeconds": 3.4394740000134334,
+    "scriptSeconds": 0.9001399999999999,
+    "layoutSeconds": 0.009627999999999998,
+    "taskSeconds": 2.4495799999999996,
+    "heapBytes": 20932204,
+    "saves": 0,
+    "persistenceVerified": true,
+    "verificationScope": "Exact final stroke points after confirmed autosave, matched to native export",
+    "exportedStrokePoints": 101,
+    "totalSaves": 1
+  },
+  {
+    "target": "cloud",
+    "collaborationActive": true,
+    "appUrl": "http://127.0.0.1:5182",
+    "theme": "dark",
+    "repeat": 1,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 184,
+    "meanMs": 18.567934782608695,
+    "p95Ms": 16.80000000000109,
+    "over33ms": 6,
+    "longTasks": [
+      61,
+      53
+    ],
+    "wallSeconds": 3.4296740000136197,
+    "scriptSeconds": 0.799868,
+    "layoutSeconds": 0.006731000000000015,
+    "taskSeconds": 2.178365,
+    "heapBytes": 21498768,
+    "saves": 0,
+    "persistenceVerified": true,
+    "verificationScope": "Exact final stroke points after confirmed autosave, matched to native export",
+    "exportedStrokePoints": 101,
+    "totalSaves": 1
+  },
+  {
+    "target": "cloud",
+    "collaborationActive": true,
+    "appUrl": "http://127.0.0.1:5182",
+    "theme": "dark",
+    "repeat": 2,
+    "filterExperiment": "native",
+    "themeVerified": true,
+    "fixtureVerified": true,
+    "steps": 100,
+    "traced": false,
+    "elements": 1000,
+    "cpuRate": 4,
+    "action": "draw",
+    "softwareRequested": false,
+    "browser": "158.0.8127.88",
+    "filters": [
+      {
+        "class": "excalidraw__canvas static",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "class": "excalidraw__canvas interactive",
+        "filter": "none",
+        "width": 1280,
+        "height": 900
+      }
+    ],
+    "frames": 206,
+    "meanMs": 18.28446601941747,
+    "p95Ms": 16.799999999999272,
+    "over33ms": 6,
+    "longTasks": [
+      84,
+      66
+    ],
+    "wallSeconds": 3.748901000013575,
+    "scriptSeconds": 0.9892219999999998,
+    "layoutSeconds": 0.012948000000000015,
+    "taskSeconds": 2.5703329999999998,
+    "heapBytes": 28320060,
+    "saves": 0,
+    "persistenceVerified": true,
+    "verificationScope": "Exact final stroke points after confirmed autosave, matched to native export",
+    "exportedStrokePoints": 101,
+    "totalSaves": 1
+  }
+]

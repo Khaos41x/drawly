@@ -161,7 +161,7 @@ try {
   await page
     .getByRole("button", { name: "Sair da conta", exact: true })
     .click();
-  await page.getByRole("button", { name: /Entrar com GitHub/ }).waitFor();
+  await page.getByRole("button", { name: /Continuar com GitHub/ }).waitFor();
   await context.close();
   const clean = await browser.newContext({
     viewport: { width: 1440, height: 1000 },

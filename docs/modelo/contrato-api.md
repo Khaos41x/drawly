@@ -37,3 +37,10 @@ Bucket privado **`quadros-imagens`**. Caminho **`${user.id}/${quadro.id}/${sha25
 Exclusão: chamar iniciar_exclusao_quadro, listar objetos do prefixo `${user.id}/${quadro.id}` no Storage (paginado), removê-los pela Storage API e chamar finalizar_exclusao_quadro. Repetir em falha. Nenhum DELETE direto de quadros ou arquivos é concedido ao cliente.
 
 Não existe transferência de propriedade, compartilhamento nem histórico no MVP. Regras e constraints finais são as migrations aplicadas; testes remotos ainda precisam validar o serviço Storage real.
+
+
+## Evolução incremental — colaboração (03/12/2026)
+
+perfis acrescenta username opcional/único; quadros acrescenta colaborativo e canal_versao. Novas tabelas participantes_quadro e convites_quadro. Assinaturas efetivas, permissões e retornos estão nas migrations 202612030001–0003; dicionário completo derivado do catálogo real em docs/dicionario-dados.md.
+
+RPCs novas: drawly_sala, drawly_criar_convite, drawly_aceitar_convite, drawly_revogar_convite, drawly_alterar_acesso e salvar_quadro_compartilhado. Somente proprietário administra acesso; visualizador não grava. A RPC pessoal salvar_quadro recusa quadros colaborativos. Chaves de imagem conservam o proprietário do quadro; convite não concede sobrescrita de arquivos. Merge compartilhado retém exclusões e reconcilia ID/versão/nonce sob lock; revisão antiga não substitui a cena durável inteira. Detalhes em AUTH_COLLABORATION.md.
