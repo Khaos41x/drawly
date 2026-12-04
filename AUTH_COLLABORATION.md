@@ -29,3 +29,10 @@ Revisão durável pode transportar a cena para recuperação, sem transmissão c
 scripts/test-collaboration-db.mjs: dez casos PostgreSQL/PGlite com stubs locais, sem alegação de nuvem. scripts/test-collaboration-cloud.mjs: autorização real Supabase, Storage e Realtime, inclusive sessão revogada ativa. scripts/test-collaboration-browser.mjs: dez cenários reais em dois contextos independentes com duas contas fictícias. scripts/test-editor-experience.mjs: regressão de digitação/autosave/imagens e recuperação pessoal. Relatórios em outputs/auth-collaboration e outputs/editor-stability-*.
 
 Credenciais fictícias e administrativas de teste ficam fora do Git, protegidas localmente. Não executar os stubs SQL locais no Supabase. Falhas de rede preservam rascunhos; o recebimento remoto só é anunciado como durável após confirmação do PostgreSQL. Testes Chromium/Chrome não equivalem à certificação de todos os navegadores ou à VM SERPRO.
+
+
+## Publicação e rollback
+
+Código funcional: fea9693. Pages principal f6394cdf-123b-41c4-abe1-a7c99b38f1a8; compatibilidade do endereço anterior f166ec64-ae4c-47bd-a0dc-ba25ebb3a9bb, mesmo build. HTTPS e hashes HTML/JS/CSS verificados no principal; HTML igual no legado. GitHub OAuth real retornou ao dashboard em produção sem abrir/alterar quadros reais.
+
+Baseline anterior 8fd5ffb / Pages a8e2c2b9 preservada. Não remover migrations ou participantes para voltar frontend: cliente anterior continua funcional em quadros pessoais, mas sua RPC antiga rejeita alterações em compartilhados para impedir perda de dados. Nesse rollback, quadros compartilhados exigem restaurar o frontend novo para editar; dados duráveis permanecem intactos.

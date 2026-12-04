@@ -1,0 +1,20 @@
+{
+  "url": "https://drawly-agu.pages.dev",
+  "commit": "fea9693",
+  "htmlSha256": "3fe5302eb30553060aeb8621050bdd33f1e995350d4d224a3a8899721dd12011",
+  "assets": [
+    {
+      "path": "/assets/index-HBaADPnm.js",
+      "sha256": "e03e0d33a97aaffc71e150a70ee5f83d0e3fc81ac1b71722c19645aabcfe106c"
+    },
+    {
+      "path": "/assets/index-CQXihosO.css",
+      "sha256": "d2f867719894467a88f9a1046dfe9c50e3e6987d439f4916e2e0300e55abc40b"
+    }
+  ],
+  "verifiedAt": "2026-12-04T02:38:10.943Z",
+  "deployment": "f6394cdf-123b-41c4-abe1-a7c99b38f1a8",
+  "legacyDeployment": "f166ec64-ae4c-47bd-a0dc-ba25ebb3a9bb",
+  "legacyHtmlMatches": true,
+  "githubOAuthActual": "Successful authenticated callback to production dashboard; no real boards opened"
+}

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-03T16:39:03.830Z",
+  "date": "2026-12-04T02:38:30.211Z",
   "url": "https://drawly-agu.pages.dev",
   "checks": [
     "Preferência de movimento respeitada sem criar transições de largura no editor nativo",
@@ -25,7 +25,7 @@
     "Contexto realmente novo sem IndexedDB/cache recupera cena e bytes"
   ],
   "network": {
-    "saves": 20,
+    "saves": 21,
     "uploads": 1
   },
   "status": "passed",
@@ -35,7 +35,7 @@
   "deviceScaleFactor": 1,
   "cpuSlowdown": 1,
   "reducedMotion": "reduce",
-  "browser": "158.0.8127.88",
+  "browser": "159.0.8154.6",
   "pageErrors": [],
   "auth": "JWTs fictícios válidos; não reexecuta OAuth"
 }

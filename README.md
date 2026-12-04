@@ -4,7 +4,7 @@ Editor oficial Excalidraw com quadros privados, pastas e persistência no Supaba
 
 ## Estado da entrega
 
-Aplicação publicada em https://drawly-agu.pages.dev; repositório privado https://github.com/Khaos41x/drawly. Supabase dedicado configurado com migration, RLS e Storage privado. Dez grupos de integração remota passaram; frontend em produção recuperou desenho e imagem em contexto Chromium novo sem cache. Cadastro e login GitHub OAuth validados no endereço público; logout, novo login e reabertura do quadro com imagem passaram. Consulte `PROGRESS.md` e `docs/testes-cloud.md` para evidências e limites.
+Aplicação publicada em https://drawly-agu.pages.dev; repositório privado https://github.com/Khaos41x/drawly. Supabase existente atualizado incrementalmente com compartilhamento privado, papéis, cursores e edição simultânea. Produção validada em dois contextos com dados fictícios: 11 cenários colaborativos, 21 regressões do editor e dois ensaios de transição. GitHub OAuth real e login por senha de conta existente aprovados. Google/cadastro público adiados e ocultos, conforme decisão do usuário. Evidências e limites em PROGRESS.md e AUTH_COLLABORATION.md.
 
 Diagnóstico e medições de desempenho: [PERFORMANCE.md](PERFORMANCE.md). O SDK está fixado numa versão oficial exata; `npm ci` aplica somente a pequena reserva de largura de texto verificada para essa versão. Não substituir a dependência por um canal flutuante sem repetir as regressões.
 

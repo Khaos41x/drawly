@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "url": "https://drawly-agu.pages.dev",
+  "checks": [
+    "Sharing while dirty flushes personal scene before activation; invitee receives it",
+    "Previously opened personal tab switches to shared RPC safely; no silent overwrite or false conflict"
+  ],
+  "pageErrors": []
+}
