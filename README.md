@@ -1,3 +1,17 @@
+# Entrega para avaliação — Drawly
+
+**Centro de Ensino Médio Integrado – CEMI · 1ºA**
+
+- **[Abrir o trabalho em PDF](entrega/Drawly.pdf)**
+- **[Baixar pacote completo: DOCX, PDF, DER brModelo, PNG e SQL](https://github.com/Khaos41x/drawly/raw/refs/heads/main/entrega/Drawly-Trabalho-Completo.zip)**
+- [Documento editável](entrega/Drawly.docx) · [DER editável no brModelo](entrega/DER.brM3) · [DER em alta resolução](entrega/DER.png)
+- [SQL PostgreSQL completo](entrega/Banco.sql) · [Migrations incrementais](supabase/migrations) · [Dicionário de dados](docs/dicionario-dados.md)
+- **[Aplicação funcionando](https://drawly-agu.pages.dev)** — acesso pelo GitHub; quadros privados.
+
+O modelo possui seis tabelas de domínio e depende da identidade gerenciada pelo Supabase Auth. O SQL inclui estrutura, constraints, índices, funções e políticas de segurança; requer Supabase/PostgreSQL com Auth, Storage e Realtime. Não executar os stubs locais de testes na nuvem. Evidências e distinção entre testes locais/remotos em [PROGRESS.md](PROGRESS.md); desempenho em [PERFORMANCE.md](PERFORMANCE.md). Credenciais administrativas e dados privados não fazem parte da entrega.
+
+---
+
 # Drawly
 
 Editor oficial Excalidraw com quadros privados, pastas e persistência no Supabase. React, TypeScript e Vite; sem servidor permanente na máquina do usuário.
