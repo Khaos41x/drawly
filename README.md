@@ -5,6 +5,8 @@
 - **[Abrir o trabalho em PDF](entrega/Drawly.pdf)**
 - **[Baixar pacote completo: DOCX, PDF, DER brModelo, PNG e SQL](https://github.com/Khaos41x/drawly/raw/refs/heads/main/entrega/Drawly-Trabalho-Completo.zip)**
 - [Documento editável](entrega/Drawly.docx) · [DER editável no brModelo](entrega/DER.brM3) · [DER em alta resolução](entrega/DER.png)
+- [Anexo SQL integral com destaque de sintaxe](entrega/Anexo-SQL.pdf)
+- [Guia de utilização](docs/guia-de-utilizacao.md) · [Guia de reprodução independente](docs/reproducao-independente.md)
 - [SQL PostgreSQL completo](entrega/Banco.sql) · [Migrations incrementais](supabase/migrations) · [Dicionário de dados](docs/dicionario-dados.md)
 - **[Aplicação funcionando](https://drawly-agu.pages.dev)** — acesso pelo GitHub; quadros privados.
 
@@ -18,7 +20,7 @@ Editor oficial Excalidraw com quadros privados, pastas e persistência no Supaba
 
 ## Estado da entrega
 
-Aplicação publicada em https://drawly-agu.pages.dev; repositório privado https://github.com/Khaos41x/drawly. Supabase existente atualizado incrementalmente com compartilhamento privado, papéis, cursores e edição simultânea. Produção validada em dois contextos com dados fictícios: 11 cenários colaborativos, 21 regressões do editor e dois ensaios de transição. GitHub OAuth real e login por senha de conta existente aprovados. Google/cadastro público adiados e ocultos, conforme decisão do usuário. Evidências e limites em PROGRESS.md e AUTH_COLLABORATION.md.
+Aplicação publicada em https://drawly-agu.pages.dev; repositório público https://github.com/Khaos41x/drawly. Supabase existente atualizado incrementalmente com compartilhamento privado, papéis, cursores e edição simultânea. Produção validada em dois contextos com dados fictícios: 11 cenários colaborativos, 21 regressões do editor e dois ensaios de transição. GitHub OAuth real e login por senha de conta existente aprovados. Google/cadastro público adiados e ocultos, conforme decisão do usuário. Evidências e limites em PROGRESS.md e AUTH_COLLABORATION.md.
 
 Diagnóstico e medições de desempenho: [PERFORMANCE.md](PERFORMANCE.md). O SDK está fixado numa versão oficial exata; `npm ci` aplica somente a pequena reserva de largura de texto verificada para essa versão. Não substituir a dependência por um canal flutuante sem repetir as regressões.
 
@@ -60,16 +62,11 @@ GitHub preservado e login por e-mail/senha para contas existentes. Google OAuth 
 
 ## Documentação acadêmica
 
-Entrega atual: `outputs/documentacao-academica-colaboracao.docx` e `.pdf` (dez páginas), `outputs/der-logico-colaboracao.brM3` e `.png`, e `outputs/modelo-fisico-colaboracao-completo.sql`. Catálogo real: seis tabelas, 43 colunas e dez FKs; dependência auth.users identificada separadamente. Versão anterior de oito páginas preservada para comparação.
+Arquivos atuais na pasta [entrega](entrega): [Drawly.pdf](entrega/Drawly.pdf), [Drawly.docx](entrega/Drawly.docx), [DER.brM3](entrega/DER.brM3), [DER.png](entrega/DER.png), [Banco.sql](entrega/Banco.sql) e [Anexo-SQL.pdf](entrega/Anexo-SQL.pdf). O [ZIP completo](entrega/Drawly-Trabalho-Completo.zip) contém esses seis arquivos e os dois guias.
 
+Revisão de 04/12/2026: capa Dezembro 2026, links clicáveis, tabelas nativas com grade/células coerentes e identificadores legíveis; dez páginas na exportação Word. DER em paisagem, seis entidades/43 atributos mais auth.users; nativo reaberto no brModelo. O anexo apresenta as quatro migrations integrais com destaque de sintaxe em 18 páginas, vinculado no capítulo Modelo Físico; Banco.sql é a fonte executável.
 
-- `outputs/documentacao-academica-drawly.docx` e `.pdf`: oito páginas; DOCX editável e PDF com texto selecionável, DER em paisagem.
-- `outputs/der-logico-revisado.brM3` e `.png`: DER nativo e exportação em alta resolução.
-- `outputs/modelo-fisico-completo.sql`: migration integral executável, incluindo funções, triggers e RLS.
-- `outputs/drawly-documentacao-academica.zip`: pacote final com os cinco arquivos acima.
-- `docs/modelo/catalogo-remoto.json`: extraído do projeto dedicado real; colunas, constraints, índices e políticas conferidos com o catálogo usado na documentação, sem divergências.
-
-Capa preenchida com instituição CEMI, cinco integrantes e turma 1ºA. Arquivos anteriores preservados localmente para comparação. Fontes de geração em `scripts/generate-academic-revised.py` e `scripts/brmodelo_revised.py`; `scripts/rebrand-academic.py` aplica somente a troca nominal à cópia aprovada. Renderização e validação Drawly descritas em REBRAND.md.
+As versões anteriores em outputs são registros históricos, não a entrega atual. A validação visual no Google Docs compartilhado ainda depende da abertura e identificação desse documento pelo usuário; não confundir o PDF local revisado com essa etapa pendente.
 
 ## Limites e recuperação
 

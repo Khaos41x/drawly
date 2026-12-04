@@ -30,6 +30,8 @@ def generate(catalog_path:Path,prefix:Path):
     emit('T','auth.users')
     emit('C','auth.users','id','uuid','false','','Identidade externa gerenciada pelo Supabase Auth; somente a PK referenciada.')
     emit('K','auth.users','users_pkey','p','id','Identidade externa; não recriada pela aplicação.')
+    # A partial unique index over non-null usernames is represented logically as UNIQUE.
+    emit('K','perfis','perfis_username_unique','u','username','UNIQUE username WHERE username IS NOT NULL')
     for name in ['perfis','pastas','quadros','arquivos_quadro','participantes_quadro','convites_quadro']:
         table=by_name[name]
         emit('T',name)
@@ -42,6 +44,8 @@ def generate(catalog_path:Path,prefix:Path):
         for c in by_name[name]['constraints']:
             if kind(c) in ('p','u'):
                 emit('K',name,c['name'],kind(c),','.join(c['columns']),c['definition'])
+    # A partial unique index over non-null usernames is represented logically as UNIQUE.
+    emit('K','perfis','perfis_username_unique','u','username','UNIQUE username WHERE username IS NOT NULL')
     for name in ['perfis','pastas','quadros','arquivos_quadro','participantes_quadro','convites_quadro']:
         table=by_name[name]
         for c in table['constraints']:

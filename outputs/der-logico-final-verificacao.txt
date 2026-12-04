@@ -1,0 +1,9 @@
+brModelo oficial 3.3.2 — round-trip pelo Diagrama.LoadFromFile aprovado.
+Tabelas representadas: 7 (inclui auth.users externo).
+Colunas: 44. FKs: 10.
+Nomes/tipos/nulabilidade e colunas de PK/UNIQUE/FK comparados após reabertura com o catálogo.
+PNG de alta resolução (escala 2), renderizado pelo próprio brModelo.
+Catálogo: docs/modelo/catalogo-remoto.json
+SHA-256 catálogo: 03ba2618ba6c29650930e7fe490635a70bcf308c72512110c205d017c416ddb8
+JAR oficial: https://brmodelo.com/brModelo.jar
+SHA-256 JAR: 2d225ea142395c803b71dd1ef1be63ec48b75029e1bc464cd9074a9112b39954

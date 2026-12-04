@@ -1,8 +1,8 @@
-# Banco Excalidraw Cloud
+# Banco Drawly
 
-`migrations/202611270001_cloud.sql` é a fonte do modelo físico. Aplicar uma vez,
+As quatro migrations versionadas, em ordem, são a fonte do modelo físico. Aplicar uma vez,
 em projeto Supabase novo e dedicado; não recria os schemas gerenciados auth/storage.
-As quatro tabelas públicas possuem RLS e somente SELECT direto para authenticated.
+As seis tabelas públicas possuem RLS e somente SELECT direto para authenticated.
 Escritas passam por funções pequenas com verificação explícita de auth.uid(),
 search_path vazio e EXECUTE restrito. O frontend não utiliza credencial privilegiada.
 
@@ -34,3 +34,6 @@ ser reconciliados pelo administrador sem apagar uploads em andamento.
 Excluir identidade Auth é operação administrativa fora do MVP: remover objetos e
 quadros, pastas e perfil antes da identidade. FKs RESTRICT impedem cascata
 silenciosa de identidade que deixaria binários órfãos.
+
+
+Procedimento atualizado: [reprodução independente](../docs/reproducao-independente.md). O SQL integral está em entrega/Banco.sql e o anexo com destaque de sintaxe em entrega/Anexo-SQL.pdf.

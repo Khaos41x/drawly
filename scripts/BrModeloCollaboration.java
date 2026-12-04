@@ -18,7 +18,7 @@ public class BrModeloCollaboration {
   static Map<String,Campo> fields = new LinkedHashMap<>();
   static Map<String,Constraint> constraints = new LinkedHashMap<>();
   static Map<String,String> types = new LinkedHashMap<>();
-  static int canvasHeight = 1350;
+  static int canvasHeight = 1420;
   static Editor editor;
   static DiagramaLogico diagram;
   static String decode(String text) { return new String(Base64.getDecoder().decode(text), StandardCharsets.UTF_8); }
@@ -36,13 +36,13 @@ public class BrModeloCollaboration {
   }
   static int[] position(String table) {
     return switch(table) {
-      case "auth.users" -> new int[]{1540,30,500};
+      case "auth.users" -> new int[]{1640,30,500};
       case "perfis" -> new int[]{750,30,550};
       case "pastas" -> new int[]{30,400,500};
       case "quadros" -> new int[]{750,400,550};
       case "arquivos_quadro" -> new int[]{30,900,500};
-      case "participantes_quadro" -> new int[]{1540,400,500};
-      case "convites_quadro" -> new int[]{1540,750,500};
+      case "participantes_quadro" -> new int[]{1640,400,500};
+      case "convites_quadro" -> new int[]{1640,750,500};
       default -> new int[]{30,30,420};
     };
   }
@@ -110,7 +110,7 @@ public class BrModeloCollaboration {
       boolean accepted=r[3].equals("aceito_por");
       pa=new Point(cp[0],cp[1]+(accepted?360:210));
       pb=new Point(pp[0]+pp[2],pp[1]+(accepted?215:155));
-      int routeX=pp[0]+pp[2]+(accepted?155:75);
+      int routeX=pp[0]+pp[2]+(accepted?115:75);
       line.setInteligente(false);
       while(line.getPontos().size()>2)line.getPontos().remove(1);
       line.getPontaA().setCentro(pa);line.getPontaB().setCentro(pb);
@@ -119,11 +119,14 @@ public class BrModeloCollaboration {
       line.reSetBounds();line.PrepareCardinalidade();
       line.getCardA().SetBounds(pa.x-110,pa.y-38,100,35);
       line.getCardB().SetBounds(pb.x+8,pb.y-38,100,35);
+      // Native role labels distinguish the two links to the same profile table.
+      line.getCardA().setPapel(r[3]);
+      line.getCardA().SetBounds(pa.x-205,pa.y-38,195,35);
     }
 
   }
   static void render(Diagrama d,Path output) throws Exception {
-    int width=2100,height=canvasHeight,scale=2;
+    int width=2200,height=canvasHeight,scale=2;
     BufferedImage image=new BufferedImage(width*scale,height*scale,BufferedImage.TYPE_INT_RGB);
     Graphics2D g=image.createGraphics();g.setColor(Color.WHITE);g.fillRect(0,0,image.getWidth(),image.getHeight());
     g.scale(scale,scale);d.ExternalPaint(g);g.dispose();ImageIO.write(image,"png",output.toFile());
@@ -141,8 +144,8 @@ public class BrModeloCollaboration {
     for(String[] r:rows)if(r[0].equals("F"))foreignKey(r);
     // Constraint.Add copies the referenced type. Restore destination nullability from the catalog.
     for(Map.Entry<String,String> entry:types.entrySet())fields.get(entry.getKey()).setTipo(entry.getValue());
-    text("Dependência externa gerenciada:\nauth.users (Supabase Auth).",1540,210,500,70,22);
-    text("PK/FK: ícones nos atributos. PK composta: arquivos_quadro(quadro_id, file_id); participantes_quadro(quadro_id, perfil_id).\nFK composta: quadros(pasta_id, proprietario_id) → pastas(id, proprietario_id). NULL indica atributo opcional.",30,1260,2020,70,22);
+    text("Dependência externa gerenciada:\nauth.users (Supabase Auth).",1640,210,500,70,22);
+    text("PK/FK: ícones nos atributos. PK composta: arquivos_quadro(quadro_id, file_id); participantes_quadro(quadro_id, perfil_id).\nFK composta: quadros(pasta_id, proprietario_id) → pastas(id, proprietario_id). NULL indica atributo opcional.\nUNIQUE: username e token_hash; chave composta pastas(id, proprietario_id). Nome de pasta único por proprietário, sem diferenciar maiúsculas.",30,1260,2120,120,22);
     diagram.isCarregando=false;
     Path prefix=Path.of(args[1]);Files.createDirectories(prefix.toAbsolutePath().getParent());
     Path nativePath=Path.of(args[1]+".brM3");

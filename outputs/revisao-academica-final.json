@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-04",
+  "mainPages": 10,
+  "annexPages": 18,
+  "domainTables": 6,
+  "domainAttributes": 43,
+  "externalDependency": "auth.users.id",
+  "foreignKeys": 10,
+  "nativeDiagramReload": "official brModelo Diagrama.LoadFromFile passed, PK/UNIQUE/FK/nullability compared",
+  "inspection": "all 10 main and 18 annex pages individually rendered and visually reviewed",
+  "renderer": "Microsoft Word native PDF export; bundled LibreOffice unavailable",
+  "googleDocs": "Pending user opening existing document and supplying exact shared URL; not edited or visually validated in Google Docs",
+  "sqlAnnex": "complete formatted SQL executed in disposable PostgreSQL/PGlite with local service stubs; not a production test",
+  "productionChanges": false,
+  "applicationTests": "not repeated for documentation-only revision",
+  "files": {
+    "Drawly.docx": "f4f5a18a99eb9db536cf80c76903b5b693044a604555866cee399eaaf04038a1",
+    "Drawly.pdf": "f57de9b385d327daf8dfa621b4262d566bdd7a2d1b866e2027082455cbc851ac",
+    "DER.brM3": "e2888a4f770bc3f4934e18b2b8ad4a72b6487841fe4d03c3bba3e5270d75bb45",
+    "DER.png": "3c74d0e80627e16610d1129be90cce11e70cf7c844e9f454632fd28a0d860886",
+    "Banco.sql": "072e1d204f3f6f95a6f2671eed83afe64b37f0618a09c643d7acce0b20bd05e1",
+    "Anexo-SQL.pdf": "b6d72ab962ad9c5210825ff8ee549409bde7767c4fdd69148eddd4051d5e7fce"
+  },
+  "renderedSqlIntegrity": "All 37766 non-whitespace SQL characters in the highlighted PDF match the formatted SQL executed in local PGlite"
+}
