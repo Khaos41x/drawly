@@ -61,7 +61,11 @@ export default function App() {
     if (!space) return;
     let alive = true;
     spaceInvite(space)
-      .then((info) => alive && setSpaceInfo(info))
+      .then((info) => {
+        if (!alive) return;
+        if (!info) forgetSpace();
+        setSpaceInfo(info);
+      })
       .catch((error: unknown) => {
         if (!alive) return;
         setSpaceInfo(null);
