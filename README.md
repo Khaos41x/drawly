@@ -91,7 +91,7 @@ Supabase Free tem cotas e pausa por inatividade. Não é armazenamento ilimitado
 
 ## Implantação
 
-Vercel, ligada ao repositório: a branch de produção, por enquanto `feat/pastas-colaborativas`, publica a cada push. Build e cabeçalhos em `vercel.json`; variáveis públicas em `.env.vercel`. O endereço anterior usa Cloudflare Pages: build `npm run build`, saída `dist`, Node compatível e variáveis públicas do Supabase. Configure redirects OAuth para a URL exata. `public/_redirects` mantém rotas SPA; `public/_headers` aplica cabeçalhos básicos. Publicação autorizada e realizada por Direct Upload do build estático. Não depende de servidor na VM. Atualizações: gerar build com as mesmas variáveis públicas e enviar os conteúdos de `dist` ao projeto Pages dedicado; OAuth usa o domínio de produção exato.
+Vercel, ligada ao repositório: cada push na `main` publica. Build e cabeçalhos em `vercel.json`; variáveis públicas em `.env.vercel`. O endereço anterior usa Cloudflare Pages: build `npm run build`, saída `dist`, Node compatível e variáveis públicas do Supabase. Configure redirects OAuth para a URL exata. `public/_redirects` mantém rotas SPA; `public/_headers` aplica cabeçalhos básicos. Publicação autorizada e realizada por Direct Upload do build estático. Não depende de servidor na VM. Atualizações: gerar build com as mesmas variáveis públicas e enviar os conteúdos de `dist` ao projeto Pages dedicado; OAuth usa o domínio de produção exato.
 
 ## Licenças
 

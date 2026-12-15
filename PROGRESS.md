@@ -349,4 +349,4 @@ Autorizado pelo usuário: publicar em endereço curto da Vercel, commit e push. 
 
 Testado localmente: 12 casos de Spaces em PostgreSQL/PGlite (`scripts/test-folders-db.mjs`), 18 casos existentes, suíte de colaboração, 14 Vitest, typecheck, lint e build. Telas de convite e de pessoas conferidas em 1360x860 e 390x844 com respostas simuladas.
 
-Projeto Vercel `usedrawly`, ligado ao GitHub, com produção na branch `feat/pastas-colaborativas`; a `main` não foi alterada. O site anterior em Cloudflare Pages não foi republicado.
+Projeto Vercel `usedrawly`, ligado ao GitHub, com produção na `main` depois de juntar a branch `feat/pastas-colaborativas`, com autorização do usuário. O site anterior em Cloudflare Pages não foi republicado.
