@@ -1,11 +1,11 @@
-import { PGlite } from '@electric-sql/pglite';
+import { PGlite } from '@electric-sql/pglite';import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
 // PostgreSQL real em WASM; Auth/Storage são apenas contratos SQL substitutos.
 // Não prova autenticação HTTP, armazenamento de bytes ou permissões do serviço.
-const db = new PGlite();
+const db=new PGlite({extensions:{pgcrypto}});
 const A='10000000-0000-4000-8000-000000000001';
 const B='10000000-0000-4000-8000-000000000002';
 const Q='20000000-0000-4000-8000-000000000001';
@@ -147,8 +147,8 @@ try {
     await expectError('select * from public.quadros',[],'42501');
   });
   await db.exec('reset role');
-  await test('FK composta impede pasta de proprietário diferente no próprio banco',async()=>{
-    await expectError('insert into public.quadros(proprietario_id,pasta_id,titulo,ultima_operacao_id) values($1,$2,$3,$4)',[A,folderB,'Inválido',op()],'23503');
+  await test('Trigger impede pasta alheia no próprio banco',async()=>{
+    await expectError('insert into public.quadros(proprietario_id,pasta_id,titulo,ultima_operacao_id) values($1,$2,$3,$4)',[A,folderB,'Inválido',op()],'42501');
   });
 
   const tables=[];

@@ -328,3 +328,16 @@ README e guias docs/guia-de-utilizacao.md e docs/reproducao-independente.md atua
 PENDÊNCIA: solicitada ao usuário URL exata e preparação do Google Docs já compartilhado. Até recebê-la, não foi criada cópia de segurança remota, nem editado/validado o documento existente no Google Docs. Link e permissões do professor não foram alterados. Arquivos locais/GitHub não devem ser apresentados como prova dessa validação pendente.
 
 Conferência final adicional: todos os 37.766 caracteres não brancos do código extraído do PDF do anexo coincidem com o SQL formatado executado em PGlite; nenhum comando omitido na renderização. DOCX conferido com seis tabelas nativas/43 linhas de atributos, grade e células de larguras iguais, sem proteção de edição. ZIP final com CRC aprovado e oito arquivos, incluindo os dois guias.
+
+
+### Pastas compartilhadas, contas e interface neutra — 15/12/2026
+
+Branch `feat/pastas-colaborativas`; nada publicado no site nem enviado ao GitHub nesta etapa. Escopo: pasta compartilhada ao vivo, cadastro com nome/e-mail/senha sem confirmação, comando de restauração de senha, tema dentro do quadro, paleta branco/preto/cinza e prévias reais dos quadros.
+
+Supabase remoto, com autorização do usuário: migration 202612150001 aplicada pelo SQL Editor e "Confirm email" desligado. A migration é aditiva e mantém as RPCs usadas pelo site publicado.
+
+Testado no Supabase remoto com o frontend local e duas contas fictícias em contextos Chrome separados: cadastro e login; e-mail sem conta recusado; pasta surgindo para a segunda pessoa sem recarregar; quadro em branco surgindo para a outra; presença por quadro; desenho simultâneo salvo dos dois lados; tema por pessoa; sair da pasta, com cada uma lendo só os próprios quadros depois; senha antiga recusada, temporária aceita, troca pela interface. Contas, quadros e pasta de teste foram excluídos e a ausência foi conferida.
+
+Testado localmente: typecheck, lint, formatação, build, 14 Vitest e PostgreSQL/PGlite (18 casos existentes, suíte de colaboração e 9 novos em `scripts/test-folders-db.mjs`). Telas conferidas em 1360x860 e 390x844, nos dois temas, com respostas simuladas.
+
+Não testado: Google OAuth (falta o cliente no Google Cloud), GitHub OAuth após a mudança, Safari/Firefox, mais de duas pessoas simultâneas. Os scripts de navegador que dependem de `.env.test` tiveram rótulos atualizados, mas não foram executados. `check:model` acusa diferença até o DER, o PDF e o Banco.sql de `entrega/` serem refeitos com a sétima tabela.

@@ -1,16 +1,23 @@
 import { describe, it, expect } from "vitest";
 import { authError, validateCredentials } from "./auth";
 describe("credentials", () => {
-  it("validates email and signup handles without trimming passwords", () => {
+  it("validates signup without trimming passwords", () => {
+    const signup = (name: string, confirmation = " pass123456 ") => ({
+      name,
+      confirmation,
+    });
+    const check = validateCredentials;
+    expect(check("ana@example.com", " pass123456 ", signup("Ana"))).toBe("");
+    expect(check("ana@example.com", " pass123456 ", signup("  "))).not.toBe("");
+    expect(check("bad", " pass123456 ", signup("Ana"))).not.toBe("");
+    expect(check("a@example.com", "short", signup("Ana", "short"))).not.toBe(
+      "",
+    );
     expect(
-      validateCredentials("ana@example.com", " pass123456 ", "ana_1"),
-    ).toBe("");
-    expect(validateCredentials("bad", "pass123456", "ana")).not.toBe("");
-    expect(validateCredentials("a@example.com", "short", "ana")).not.toBe("");
-    expect(
-      validateCredentials("a@example.com", "pass123456", "<script>"),
-    ).not.toBe("");
-    expect(validateCredentials("a@example.com", "oldpass")).toBe("");
+      check("a@example.com", " pass123456 ", signup("Ana", "pass123456")),
+    ).toContain("iguais");
+    expect(check("a@example.com", "oldpass")).toBe("");
+    expect(check("a@example.com", "")).not.toBe("");
   });
   it("keeps account errors generic and requires email confirmation", () => {
     expect(authError({ code: "invalid_credentials" })).toBe(

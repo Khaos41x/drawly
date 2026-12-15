@@ -6,6 +6,7 @@ import {
   restoreAppState,
 } from "@excalidraw/excalidraw";
 import { EditorChromeContext } from "./editorChromeContext";
+import { ActionDialog } from "./ActionDialog";
 import { CloudIndicator } from "./EditorChrome";
 import { NativeCanvas } from "./NativeCanvas";
 import { SharingContext } from "./sharingContext";
@@ -32,17 +33,18 @@ interface Props {
   id: string;
   userId: string;
   theme: "light" | "dark";
+  /** The board joined a shared folder while this editor was open. */
+  becameShared: boolean;
   onBack: () => void;
   onOpen: (id: string) => void;
   onThemeChange: (theme: "light" | "dark") => void;
 }
-const assetsWindow = window as Window & { EXCALIDRAW_ASSET_PATH?: string };
-assetsWindow.EXCALIDRAW_ASSET_PATH = `${import.meta.env.BASE_URL}excalidraw-assets/`;
 
 export default function Editor({
   id,
   userId,
   theme,
+  becameShared,
   onBack,
   onOpen,
   onThemeChange,
@@ -59,6 +61,7 @@ export default function Editor({
   const [message, setMessage] = useState("");
   const [savedAt, setSavedAt] = useState("");
   const [copying, setCopying] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const board = useRef<Board | null>(null);
   const nativeApi = useRef<ExcalidrawImperativeAPI | null>(null);
   const collaboration = useRef<Collaboration | null>(null);
@@ -203,10 +206,12 @@ export default function Editor({
     };
   }, [id, userId, cache, currentSnapshot]);
 
-  const shared = loaded?.board.colaborativo === true;
+  const shared =
+    !!loaded && (loaded.board.colaborativo === true || becameShared);
   useEffect(() => {
     if (!collaborationEnabled || !shared || !board.current || !current.current)
       return;
+    board.current.colaborativo = true;
     const room = new Collaboration(
       id,
       userId,
@@ -548,10 +553,14 @@ export default function Editor({
     };
   }, [browserTitle]);
 
-  const rename = async () => {
-    if (!board.current || inFlight.current) return;
-    const value = window.prompt("Nome do quadro", board.current.titulo)?.trim();
-    if (!value || value === board.current.titulo) return;
+  const rename = async (value: string) => {
+    setRenaming(false);
+    if (!board.current || value === board.current.titulo) return;
+    if (inFlight.current) {
+      setMessage("O quadro está sendo salvo. Tente renomear em instantes.");
+      return;
+    }
+    setMessage("");
     if (dirty.current && !(await save())) {
       setMessage("Aguarde a sincronização antes de renomear o quadro.");
       return;
@@ -703,6 +712,9 @@ export default function Editor({
       <EditorChromeContext.Provider
         value={{
           title: loaded.board.titulo,
+          theme,
+          onToggleTheme: () =>
+            onThemeChange(theme === "dark" ? "light" : "dark"),
           canRename: loaded.board.proprietario_id === userId,
           status,
           online,
@@ -710,11 +722,19 @@ export default function Editor({
           label: !online ? "Sem conexão" : statusText[status],
           message: message || warning,
           onBack: () => void leave(),
-          onRename: () => void rename(),
+          onRename: () => setRenaming(true),
           onRetry: () => void save(),
         }}
       >
         <div className="editor-page">
+          {renaming && (
+            <ActionDialog
+              action={{ kind: "rename", board: loaded.board }}
+              folders={[]}
+              onCancel={() => setRenaming(false)}
+              onSubmit={rename}
+            />
+          )}
           <div className="cloud-mobile-sync">
             <CloudIndicator />
           </div>

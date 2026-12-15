@@ -3,6 +3,10 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./styles.css";
 
+// The editor and the board previews load their fonts from the same folder.
+(window as Window & { EXCALIDRAW_ASSET_PATH?: string }).EXCALIDRAW_ASSET_PATH =
+  `${import.meta.env.BASE_URL}excalidraw-assets/`;
+
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

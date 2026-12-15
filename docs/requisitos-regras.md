@@ -33,15 +33,15 @@
 2. RN02 — Cada pasta e quadro tem um único proprietário, que não pode ser transferido.
 3. RN03 — Pastas não têm subpastas; nome após trim tem de 1 a 100 caracteres e é único por proprietário, sem distinção entre maiúsculas/minúsculas.
 4. RN04 — Título do quadro tem de 1 a 200 caracteres após trim; títulos repetidos são permitidos.
-5. RN05 — A pasta de um quadro, se houver, pertence ao mesmo proprietário; a FK composta impede vínculo cruzado.
+5. RN05 — A pasta de um quadro, se houver, pertence ao mesmo proprietário ou foi compartilhada com ele; um trigger impede outro vínculo.
 6. RN06 — Mutações de quadros existentes exigem revisão esperada; o banco incrementa revisão e data de atualização.
 7. RN07 — A cena só é confirmada após verificar os arquivos referenciados.
 8. RN08 — Arquivos são privados e imutáveis; o mesmo hash reutiliza objeto dentro do quadro, preservando fileIds nativos distintos.
 9. RN09 — Falhas deixam o conteúdo pendente e permitem nova tentativa ou exportação; cache local não substitui a nuvem.
 10. RN10 — Excluir pasta move seus quadros à raiz; excluir quadro requer confirmação e limpeza retomável dos arquivos.
-11. RN11 — Anônimo não acessa dados de domínio; autenticado só acessa seus próprios recursos neste MVP.
+11. RN11 — Anônimo não acessa dados de domínio; autenticado só acessa os próprios recursos e os que foram compartilhados com ele.
 12. RN12 — Exportação portátil contém todos os binários necessários ao desenho.
-13. RN13 — Histórico, compartilhamentos e colaboração não integram o MVP.
+13. RN13 — Histórico de versões não integra o produto; a colaboração ocorre por pasta compartilhada ou convite de quadro.
 14. RN14 — Retry não cria quadro duplicado nem sobrescreve silenciosamente uma revisão concorrente.
 
 As migrations e o contrato SQL detalham a implementação física. Limites de tamanho e MIME efetivos devem ser consultados no catálogo/dicionário gerados e na configuração do bucket.

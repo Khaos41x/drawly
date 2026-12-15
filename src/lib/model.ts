@@ -29,6 +29,14 @@ export interface Folder {
   id: string;
   nome: string;
   proprietario_id: string;
+  canal_versao: string;
+  /** Present only while the folder is shared with someone. */
+  membros?: FolderMember[];
+}
+export interface FolderMember {
+  id: string;
+  nome: string;
+  dono: boolean;
 }
 export interface StoredFile {
   quadro_id: string;

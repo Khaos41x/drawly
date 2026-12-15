@@ -14,7 +14,12 @@ import type { Snapshot } from "./model";
 
 export { collaborationEnabled } from "./features";
 export type Permission = "proprietario" | "editor" | "visualizador";
-export type Member = { id: string; nome: string; permissao: Permission };
+export type Member = {
+  id: string;
+  nome: string;
+  permissao: Permission;
+  pela_pasta: boolean;
+};
 export type Room = {
   permissao: Permission;
   colaborativo: boolean;

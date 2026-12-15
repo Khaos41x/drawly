@@ -135,7 +135,7 @@ try {
     ),
   );
   await page.locator(".main-menu-trigger").click();
-  await page.getByText("Voltar para Meus quadros", { exact: true }).click();
+  await page.getByText("Voltar aos quadros", { exact: true }).click();
   await page.getByRole("button", { name: `Abrir ${title}`, exact: true }).click();
   await page.locator("canvas.interactive").waitFor();
   const row = await sb.from("quadros").select("conteudo").eq("id", id).single();

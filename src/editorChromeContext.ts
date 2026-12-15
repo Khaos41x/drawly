@@ -1,6 +1,7 @@
 import { createContext } from "react";
 export const EditorChromeContext = createContext({
   title: "",
+  theme: "light",
   canRename: true,
   status: "synced",
   online: true,
@@ -10,4 +11,5 @@ export const EditorChromeContext = createContext({
   onBack: () => {},
   onRename: () => {},
   onRetry: () => {},
+  onToggleTheme: () => {},
 });

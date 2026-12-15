@@ -75,18 +75,20 @@ async function exported(p) {
 try {
   await page.goto(url);
   await page
-    .getByRole("heading", { name: "Meus quadros", exact: true })
+    .getByRole("heading", { name: "Todos os quadros", exact: true })
     .waitFor();
   await page
     .getByRole("button", { name: "Nova pasta", exact: true })
     .first()
     .click();
   await page.getByLabel("Nome da pasta").fill(folder);
-  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await page.getByRole("button", { name: "Criar pasta", exact: true }).click();
   await page.getByRole("button", { name: folder, exact: true }).click();
   await page.getByRole("button", { name: "Novo quadro", exact: true }).click();
-  await page.getByLabel("Título do quadro").fill(title);
-  await page.getByRole("button", { name: "Criar quadro", exact: true }).click();
+  await page.locator(".main-menu-trigger").click();
+  await page.getByText("Renomear quadro", { exact: true }).click();
+  await page.getByLabel("Nome do quadro", { exact: true }).fill(title);
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await page.getByRole("button", { name: "Retângulo", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Retângulo", exact: true }),
@@ -157,7 +159,7 @@ try {
     { timeout: 30000 },
   );
   await page.locator(".main-menu-trigger").click();
-  await page.getByText("Voltar para Meus quadros", { exact: true }).click();
+  await page.getByText("Voltar aos quadros", { exact: true }).click();
   await page
     .getByRole("button", { name: "Sair da conta", exact: true })
     .click();
@@ -200,7 +202,7 @@ try {
   );
   await cleanPage.locator(".main-menu-trigger").click();
   await cleanPage
-    .getByText("Voltar para Meus quadros", { exact: true })
+    .getByText("Voltar aos quadros", { exact: true })
     .click();
   await cleanPage
     .locator("input[type=file]")
@@ -224,7 +226,7 @@ try {
   const pageB = await isolated.newPage();
   await pageB.goto(url);
   await pageB
-    .getByRole("heading", { name: "Meus quadros", exact: true })
+    .getByRole("heading", { name: "Todos os quadros", exact: true })
     .waitFor();
   await expect(
     pageB.getByRole("button", { name: `Abrir ${title}`, exact: true }),

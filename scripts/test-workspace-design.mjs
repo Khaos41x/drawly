@@ -79,7 +79,7 @@ const checks = [];
 try {
   await page.goto(url);
   await expect(
-    page.getByRole("heading", { name: "Meus quadros", exact: true }),
+    page.getByRole("heading", { name: "Todos os quadros", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: folderName, exact: true }).click();
   await expect(page.locator(".board-card")).toHaveCount(3);
@@ -95,14 +95,14 @@ try {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 1000 });
     for (const theme of ["light", "dark"]) {
       if ((await page.locator("html").getAttribute("data-theme")) !== theme)
-        await page.locator(".workspace-header .icon-button").first().click();
+        await page.getByRole("button", { name: /^Usar tema/ }).first().click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const measure = await page.evaluate(() => {
         const root = document.querySelector(".workspace");
         const css = getComputedStyle(root);
         const card = document.querySelector(".board-open");
         const rgb = getComputedStyle(card).color.match(/\d+/g).map(Number);
-        const key = document.querySelector(".page-heading > button");
+        const key = document.querySelector(".page-actions > button:last-child");
         const color = getComputedStyle(key).color.match(/\d+/g).map(Number);
         const background = getComputedStyle(key)
           .backgroundColor.match(/\d+/g)
@@ -179,13 +179,17 @@ try {
   await trigger.focus();
   await page.keyboard.press("ArrowDown");
   await expect(
+    page.getByRole("menuitem", { name: "Adicionar pessoas", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(
     page.getByRole("menuitem", { name: "Renomear", exact: true }),
   ).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(
     page.getByRole("menuitem", { name: "Excluir pasta", exact: true }),
   ).toBeFocused();
-  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   const renamedFolder = `Pasta revisada fictícia ${Date.now()}`;
   await page.getByLabel("Nome da pasta", { exact: true }).fill(renamedFolder);
@@ -210,7 +214,7 @@ try {
   await expect(
     page.getByRole("heading", { name: renamedFolder, exact: true }),
   ).toBeVisible();
-  const search = page.getByRole("textbox", { name: "Buscar quadros" });
+  const search = page.getByRole("searchbox", { name: "Buscar quadros" });
   await search.fill("nenhum resultado ficticio abc123");
   await expect(
     page.getByRole("heading", { name: "Nenhum quadro encontrado" }),
@@ -225,21 +229,27 @@ try {
     "none",
   );
   await page
-    .getByRole("button", { name: `Renomear ${titles[0]}`, exact: true })
+    .getByRole("button", { name: `Ações do quadro ${titles[0]}`, exact: true })
+    .click();
+  await page
+    .getByRole("menuitem", { name: "Renomear", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.screenshot({ path: `${dir}/rename-dialog.png` });
   const renamed = `Mapa de ideias revisado — fictício ${Date.now()}`;
-  await page.getByLabel("Título do quadro", { exact: true }).fill(renamed);
+  await page.getByLabel("Nome do quadro", { exact: true }).fill(renamed);
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(
     page.getByRole("button", { name: `Abrir ${renamed}`, exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: `Mover ${renamed}`, exact: true })
+    .getByRole("button", { name: `Ações do quadro ${renamed}`, exact: true })
+    .click();
+  await page
+    .getByRole("menuitem", { name: "Mover para pasta", exact: true })
     .click();
   await page.getByRole("dialog").getByRole("combobox").selectOption("");
-  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await page.getByRole("button", { name: "Mover", exact: true }).click();
   await expect(page.locator(".board-card")).toHaveCount(2);
   await page.getByRole("button", { name: /^Todos os quadros/ }).click();
   await expect(
@@ -247,7 +257,10 @@ try {
   ).toBeVisible();
   await search.fill(renamed);
   await page
-    .getByRole("button", { name: `Excluir ${renamed}`, exact: true })
+    .getByRole("button", { name: `Ações do quadro ${renamed}`, exact: true })
+    .click();
+  await page
+    .getByRole("menuitem", { name: "Excluir", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toContainText("não pode ser desfeita");
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();
@@ -285,30 +298,34 @@ try {
   await expect(page.locator(".excalidraw")).toBeVisible();
   assert.equal(await page.locator(".workspace").count(), 0);
   await page.locator(".main-menu-trigger").click();
-  await page.getByText("Voltar para Meus quadros", { exact: true }).click();
+  await page.getByText("Voltar aos quadros", { exact: true }).click();
   const freshFolder = `Pasta nova fictícia ${Date.now()}`;
   await page
     .locator(".sidebar")
     .getByRole("button", { name: "Nova pasta", exact: true })
     .click();
   await page.getByLabel("Nome da pasta", { exact: true }).fill(freshFolder);
-  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await page.getByRole("button", { name: "Criar pasta", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: freshFolder, exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", {
-      name: "Esta pasta ainda está vazia",
+      name: "Nenhum quadro aqui ainda",
       exact: true,
     }),
   ).toBeVisible();
   const freshTitle = `Quadro dentro da pasta fictício ${Date.now()}`;
   await page
-    .getByRole("button", { name: "Criar um quadro", exact: true })
+    .locator(".empty-state")
+    .getByRole("button", { name: "Novo quadro", exact: true })
     .click();
-  await page.getByLabel("Título do quadro").fill(freshTitle);
-  await page.getByRole("button", { name: "Criar quadro", exact: true }).click();
   await expect(page.locator(".excalidraw")).toBeVisible();
+  await page.locator(".main-menu-trigger").click();
+  await page.getByText("Renomear quadro", { exact: true }).click();
+  await page.getByLabel("Nome do quadro", { exact: true }).fill(freshTitle);
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page).toHaveTitle(`${freshTitle} — Drawly`);
   const newFolder = await sb
     .from("pastas")
     .select("id")

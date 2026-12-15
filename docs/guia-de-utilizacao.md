@@ -2,17 +2,17 @@
 
 ## Entrar
 
-Abra [drawly-agu.pages.dev](https://drawly-agu.pages.dev) e escolha **Continuar com GitHub**. Na primeira entrada, o Supabase cria a identidade e o perfil da aplicação. Autorize apenas o acesso de identidade solicitado. Quem já possui uma conta convencional válida pode usar e-mail e senha.
+Abra [drawly-agu.pages.dev](https://drawly-agu.pages.dev) e escolha **Criar conta** e informe nome, e-mail e senha, ou use **Continuar com GitHub**. Não há etapa de confirmação por e-mail.
 
-Cadastro público por e-mail, Google e recuperação de senha não estão disponíveis nesta entrega. A confirmação de e-mail permanece habilitada. Não há etapa de instalação para utilizar a aplicação publicada.
+Esqueceu a senha? Peça uma senha temporária a quem administra o Drawly e troque-a em Menu da conta → Alterar senha. Não há etapa de instalação para utilizar a aplicação publicada.
 
 ## Criar e organizar
 
-Em Meus quadros, escolha Novo quadro. Use a pesquisa para localizar títulos e o controle de pastas para organizar os desenhos. As ações contextuais permitem renomear, mover e excluir; a exclusão pede confirmação. Somente o proprietário administra a organização e o acesso ao quadro.
+Escolha Novo quadro: ele abre em branco, pronto para desenhar. O nome muda no menu do quadro, em Renomear quadro. Use a pesquisa para localizar títulos e o controle de pastas para organizar os desenhos. As ações contextuais permitem renomear, mover e excluir; a exclusão pede confirmação. Somente o proprietário administra a organização e o acesso ao quadro.
 
 ## Desenhar e salvar
 
-O editor é o componente oficial do Excalidraw: texto, formas, setas, desenho livre, imagens, biblioteca, atalhos e desfazer/refazer conservam seu comportamento nativo. Os temas claro e escuro estão disponíveis.
+O editor é o componente oficial do Excalidraw: texto, formas, setas, desenho livre, imagens, biblioteca, atalhos e desfazer/refazer conservam seu comportamento nativo. O tema claro ou escuro muda no botão ao lado de Compartilhar.
 
 O salvamento é automático. O indicador discreto informa alterações pendentes, salvamento, confirmação, falta de conexão, falha ou conflito. **Todas as alterações salvas** significa que a gravação remota foi confirmada. Não limpe os dados locais enquanto houver pendências.
 
@@ -22,7 +22,11 @@ Em falta de conexão, mantenha a aba aberta: um rascunho local ajuda a recuperar
 
 No menu do canto superior esquerdo, Exportar quadro completo produz um arquivo nativo .excalidraw com os arquivos de imagem. Guarde uma cópia fora do navegador. Importar no painel permite carregar um arquivo nativo. Os recursos nativos de exportação visual do editor também continuam disponíveis.
 
-## Compartilhar
+## Desenhar com amigos
+
+Em Compartilhadas, crie uma pasta e adicione cada pessoa pelo e-mail da conta dela no Drawly. A pasta aparece para ela na hora. Todos veem os quadros surgindo, quem está em cada um, e podem criar e desenhar juntos. Cada quadro pertence a quem o criou. Para sair, abra Pessoas e escolha Sair da pasta: seus quadros vão com você.
+
+## Compartilhar um quadro avulso
 
 Abra Compartilhar no editor, escolha Pode editar ou Pode visualizar e gere um convite. Copie o link e envie-o somente à pessoa desejada. Ela precisa entrar com sua própria conta e aceitar o convite. O link é privado, de uso único, expira em 24 horas e pode ser revogado.
 

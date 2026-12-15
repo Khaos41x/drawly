@@ -6,7 +6,7 @@ import {
   WelcomeScreen,
 } from "@excalidraw/excalidraw";
 import { Brand } from "./Brand";
-import { ShareControls } from "./Sharing";
+import { ShareControls, ThemeToggle } from "./Sharing";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import type { Collaboration } from "./lib/collaboration";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
@@ -15,7 +15,12 @@ import type { Snapshot } from "./lib/model";
 
 import { CloudMenu, CloudIndicator } from "./EditorChrome";
 
-const renderSharing = () => <ShareControls />;
+const renderSharing = () => (
+  <div className="board-controls">
+    <ThemeToggle />
+    <ShareControls />
+  </div>
+);
 const nativeUIOptions = { canvasActions: { toggleTheme: true } };
 
 // Persistence feedback never becomes an editor prop. The scene is supplied once

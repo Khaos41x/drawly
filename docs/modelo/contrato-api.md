@@ -44,3 +44,16 @@ Não existe transferência de propriedade, compartilhamento nem histórico no MV
 perfis acrescenta username opcional/único; quadros acrescenta colaborativo e canal_versao. Novas tabelas participantes_quadro e convites_quadro. Assinaturas efetivas, permissões e retornos estão nas migrations 202612030001–0003; dicionário completo derivado do catálogo real em docs/dicionario-dados.md.
 
 RPCs novas: drawly_sala, drawly_criar_convite, drawly_aceitar_convite, drawly_revogar_convite, drawly_alterar_acesso e salvar_quadro_compartilhado. Somente proprietário administra acesso; visualizador não grava. A RPC pessoal salvar_quadro recusa quadros colaborativos. Chaves de imagem conservam o proprietário do quadro; convite não concede sobrescrita de arquivos. Merge compartilhado retém exclusões e reconcilia ID/versão/nonce sob lock; revisão antiga não substitui a cena durável inteira. Detalhes em AUTH_COLLABORATION.md.
+
+## Evolução incremental — pastas compartilhadas (15/12/2026)
+
+Migration `202612150001_pastas_colaborativas.sql`. `pastas` acrescenta `canal_versao`; nova tabela `participantes_pasta(pasta_id, perfil_id, criado_em)`. A FK composta que exigia pasta do mesmo proprietário virou FK simples com trigger: a pasta precisa ser do proprietário do quadro ou compartilhada com ele.
+
+| Função | Argumentos | Retorno |
+|---|---|---|
+| `drawly_pastas_compartilhadas` | — | `jsonb`; pastas compartilhadas acessíveis e seus membros, sem e-mails |
+| `drawly_pasta_adicionar` | `p_id uuid, p_email text` | somente o dono da pasta; o e-mail precisa ter conta |
+| `drawly_pasta_remover` | `p_id uuid, p_perfil uuid` | dono remove qualquer pessoa; participante remove a si mesmo |
+| `drawly_redefinir_senha` | `p_email text` | `text`; senha temporária; sem EXECUTE para papéis da API |
+
+`drawly_sala` acrescenta `pela_pasta` a cada participante. Canais privados: `drawly-pasta:<pasta>:<época>` e `drawly-perfil:<perfil>`, evento `mudou`.

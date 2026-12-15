@@ -134,8 +134,9 @@ try {
   );
   checks.push("Canvas inteiro, digitação e autosave");
   await page.locator(".main-menu-trigger").click();
-  page.once("dialog", (dialog) => dialog.accept("Quadro renomeado — teste"));
   await page.getByText("Renomear quadro", { exact: true }).click();
+  await page.getByLabel("Nome do quadro", { exact: true }).fill("Quadro renomeado — teste");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page).toHaveTitle("Quadro renomeado — teste — Drawly");
   await page.locator(".main-menu-trigger").click();
   await expect(page.locator(".cloud-board-name")).toHaveText(
@@ -232,9 +233,9 @@ try {
   }
   checks.push("Três dimensões, dois temas, indicador visível sem cabeçalho");
   await page.locator(".main-menu-trigger").click();
-  await page.getByText("Voltar para Meus quadros", { exact: true }).click();
+  await page.getByText("Voltar aos quadros", { exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Meus quadros" }),
+    page.getByRole("heading", { name: "Todos os quadros" }),
   ).toBeVisible();
   await expect(page).toHaveTitle("Drawly");
   checks.push("Voltar pelo menu e restauração do título");

@@ -6,7 +6,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import { SharingContext } from "./sharingContext";
-import { Copy, Share2, X } from "lucide-react";
+import { EditorChromeContext } from "./editorChromeContext";
+import { Copy, Moon, Share2, Sun, X } from "lucide-react";
 import {
   collaborationEnabled,
   collaborationRpc,
@@ -23,6 +24,20 @@ type Invite = {
   revogado: boolean;
   aceito_por: string | null;
 };
+export function ThemeToggle() {
+  const { theme, onToggleTheme } = useContext(EditorChromeContext);
+  const label = theme === "dark" ? "Usar tema claro" : "Usar tema escuro";
+  return (
+    <button
+      className="chrome-button"
+      aria-label={label}
+      title={label}
+      onClick={onToggleTheme}
+    >
+      {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+    </button>
+  );
+}
 export function ShareControls() {
   const config = useContext(SharingContext);
   const state = useSyncExternalStore(
@@ -40,7 +55,7 @@ export function ShareControls() {
         aria-label={`${members.length} participantes online`}
       />
       <button
-        className="secondary"
+        className="chrome-button"
         aria-label="Compartilhar"
         onClick={() => setOpen(true)}
       >
@@ -219,7 +234,7 @@ function ShareDialog({
         {room?.participantes.map((p) => (
           <div key={p.id} className="share-member">
             <span>{p.nome}</span>
-            {owner && p.id !== config.ownerId ? (
+            {owner && p.id !== config.ownerId && !p.pela_pasta ? (
               <>
                 <select
                   aria-label={`Permissão de ${p.nome}`}
@@ -258,9 +273,11 @@ function ShareDialog({
               <small>
                 {p.permissao === "proprietario"
                   ? "Proprietário"
-                  : p.permissao === "editor"
-                    ? "Editor"
-                    : "Visualizador"}
+                  : p.pela_pasta
+                    ? "Pela pasta compartilhada"
+                    : p.permissao === "editor"
+                      ? "Editor"
+                      : "Visualizador"}
               </small>
             )}
           </div>

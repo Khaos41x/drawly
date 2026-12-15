@@ -1,7 +1,7 @@
-import {PGlite} from '@electric-sql/pglite';
+import {PGlite} from '@electric-sql/pglite';import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const db=new PGlite();
+const db=new PGlite({extensions:{pgcrypto}});
 const ids=Array.from({length:3},()=>crypto.randomUUID());const [A,B,C]=ids;const Q=crypto.randomUUID();
 const sql=(s,p=[])=>db.query(s,p);const one=async(s,p=[]) => (await sql(s,p)).rows[0];
 async function user(id){await db.exec('reset role');await sql("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated');}

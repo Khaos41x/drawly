@@ -3,7 +3,14 @@ import { client } from "./supabase";
 import { collaborationEnabled } from "./features";
 import { blobToDataURL, fileToBlob, sha256 } from "./binary";
 import { validateSnapshot } from "./validation";
-import type { Board, Folder, Scene, Snapshot, StoredFile } from "./model";
+import type {
+  Board,
+  Folder,
+  FolderMember,
+  Scene,
+  Snapshot,
+  StoredFile,
+} from "./model";
 
 export const BUCKET = "quadros-imagens";
 export class CloudError extends Error {
@@ -19,7 +26,7 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   return (Array.isArray(data) ? data[0] : data) as T;
 }
 export async function listWorkspace() {
-  const [boards, folders] = await Promise.all([
+  const [boards, folders, shared] = await Promise.all([
     client()
       .from("quadros")
       .select(
@@ -30,10 +37,26 @@ export async function listWorkspace() {
       .order("atualizado_em", { ascending: false })
       .returns<Board[]>(),
     client().from("pastas").select("*").order("nome"),
+    collaborationEnabled
+      ? client().rpc("drawly_pastas_compartilhadas")
+      : { data: [], error: null },
   ]);
   if (boards.error) throw new CloudError(boards.error);
   if (folders.error) throw new CloudError(folders.error);
-  return { boards: boards.data as Board[], folders: folders.data as Folder[] };
+  if (shared.error) throw new CloudError(shared.error);
+  const members = new Map(
+    (shared.data as { id: string; membros: FolderMember[] }[]).map((folder) => [
+      folder.id,
+      folder.membros,
+    ]),
+  );
+  return {
+    boards: boards.data as Board[],
+    folders: (folders.data as Folder[]).map((folder) => ({
+      ...folder,
+      membros: members.get(folder.id),
+    })),
+  };
 }
 export async function loadBoard(
   id: string,
@@ -94,6 +117,15 @@ export async function loadBoard(
   const snapshot = { scene: row.conteudo, files };
   validateSnapshot(snapshot);
   return { board: row, snapshot };
+}
+export async function loadScene(id: string): Promise<Scene> {
+  const result = await client()
+    .from("quadros")
+    .select("conteudo")
+    .eq("id", id)
+    .single();
+  if (result.error) throw new CloudError(result.error);
+  return result.data.conteudo as Scene;
 }
 export async function createBoard(title: string, folderId: string | null) {
   return rpc<Board>("criar_quadro", {
@@ -204,3 +236,7 @@ export const renameFolder = (id: string, name: string) =>
   rpc<Folder>("renomear_pasta", { p_id: id, p_nome: name });
 export const deleteFolder = (id: string) =>
   rpc<void>("excluir_pasta", { p_id: id });
+export const addToFolder = (id: string, email: string) =>
+  rpc<void>("drawly_pasta_adicionar", { p_id: id, p_email: email });
+export const removeFromFolder = (id: string, profileId: string) =>
+  rpc<void>("drawly_pasta_remover", { p_id: id, p_perfil: profileId });

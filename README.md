@@ -10,7 +10,9 @@
 - [SQL PostgreSQL completo](entrega/Banco.sql) · [Migrations incrementais](supabase/migrations) · [Dicionário de dados](docs/dicionario-dados.md)
 - **[Aplicação funcionando](https://drawly-agu.pages.dev)** — acesso pelo GitHub; quadros privados.
 
-O modelo possui seis tabelas de domínio e depende da identidade gerenciada pelo Supabase Auth. O SQL inclui estrutura, constraints, índices, funções e políticas de segurança; requer Supabase/PostgreSQL com Auth, Storage e Realtime. Não executar os stubs locais de testes na nuvem. Evidências e distinção entre testes locais/remotos em [PROGRESS.md](PROGRESS.md); desempenho em [PERFORMANCE.md](PERFORMANCE.md). Credenciais administrativas e dados privados não fazem parte da entrega.
+O pacote acadêmico em `entrega/` é de 04/12/2026 e descreve seis tabelas; a migration de 15/12 acrescenta `participantes_pasta`, ainda fora do PDF, do DER e do Banco.sql.
+
+O modelo entregue possui seis tabelas de domínio e depende da identidade gerenciada pelo Supabase Auth. O SQL inclui estrutura, constraints, índices, funções e políticas de segurança; requer Supabase/PostgreSQL com Auth, Storage e Realtime. Não executar os stubs locais de testes na nuvem. Evidências e distinção entre testes locais/remotos em [PROGRESS.md](PROGRESS.md); desempenho em [PERFORMANCE.md](PERFORMANCE.md). Credenciais administrativas e dados privados não fazem parte da entrega.
 
 ---
 
@@ -20,7 +22,7 @@ Editor oficial Excalidraw com quadros privados, pastas e persistência no Supaba
 
 ## Estado da entrega
 
-Aplicação publicada em https://drawly-agu.pages.dev; repositório público https://github.com/Khaos41x/drawly. Supabase existente atualizado incrementalmente com compartilhamento privado, papéis, cursores e edição simultânea. Produção validada em dois contextos com dados fictícios: 11 cenários colaborativos, 21 regressões do editor e dois ensaios de transição. GitHub OAuth real e login por senha de conta existente aprovados. Google/cadastro público adiados e ocultos, conforme decisão do usuário. Evidências e limites em PROGRESS.md e AUTH_COLLABORATION.md.
+Aplicação publicada em https://drawly-agu.pages.dev; repositório público https://github.com/Khaos41x/drawly. Supabase existente atualizado incrementalmente com compartilhamento privado, papéis, cursores e edição simultânea. Produção validada em dois contextos com dados fictícios: 11 cenários colaborativos, 21 regressões do editor e dois ensaios de transição. GitHub OAuth real e login por senha de conta existente aprovados. Pastas compartilhadas, cadastro público e nova interface estão nesta versão do código (15/12/2026) e entram no site na próxima publicação. Evidências e limites em PROGRESS.md e AUTH_COLLABORATION.md.
 
 Diagnóstico e medições de desempenho: [PERFORMANCE.md](PERFORMANCE.md). O SDK está fixado numa versão oficial exata; `npm ci` aplica somente a pequena reserva de largura de texto verificada para essa versão. Não substituir a dependência por um canal flutuante sem repetir as regressões.
 
@@ -41,6 +43,7 @@ Abrir o endereço exibido pelo Vite. O build final é estático; o processo dev 
 npm run typecheck
 npm test
 npm run test:db:local
+node scripts/test-folders-db.mjs
 npm run lint
 npm run build
 npm run preview
@@ -50,13 +53,23 @@ O teste de banco local usa PostgreSQL/PGlite e substitutos SQL mínimos de Auth/
 
 ## Banco e autenticação
 
-Veja `supabase/README.md` e `docs/modelo/contrato-api.md`. Aplicar as migrations versionadas em ordem; as migrations de 03/12 são incrementais sobre o projeto existente. Nunca aplicar os stubs de teste na nuvem. Configurar GitHub OAuth, callback fornecido pelo Supabase e redirects do frontend; segredo OAuth fica no painel Supabase, nunca em VITE_*.
+Veja `supabase/README.md` e `docs/modelo/contrato-api.md`. Aplicar as migrations versionadas em ordem; as migrations de 03/12 e 15/12 são incrementais sobre o projeto existente. Nunca aplicar os stubs de teste na nuvem. Configurar GitHub OAuth, callback fornecido pelo Supabase e redirects do frontend; segredo OAuth fica no painel Supabase, nunca em VITE_*.
 
-Tabelas: `perfis`, `pastas`, `quadros`, `arquivos_quadro`, `participantes_quadro` e `convites_quadro`. Auth mantém credenciais; cenas ficam em JSONB sem bytes, imagens em bucket privado. RLS impõe isolamento. Escritas via RPC validam proprietário e revisão; não conceder DML direto ao cliente.
+Tabelas: `perfis`, `pastas`, `quadros`, `arquivos_quadro`, `participantes_quadro`, `participantes_pasta` e `convites_quadro`. Auth mantém credenciais; cenas ficam em JSONB sem bytes, imagens em bucket privado. RLS impõe isolamento. Escritas via RPC validam proprietário e revisão; não conceder DML direto ao cliente.
 
 ## Autenticação e colaboração
 
-GitHub preservado e login por e-mail/senha para contas existentes. Google OAuth e cadastro público ficam ocultos pelas flags `VITE_GOOGLE_AUTH_ENABLED=false` e `VITE_PUBLIC_SIGNUP_ENABLED=false`: não há projeto Google dedicado disponível nem domínio SMTP autorizado. Confirmação de e-mail permanece ativa; não há recuperação de senha.
+GitHub, e conta com nome, e-mail e senha (`VITE_PUBLIC_SIGNUP_ENABLED=true`). A confirmação de e-mail está desligada no Supabase por decisão do usuário: nenhum e-mail é enviado. O botão do Google aparece com `VITE_GOOGLE_AUTH_ENABLED=true`, depois de configurar o provedor (passo a passo em AUTH_COLLABORATION.md).
+
+Para restaurar uma senha, o administrador executa no SQL Editor do Supabase:
+
+```sql
+select public.drawly_redefinir_senha('pessoa@exemplo.com');
+```
+
+O comando devolve uma senha temporária e encerra as sessões da conta. A pessoa entra com ela e troca em **Menu da conta → Alterar senha**.
+
+Numa pasta compartilhada, todos veem, criam e editam os quadros ao vivo; o dono da pasta adiciona pessoas pelo e-mail da conta.
 
 `VITE_COLLABORATION_ENABLED=true` habilita convites privados de uso único (24 horas), editor/visualizador, participantes online, cursores e edição concorrente com persistência. Somente o proprietário administra acessos. Canais privados mudam de época ao alterar permissões; imagens mantêm Storage privado. Detalhes e limites em AUTH_COLLABORATION.md.
 
@@ -86,7 +99,7 @@ Projeto independente, sem afiliação com Excalidraw/Excalidraw+. Editor MIT; av
 
 ## Usar a aplicação publicada
 
-1. Acessar https://drawly-agu.pages.dev e escolher **Entrar com GitHub**. O primeiro acesso cria o perfil; a autorização pede somente leitura do e-mail.
+1. Acessar https://drawly-agu.pages.dev e criar uma conta com e-mail e senha ou escolher **Continuar com GitHub**. O primeiro acesso cria o perfil.
 2. Criar uma pasta, se desejar, e selecionar **Novo quadro**. Desenhar e inserir imagens usando o editor oficial.
 3. Aguardar **Todas as alterações salvas.** O salvamento é automático. Se houver erro ou conflito, preservar o rascunho, exportar ou salvar uma cópia antes de limpar os dados locais.
 4. Entrar com a mesma conta em outro navegador/dispositivo e abrir o quadro na lista. Exportar gera um `.excalidraw` com as imagens para backup.

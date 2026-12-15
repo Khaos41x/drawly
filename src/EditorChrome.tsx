@@ -36,7 +36,7 @@ export function CloudMenu() {
         {cloud.title}
       </div>
       <MainMenu.Item icon={<ArrowLeft size={16} />} onSelect={cloud.onBack}>
-        Voltar para Meus quadros
+        Voltar aos quadros
       </MainMenu.Item>
       {cloud.canRename && (
         <MainMenu.Item icon={<Pencil size={16} />} onSelect={cloud.onRename}>

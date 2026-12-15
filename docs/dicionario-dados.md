@@ -64,6 +64,16 @@ Restrições:
 - participantes_quadro_pkey: PRIMARY KEY (quadro_id, perfil_id)
 - participantes_quadro_quadro_id_fkey: FOREIGN KEY (quadro_id) REFERENCES quadros(id) ON DELETE CASCADE
 
+## participantes_pasta
+
+Acrescentada em 15/12/2026 (migration 202612150001).
+
+| Coluna | Tipo | Nulo | Links para | Comentários |
+|---|---|---|---|---|
+| pasta_id | uuid | Não | public.pastas.id | FK; PK composta. Pasta compartilhada. |
+| perfil_id | uuid | Não | public.perfis.id | FK; PK composta. Pessoa adicionada pelo dono da pasta. |
+| criado_em | timestamp with time zone | Não | — | Data/hora UTC da inclusão. Padrão: now(). |
+
 ## pastas
 
 | Coluna | Tipo | Nulo | Links para | Comentários |
@@ -73,6 +83,7 @@ Restrições:
 | nome | character varying(100) | Não | — | Nome de 1 a 100 caracteres, único por proprietário sem diferenciar maiúsculas. |
 | criado_em | timestamp with time zone | Não | — | Data/hora UTC de criação, atribuída pelo banco. Padrão: now(). |
 | atualizado_em | timestamp with time zone | Não | — | Data/hora UTC da última alteração, atualizada por trigger. Padrão: now(). |
+| canal_versao | uuid | Não | — | Época do canal privado da pasta; trocada quando alguém sai. Padrão: gen_random_uuid(). |
 
 Restrições:
 - pastas_id_proprietario_unique: UNIQUE (id, proprietario_id)
@@ -101,8 +112,8 @@ Restrições:
 | Coluna | Tipo | Nulo | Links para | Comentários |
 |---|---|---|---|---|
 | id | uuid | Não | — | PK. Identificador UUID do quadro; pode ser gerado pelo cliente para repetir criação. Padrão: gen_random_uuid(). |
-| proprietario_id | uuid | Não | public.pastas.proprietario_id; public.perfis.id | FK composta; FK. Perfil proprietário imutável; participa da FK composta da pasta. |
-| pasta_id | uuid | Sim | public.pastas.id | FK composta. Pasta opcional do mesmo proprietário; NULL representa a raiz. |
+| proprietario_id | uuid | Não | public.perfis.id | FK. Perfil proprietário imutável. |
+| pasta_id | uuid | Sim | public.pastas.id | FK. Pasta opcional, própria ou compartilhada com o proprietário do quadro (trigger); NULL representa a raiz. |
 | titulo | character varying(200) | Não | — | Título de 1 a 200 caracteres, sem espaços externos; pode repetir. |
 | conteudo | jsonb | Não | — | Envelope JSONB nativo sem files/dataURL; imagens ficam no Storage e em arquivos_quadro. Padrão: '{"type": "excalidraw", "source": "excalidraw-cloud", "version": 2, "appState": {}, "elements": []}'::jsonb. |
 | revisao | bigint | Não | — | Contador não negativo incrementado a cada mutação; impede sobrescrita por versão antiga. Padrão: 0. |
@@ -116,7 +127,7 @@ Restrições:
 Restrições:
 - quadros_conteudo_formato_check: CHECK (((jsonb_typeof(conteudo) = 'object'::text) AND (conteudo ?& ARRAY['type'::text, 'version'::text, 'source'::text, 'elements'::text, 'appState'::text]) AND (jsonb_typeof((conteudo -> 'type'::text)) = 'string'::text) AND ((conteudo ->> 'type'::text) = 'excalidraw'::text) AND (jsonb_typeof((conteudo -> 'version'::text)) = 'number'::text) AND (jsonb_typeof((conteudo -> 'source'::text)) = 'string'::text) AND (jsonb_typeof((conteudo -> 'elements'::text)) = 'array'::text) AND (jsonb_typeof((conteudo -> 'appState'::text)) = 'object'::text) AND (NOT (conteudo ? 'files'::text)) AND (octet_length((conteudo)::text) <= 5242880)))
 - quadros_estado_check: CHECK ((estado = ANY (ARRAY['ativo'::text, 'excluindo'::text])))
-- quadros_pasta_mesmo_proprietario_fk: FOREIGN KEY (pasta_id, proprietario_id) REFERENCES pastas(id, proprietario_id) ON DELETE RESTRICT
+- quadros_pasta_fk: FOREIGN KEY (pasta_id) REFERENCES pastas(id) ON DELETE RESTRICT
 - quadros_pkey: PRIMARY KEY (id)
 - quadros_proprietario_id_fkey: FOREIGN KEY (proprietario_id) REFERENCES perfis(id) ON DELETE RESTRICT
 - quadros_revisao_check: CHECK ((revisao >= 0))

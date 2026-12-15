@@ -74,9 +74,9 @@ for (let i = 0; i < 8; i++) {
     { timeout: 40000 },
   );
   await page.locator(".main-menu-trigger").click();
-  await page.getByText("Voltar para Meus quadros", { exact: true }).click();
+  await page.getByText("Voltar aos quadros", { exact: true }).click();
   await page
-    .getByRole("heading", { name: "Meus quadros", exact: true })
+    .getByRole("heading", { name: "Todos os quadros", exact: true })
     .waitFor();
   await page.waitForTimeout(1200);
   await cdp.send("HeapProfiler.collectGarbage");

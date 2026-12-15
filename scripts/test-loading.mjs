@@ -53,7 +53,7 @@ const c = await browser.newContext({ storageState });
 const p = await c.newPage();
 try {
   await p.goto(url);
-  await p.getByRole("heading", { name: "Meus quadros", exact: true }).waitFor();
+  await p.getByRole("heading", { name: "Todos os quadros", exact: true }).waitFor();
   await p.waitForTimeout(1500);
   const resources = await p.evaluate(() =>
     performance.getEntriesByType("resource").map((r) => ({

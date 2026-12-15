@@ -2,7 +2,29 @@
 
 ## Operação
 
-GitHub existente e login e-mail/senha utilizam Supabase Auth. UUIDs e contas existentes preservados. Username opcional único nos perfis; cadastro preparado, mas oculto em produção. Google OAuth adiado por cota de projetos; SMTP adiado porque não há domínio autorizado. Confirmação de e-mail continua habilitada. Nenhuma fusão customizada de contas ou recuperação de senha.
+GitHub existente e login e-mail/senha utilizam Supabase Auth. UUIDs e contas existentes preservados. Username opcional único nos perfis; cadastro com nome, e-mail e senha. Desde 15/12/2026 a confirmação de e-mail está desligada: quem se cadastra entra na hora. Consequência: ninguém prova ser dono do e-mail digitado. Antes de adicionar alguém a uma pasta, confirme com a pessoa que a conta é dela. Nenhuma fusão customizada de contas.
+
+### Restaurar senha
+
+Somente no SQL Editor do Supabase, com a conta administradora:
+
+```sql
+select public.drawly_redefinir_senha('pessoa@exemplo.com');
+```
+
+Devolve uma senha temporária e encerra as sessões da conta. Envie por um canal privado; a pessoa troca em Menu da conta → Alterar senha. Nenhum papel da API pode executar a função.
+
+### Ativar o Google
+
+1. No Google Cloud, criar um cliente OAuth do tipo aplicativo da Web com o redirecionamento `https://SEU-PROJETO.supabase.co/auth/v1/callback`.
+2. No Supabase, em Authentication → Sign In / Providers → Google, colar Client ID e Client Secret e ativar.
+3. Gerar o build com `VITE_GOOGLE_AUTH_ENABLED=true`.
+
+## Pasta compartilhada
+
+O dono adiciona pessoas pelo e-mail da conta. Todos veem, criam e editam os quadros da pasta; cada quadro continua pertencendo a quem o criou, e só essa pessoa o renomeia, move ou exclui. Entrar, sair, criar e salvar avisam os demais pelo canal privado `drawly-pasta:<pasta>:<época>`, que também mostra quem está em cada quadro. Quem sai ou é removido leva os próprios quadros para a própria raiz e perde os demais; as épocas dos canais são trocadas. Excluir a pasta preserva os quadros de todos.
+
+## Convite para um quadro avulso
 
 Abra um quadro, escolha Compartilhar, selecione Editor ou Visualizador e gere o convite. Envie o link por um canal privado. A pessoa precisa autenticar-se e aceitar explicitamente. Convite de uso único, válido por 24 horas, revogável. Somente o proprietário administra participantes e permissões. Máximo de nove convidados por quadro; proprietário incluído totaliza dez participantes.
 

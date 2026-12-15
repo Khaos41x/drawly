@@ -60,8 +60,10 @@ const draw = async (p, tool, x, y) => {
 try {
   await a.goto(origin);
   await a.getByRole("button", { name: "Novo quadro", exact: true }).click();
-  await a.getByLabel("Título do quadro").fill(title);
-  await a.getByRole("button", { name: "Criar quadro", exact: true }).click();
+  await a.locator(".main-menu-trigger").click();
+  await a.getByText("Renomear quadro", { exact: true }).click();
+  await a.getByLabel("Nome do quadro", { exact: true }).fill(title);
+  await a.getByRole("button", { name: "Salvar", exact: true }).click();
   await a.getByRole("button", { name: "Retângulo", exact: true }).waitFor();
   await draw(a, "Retângulo", 500, 350);
   await a.keyboard.press("Control+s");
