@@ -341,3 +341,12 @@ Testado no Supabase remoto com o frontend local e duas contas fictícias em cont
 Testado localmente: typecheck, lint, formatação, build, 14 Vitest e PostgreSQL/PGlite (18 casos existentes, suíte de colaboração e 9 novos em `scripts/test-folders-db.mjs`). Telas conferidas em 1360x860 e 390x844, nos dois temas, com respostas simuladas.
 
 Não testado: Google OAuth (falta o cliente no Google Cloud), GitHub OAuth após a mudança, Safari/Firefox, mais de duas pessoas simultâneas. Os scripts de navegador que dependem de `.env.test` tiveram rótulos atualizados, mas não foram executados. `check:model` acusa diferença até o DER, o PDF e o Banco.sql de `entrega/` serem refeitos com a sétima tabela.
+
+
+### Spaces por link, marca e Vercel — 15/12/2026
+
+Autorizado pelo usuário: publicar em endereço curto da Vercel, commit e push. A inclusão por e-mail saiu; um Space agora tem link de convite. Migration 202612150002 aplicada no Supabase remoto pelo SQL Editor, com hash do texto igual ao do arquivo.
+
+Testado localmente: 12 casos de Spaces em PostgreSQL/PGlite (`scripts/test-folders-db.mjs`), 18 casos existentes, suíte de colaboração, 14 Vitest, typecheck, lint e build. Telas de convite e de pessoas conferidas em 1360x860 e 390x844 com respostas simuladas.
+
+Projeto Vercel `usedrawly`, ligado ao GitHub, com produção na branch `feat/pastas-colaborativas`; a `main` não foi alterada. O site anterior em Cloudflare Pages não foi republicado.
