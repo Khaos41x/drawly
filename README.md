@@ -8,9 +8,9 @@
 - [Anexo SQL integral com destaque de sintaxe](entrega/Anexo-SQL.pdf)
 - [Guia de utilização](docs/guia-de-utilizacao.md) · [Guia de reprodução independente](docs/reproducao-independente.md)
 - [SQL PostgreSQL completo](entrega/Banco.sql) · [Migrations incrementais](supabase/migrations) · [Dicionário de dados](docs/dicionario-dados.md)
-- **[Aplicação funcionando](https://drawly-agu.pages.dev)** — acesso pelo GitHub; quadros privados.
+- **[Aplicação funcionando](https://usedrawly.vercel.app)** — acesso pelo GitHub; quadros privados.
 
-O pacote acadêmico em `entrega/` é de 04/12/2026 e descreve seis tabelas; a migration de 15/12 acrescenta `participantes_pasta`, ainda fora do PDF, do DER e do Banco.sql.
+O pacote acadêmico em `entrega/` é de 04/12/2026 e descreve seis tabelas; as migrations de 15/12 acrescentam `participantes_pasta` e `convites_pasta`, ainda fora do PDF, do DER e do Banco.sql.
 
 O modelo entregue possui seis tabelas de domínio e depende da identidade gerenciada pelo Supabase Auth. O SQL inclui estrutura, constraints, índices, funções e políticas de segurança; requer Supabase/PostgreSQL com Auth, Storage e Realtime. Não executar os stubs locais de testes na nuvem. Evidências e distinção entre testes locais/remotos em [PROGRESS.md](PROGRESS.md); desempenho em [PERFORMANCE.md](PERFORMANCE.md). Credenciais administrativas e dados privados não fazem parte da entrega.
 
@@ -22,7 +22,7 @@ Editor oficial Excalidraw com quadros privados, pastas e persistência no Supaba
 
 ## Estado da entrega
 
-Aplicação publicada em https://drawly-agu.pages.dev; repositório público https://github.com/Khaos41x/drawly. Supabase existente atualizado incrementalmente com compartilhamento privado, papéis, cursores e edição simultânea. Produção validada em dois contextos com dados fictícios: 11 cenários colaborativos, 21 regressões do editor e dois ensaios de transição. GitHub OAuth real e login por senha de conta existente aprovados. Pastas compartilhadas, cadastro público e nova interface estão nesta versão do código (15/12/2026) e entram no site na próxima publicação. Evidências e limites em PROGRESS.md e AUTH_COLLABORATION.md.
+Aplicação publicada em https://usedrawly.vercel.app; repositório público https://github.com/Khaos41x/drawly. Supabase existente atualizado incrementalmente com compartilhamento privado, papéis, cursores e edição simultânea. Produção validada em dois contextos com dados fictícios: 11 cenários colaborativos, 21 regressões do editor e dois ensaios de transição. GitHub OAuth real e login por senha de conta existente aprovados. Spaces com link de convite, cadastro público e nova interface publicados em 15/12/2026. Evidências e limites em PROGRESS.md e AUTH_COLLABORATION.md.
 
 Diagnóstico e medições de desempenho: [PERFORMANCE.md](PERFORMANCE.md). O SDK está fixado numa versão oficial exata; `npm ci` aplica somente a pequena reserva de largura de texto verificada para essa versão. Não substituir a dependência por um canal flutuante sem repetir as regressões.
 
@@ -55,7 +55,7 @@ O teste de banco local usa PostgreSQL/PGlite e substitutos SQL mínimos de Auth/
 
 Veja `supabase/README.md` e `docs/modelo/contrato-api.md`. Aplicar as migrations versionadas em ordem; as migrations de 03/12 e 15/12 são incrementais sobre o projeto existente. Nunca aplicar os stubs de teste na nuvem. Configurar GitHub OAuth, callback fornecido pelo Supabase e redirects do frontend; segredo OAuth fica no painel Supabase, nunca em VITE_*.
 
-Tabelas: `perfis`, `pastas`, `quadros`, `arquivos_quadro`, `participantes_quadro`, `participantes_pasta` e `convites_quadro`. Auth mantém credenciais; cenas ficam em JSONB sem bytes, imagens em bucket privado. RLS impõe isolamento. Escritas via RPC validam proprietário e revisão; não conceder DML direto ao cliente.
+Tabelas: `perfis`, `pastas`, `quadros`, `arquivos_quadro`, `participantes_quadro`, `participantes_pasta`, `convites_quadro` e `convites_pasta`. Auth mantém credenciais; cenas ficam em JSONB sem bytes, imagens em bucket privado. RLS impõe isolamento. Escritas via RPC validam proprietário e revisão; não conceder DML direto ao cliente.
 
 ## Autenticação e colaboração
 
@@ -69,7 +69,7 @@ select public.drawly_redefinir_senha('pessoa@exemplo.com');
 
 O comando devolve uma senha temporária e encerra as sessões da conta. A pessoa entra com ela e troca em **Menu da conta → Alterar senha**.
 
-Numa pasta compartilhada, todos veem, criam e editam os quadros ao vivo; o dono da pasta adiciona pessoas pelo e-mail da conta.
+Num Space, todos veem, criam e editam os quadros ao vivo. O dono copia o link `/s/<código>` e quem abrir entra com a própria conta.
 
 `VITE_COLLABORATION_ENABLED=true` habilita convites privados de uso único (24 horas), editor/visualizador, participantes online, cursores e edição concorrente com persistência. Somente o proprietário administra acessos. Canais privados mudam de época ao alterar permissões; imagens mantêm Storage privado. Detalhes e limites em AUTH_COLLABORATION.md.
 
@@ -91,7 +91,7 @@ Supabase Free tem cotas e pausa por inatividade. Não é armazenamento ilimitado
 
 ## Implantação
 
-Cloudflare Pages: build `npm run build`, saída `dist`, Node compatível e variáveis públicas do Supabase. Configure redirects OAuth para a URL exata. `public/_redirects` mantém rotas SPA; `public/_headers` aplica cabeçalhos básicos. Publicação autorizada e realizada por Direct Upload do build estático. Não depende de servidor na VM. Atualizações: gerar build com as mesmas variáveis públicas e enviar os conteúdos de `dist` ao projeto Pages dedicado; OAuth usa o domínio de produção exato.
+Vercel, ligada ao repositório: a branch de produção, por enquanto `feat/pastas-colaborativas`, publica a cada push. Build e cabeçalhos em `vercel.json`; variáveis públicas em `.env.vercel`. O endereço anterior usa Cloudflare Pages: build `npm run build`, saída `dist`, Node compatível e variáveis públicas do Supabase. Configure redirects OAuth para a URL exata. `public/_redirects` mantém rotas SPA; `public/_headers` aplica cabeçalhos básicos. Publicação autorizada e realizada por Direct Upload do build estático. Não depende de servidor na VM. Atualizações: gerar build com as mesmas variáveis públicas e enviar os conteúdos de `dist` ao projeto Pages dedicado; OAuth usa o domínio de produção exato.
 
 ## Licenças
 
@@ -99,7 +99,7 @@ Projeto independente, sem afiliação com Excalidraw/Excalidraw+. Editor MIT; av
 
 ## Usar a aplicação publicada
 
-1. Acessar https://drawly-agu.pages.dev e criar uma conta com e-mail e senha ou escolher **Continuar com GitHub**. O primeiro acesso cria o perfil.
+1. Acessar https://usedrawly.vercel.app e criar uma conta com e-mail e senha ou escolher **Continuar com GitHub**. O primeiro acesso cria o perfil.
 2. Criar uma pasta, se desejar, e selecionar **Novo quadro**. Desenhar e inserir imagens usando o editor oficial.
 3. Aguardar **Todas as alterações salvas.** O salvamento é automático. Se houver erro ou conflito, preservar o rascunho, exportar ou salvar uma cópia antes de limpar os dados locais.
 4. Entrar com a mesma conta em outro navegador/dispositivo e abrir o quadro na lista. Exportar gera um `.excalidraw` com as imagens para backup.
@@ -110,4 +110,4 @@ A experiência do editor e o autosave estão documentados em `docs/editor-stabil
 
 ## Identidade Drawly e endereço anterior
 
-URL principal: https://drawly-agu.pages.dev. Repositório privado: https://github.com/Khaos41x/drawly. O endereço anterior continua com a marca Drawly para recuperação de rascunhos ainda locais; não há redirecionamento automático que os torne inacessíveis. Quadros já sincronizados ficam disponíveis ao entrar com a mesma conta no novo endereço. Detalhes e evidências em REBRAND.md.
+URL principal: https://usedrawly.vercel.app. Repositório: https://github.com/Khaos41x/drawly. Os endereços anteriores, como https://drawly-agu.pages.dev, continuam no ar para recuperação de rascunhos ainda locais; não há redirecionamento automático que os torne inacessíveis. Quadros já sincronizados ficam disponíveis ao entrar com a mesma conta no novo endereço. Detalhes e evidências em REBRAND.md.

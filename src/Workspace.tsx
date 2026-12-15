@@ -25,6 +25,7 @@ import { BoardPreview } from "./BoardPreview";
 import { Brand } from "./Brand";
 import { FolderPeople } from "./FolderPeople";
 import { PasswordDialog } from "./PasswordDialog";
+import { spaceLink } from "./lib/space";
 import type { useWorkspace } from "./useWorkspace";
 import {
   createBoard,
@@ -131,6 +132,7 @@ export function Workspace({
     }
     if (action.kind === "folder-new") {
       const created = await createFolder(value);
+      if (action.shared) await spaceLink(created.id);
       await reload();
       selectFolder(created.id);
       if (action.shared) setPeople(created.id);
@@ -172,7 +174,7 @@ export function Workspace({
     if (collaborationEnabled)
       items.push({
         icon: owner ? UserPlus : Users,
-        label: owner ? "Adicionar pessoas" : "Pessoas",
+        label: owner ? "Convidar pessoas" : "Pessoas",
         onSelect: () => setPeople(item.id),
       });
     if (owner)
@@ -184,7 +186,7 @@ export function Workspace({
         },
         {
           icon: Trash2,
-          label: "Excluir pasta",
+          label: item.membros ? "Excluir Space" : "Excluir pasta",
           danger: true,
           onSelect: () => setAction({ kind: "folder-delete", folder: item }),
         },
@@ -235,7 +237,7 @@ export function Workspace({
         </button>
         <ActionMenu
           className="folder-menu icon-button"
-          label={`Ações da pasta ${item.nome}`}
+          label={`Ações de ${item.nome}`}
           items={folderItems(item)}
         >
           <MoreHorizontal size={17} aria-hidden="true" />
@@ -283,11 +285,11 @@ export function Workspace({
           {collaborationEnabled && (
             <>
               <div className="sidebar-label">
-                <h2>Compartilhadas</h2>
+                <h2>Spaces</h2>
                 <button
                   className="icon-button"
-                  aria-label="Nova pasta compartilhada"
-                  title="Nova pasta compartilhada"
+                  aria-label="Novo Space"
+                  title="Novo Space"
                   onClick={() =>
                     setAction({ kind: "folder-new", shared: true })
                   }
@@ -298,7 +300,7 @@ export function Workspace({
               {sharedFolders.map(folderRow)}
               {!sharedFolders.length && !loading && (
                 <p className="sidebar-hint">
-                  Crie uma pasta e desenhe com seus amigos.
+                  Crie um Space e desenhe com seus amigos.
                 </p>
               )}
             </>
@@ -336,13 +338,13 @@ export function Workspace({
         </div>
         <div className="mobile-folders">
           <select
-            aria-label="Escolher pasta"
+            aria-label="Escolher Space ou pasta"
             value={folderId ?? "all"}
             onChange={(event) => selectFolder(event.target.value)}
           >
             <option value="all">Todos os quadros</option>
             {sharedFolders.length > 0 && (
-              <optgroup label="Compartilhadas">
+              <optgroup label="Spaces">
                 {sharedFolders.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.nome}
@@ -363,7 +365,7 @@ export function Workspace({
           {folder && (
             <ActionMenu
               className="secondary"
-              label={`Ações da pasta ${folder.nome}`}
+              label={`Ações de ${folder.nome}`}
               items={folderItems(folder)}
             >
               <MoreHorizontal size={17} aria-hidden="true" />
@@ -371,7 +373,7 @@ export function Workspace({
           )}
           <button
             className="secondary"
-            aria-label="Nova pasta"
+            aria-label={collaborationEnabled ? "Novo Space" : "Nova pasta"}
             onClick={() =>
               setAction({ kind: "folder-new", shared: collaborationEnabled })
             }
@@ -402,7 +404,9 @@ export function Workspace({
                         />
                       ))}
                     </span>
-                    {folder.membros.length} pessoas
+                    {folder.membros.length === 1
+                      ? "Convidar"
+                      : `${folder.membros.length} pessoas`}
                   </>
                 ) : (
                   <>
@@ -551,7 +555,7 @@ export function Workspace({
               {search
                 ? "Tente outro nome."
                 : folder?.membros
-                  ? "Crie o primeiro. Quem está na pasta vê na hora."
+                  ? "Crie o primeiro. Quem está no Space vê na hora."
                   : folder
                     ? "Crie um quadro ou mova um dos seus para cá."
                     : "Ele é salvo sozinho e abre em qualquer computador."}
@@ -577,7 +581,6 @@ export function Workspace({
           key={peopleFolder.id}
           folder={peopleFolder}
           userId={userId}
-          userName={name}
           online={online(peopleFolder).add(userId)}
           onChanged={reload}
           onClose={() => setPeople("")}

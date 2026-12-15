@@ -18,6 +18,12 @@ const titles: Record<Action["kind"], string> = {
   "folder-delete": "Excluir esta pasta?",
 };
 
+const spaceTitles: Partial<Record<Action["kind"], string>> = {
+  "folder-new": "Novo Space",
+  "folder-rename": "Renomear Space",
+  "folder-delete": "Excluir este Space?",
+};
+
 export function ActionDialog({
   action,
   folders,
@@ -35,6 +41,8 @@ export function ActionDialog({
   const [folderId, setFolderId] = useState(board?.pasta_id || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const space =
+    action.kind === "folder-new" ? action.shared : !!folder?.membros;
   const deleting = action.kind === "delete" || action.kind === "folder-delete";
   const target = folders.find((item) => item.id === folderId);
   const submit = async (event: React.FormEvent) => {
@@ -50,11 +58,7 @@ export function ActionDialog({
   };
   return (
     <Dialog
-      title={
-        action.kind === "folder-new" && action.shared
-          ? "Nova pasta compartilhada"
-          : titles[action.kind]
-      }
+      title={(space && spaceTitles[action.kind]) || titles[action.kind]}
       busy={busy}
       onClose={onCancel}
     >
@@ -66,7 +70,7 @@ export function ActionDialog({
           </p>
         ) : action.kind === "folder-delete" ? (
           <p>
-            A pasta <strong>{folder?.nome}</strong> será removida.{" "}
+            <strong>{folder?.nome}</strong> deixará de existir.{" "}
             {folder?.membros
               ? "Cada pessoa continua com os quadros que criou, em “Todos os quadros”."
               : "Seus quadros serão preservados em “Todos os quadros”."}
@@ -87,12 +91,16 @@ export function ActionDialog({
               ))}
             </select>
             {target?.membros && (
-              <small>Todos nesta pasta poderão ver e editar o quadro.</small>
+              <small>Todos neste Space poderão ver e editar o quadro.</small>
             )}
           </label>
         ) : (
           <label>
-            {action.kind === "rename" ? "Nome do quadro" : "Nome da pasta"}
+            {action.kind === "rename"
+              ? "Nome do quadro"
+              : space
+                ? "Nome do Space"
+                : "Nome da pasta"}
             <input
               autoFocus
               required
@@ -127,7 +135,9 @@ export function ActionDialog({
             {deleting
               ? "Excluir"
               : action.kind === "folder-new"
-                ? "Criar pasta"
+                ? space
+                  ? "Criar Space"
+                  : "Criar pasta"
                 : action.kind === "move"
                   ? "Mover"
                   : "Salvar"}

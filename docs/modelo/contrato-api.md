@@ -52,8 +52,15 @@ Migration `202612150001_pastas_colaborativas.sql`. `pastas` acrescenta `canal_ve
 | Função | Argumentos | Retorno |
 |---|---|---|
 | `drawly_pastas_compartilhadas` | — | `jsonb`; pastas compartilhadas acessíveis e seus membros, sem e-mails |
-| `drawly_pasta_adicionar` | `p_id uuid, p_email text` | somente o dono da pasta; o e-mail precisa ter conta |
 | `drawly_pasta_remover` | `p_id uuid, p_perfil uuid` | dono remove qualquer pessoa; participante remove a si mesmo |
 | `drawly_redefinir_senha` | `p_email text` | `text`; senha temporária; sem EXECUTE para papéis da API |
+
+Migration `202612150002_link_do_space.sql`: nova tabela `convites_pasta(pasta_id, codigo, criado_em)`, sem leitura direta. Substitui a inclusão por e-mail.
+
+| Função | Argumentos | Retorno |
+|---|---|---|
+| `drawly_space_link` | `p_id uuid, p_novo boolean DEFAULT false` | `text`; código atual, criado se não existir; `p_novo` troca; somente o dono |
+| `drawly_space_convite` | `p_codigo text` | `jsonb {nome,dono}` ou null; aberta a visitantes |
+| `drawly_space_entrar` | `p_codigo text` | `uuid` da pasta; idempotente; limite de dez pessoas |
 
 `drawly_sala` acrescenta `pela_pasta` a cada participante. Canais privados: `drawly-pasta:<pasta>:<época>` e `drawly-perfil:<perfil>`, evento `mudou`.

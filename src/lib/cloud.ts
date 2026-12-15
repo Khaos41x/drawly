@@ -236,7 +236,5 @@ export const renameFolder = (id: string, name: string) =>
   rpc<Folder>("renomear_pasta", { p_id: id, p_nome: name });
 export const deleteFolder = (id: string) =>
   rpc<void>("excluir_pasta", { p_id: id });
-export const addToFolder = (id: string, email: string) =>
-  rpc<void>("drawly_pasta_adicionar", { p_id: id, p_email: email });
 export const removeFromFolder = (id: string, profileId: string) =>
   rpc<void>("drawly_pasta_remover", { p_id: id, p_perfil: profileId });

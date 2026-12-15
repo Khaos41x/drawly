@@ -1,3 +1,4 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-export default defineConfig({ plugins: [react()], build: { sourcemap: false } });
+// space.html é a mesma aplicação com a prévia de link própria dos convites /s/<código>.
+export default defineConfig({ plugins: [react()], build: { sourcemap: false, rollupOptions: { input: ['index.html', 'space.html'] } } });

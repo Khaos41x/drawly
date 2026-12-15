@@ -64,6 +64,16 @@ Restrições:
 - participantes_quadro_pkey: PRIMARY KEY (quadro_id, perfil_id)
 - participantes_quadro_quadro_id_fkey: FOREIGN KEY (quadro_id) REFERENCES quadros(id) ON DELETE CASCADE
 
+## convites_pasta
+
+Acrescentada em 15/12/2026 (migration 202612150002).
+
+| Coluna | Tipo | Nulo | Links para | Comentários |
+|---|---|---|---|---|
+| pasta_id | uuid | Não | public.pastas.id | FK; PK. Space convidado. |
+| codigo | text | Não | — | Código único do link, 24 caracteres hexadecimais. |
+| criado_em | timestamp with time zone | Não | — | Data/hora UTC do link atual. Padrão: now(). |
+
 ## participantes_pasta
 
 Acrescentada em 15/12/2026 (migration 202612150001).

@@ -201,6 +201,17 @@ small:where(:not(.excalidraw *)) {
   max-width: 560px;
   line-height: 1.6;
 }
+.join-space h1 {
+  margin-top: 14px;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.join-space p {
+  max-width: 400px;
+  text-wrap: balance;
+}
 .brand {
   display: flex;
   align-items: center;
@@ -784,20 +795,31 @@ small:where(:not(.excalidraw *)) {
   gap: 8px;
   margin-top: 8px;
 }
-.action-dialog .people-add {
+.space-link {
   display: flex;
   gap: 8px;
   margin-top: 18px;
 }
-.people-add input {
+.space-link input {
   flex: 1;
   min-width: 0;
+  text-overflow: ellipsis;
 }
-.people-add button {
+.space-link button {
+  flex-shrink: 0;
   min-height: 42px;
 }
-.people-add + .notice {
-  margin-top: 12px;
+.space-link-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.space-link-note .text-button {
+  font-size: 12px;
 }
 .people-list {
   display: grid;

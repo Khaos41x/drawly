@@ -141,7 +141,7 @@ try {
       const trigger = page
         .locator(width < 760 ? ".mobile-folders" : ".sidebar")
         .getByRole("button", {
-          name: `Ações da pasta ${folderName}`,
+          name: `Ações de ${folderName}`,
           exact: true,
         });
       await trigger.click();
@@ -172,14 +172,14 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const trigger = page
     .locator(".sidebar")
-    .getByRole("button", { name: `Ações da pasta ${folderName}`, exact: true });
+    .getByRole("button", { name: `Ações de ${folderName}`, exact: true });
   await trigger.click();
   await page.getByRole("heading", { name: folderName, exact: true }).click();
   await expect(page.getByRole("menu")).toBeHidden();
   await trigger.focus();
   await page.keyboard.press("ArrowDown");
   await expect(
-    page.getByRole("menuitem", { name: "Adicionar pessoas", exact: true }),
+    page.getByRole("menuitem", { name: "Convidar pessoas", exact: true }),
   ).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(
@@ -200,7 +200,7 @@ try {
   await page
     .locator(".sidebar")
     .getByRole("button", {
-      name: `Ações da pasta ${renamedFolder}`,
+      name: `Ações de ${renamedFolder}`,
       exact: true,
     })
     .click();
@@ -270,7 +270,7 @@ try {
   await page
     .locator(".sidebar")
     .getByRole("button", {
-      name: `Ações da pasta ${renamedFolder}`,
+      name: `Ações de ${renamedFolder}`,
       exact: true,
     })
     .click();

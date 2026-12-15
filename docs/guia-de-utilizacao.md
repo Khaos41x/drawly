@@ -2,7 +2,7 @@
 
 ## Entrar
 
-Abra [drawly-agu.pages.dev](https://drawly-agu.pages.dev) e escolha **Criar conta** e informe nome, e-mail e senha, ou use **Continuar com GitHub**. Não há etapa de confirmação por e-mail.
+Abra [usedrawly.vercel.app](https://usedrawly.vercel.app) e escolha **Criar conta** e informe nome, e-mail e senha, ou use **Continuar com GitHub**. Não há etapa de confirmação por e-mail.
 
 Esqueceu a senha? Peça uma senha temporária a quem administra o Drawly e troque-a em Menu da conta → Alterar senha. Não há etapa de instalação para utilizar a aplicação publicada.
 
@@ -24,7 +24,7 @@ No menu do canto superior esquerdo, Exportar quadro completo produz um arquivo n
 
 ## Desenhar com amigos
 
-Em Compartilhadas, crie uma pasta e adicione cada pessoa pelo e-mail da conta dela no Drawly. A pasta aparece para ela na hora. Todos veem os quadros surgindo, quem está em cada um, e podem criar e desenhar juntos. Cada quadro pertence a quem o criou. Para sair, abra Pessoas e escolha Sair da pasta: seus quadros vão com você.
+Em Spaces, crie um Space e escolha Copiar link. Quem abrir o link cria a conta ou entra e já participa. Para impedir novas entradas pelo link antigo, use Trocar link. Todos veem os quadros surgindo, quem está em cada um, e podem criar e desenhar juntos. Cada quadro pertence a quem o criou. Para sair, abra Pessoas e escolha Sair do Space: seus quadros vão com você.
 
 ## Compartilhar um quadro avulso
 

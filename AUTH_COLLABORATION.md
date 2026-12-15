@@ -2,7 +2,7 @@
 
 ## Operação
 
-GitHub existente e login e-mail/senha utilizam Supabase Auth. UUIDs e contas existentes preservados. Username opcional único nos perfis; cadastro com nome, e-mail e senha. Desde 15/12/2026 a confirmação de e-mail está desligada: quem se cadastra entra na hora. Consequência: ninguém prova ser dono do e-mail digitado. Antes de adicionar alguém a uma pasta, confirme com a pessoa que a conta é dela. Nenhuma fusão customizada de contas.
+GitHub existente e login e-mail/senha utilizam Supabase Auth. UUIDs e contas existentes preservados. Username opcional único nos perfis; cadastro com nome, e-mail e senha. Desde 15/12/2026 a confirmação de e-mail está desligada: quem se cadastra entra na hora. Consequência: ninguém prova ser dono do e-mail digitado. Quem recebe o link de um Space entra: envie-o só a quem deve participar. Nenhuma fusão customizada de contas.
 
 ### Restaurar senha
 
@@ -20,9 +20,9 @@ Devolve uma senha temporária e encerra as sessões da conta. Envie por um canal
 2. No Supabase, em Authentication → Sign In / Providers → Google, colar Client ID e Client Secret e ativar.
 3. Gerar o build com `VITE_GOOGLE_AUTH_ENABLED=true`.
 
-## Pasta compartilhada
+## Space
 
-O dono adiciona pessoas pelo e-mail da conta. Todos veem, criam e editam os quadros da pasta; cada quadro continua pertencendo a quem o criou, e só essa pessoa o renomeia, move ou exclui. Entrar, sair, criar e salvar avisam os demais pelo canal privado `drawly-pasta:<pasta>:<época>`, que também mostra quem está em cada quadro. Quem sai ou é removido leva os próprios quadros para a própria raiz e perde os demais; as épocas dos canais são trocadas. Excluir a pasta preserva os quadros de todos.
+Space é a pasta com link de convite. O dono copia `/s/<código>`; quem abre vê o nome do Space e de quem convida, entra com a própria conta e confirma. O código tem 96 bits, fica em `convites_pasta` (sem leitura direta pela API) e vale até o dono trocar o link. Remover alguém também troca o link. Limite de dez pessoas. Todos veem, criam e editam os quadros do Space; cada quadro continua pertencendo a quem o criou, e só essa pessoa o renomeia, move ou exclui. Entrar, sair, criar e salvar avisam os demais pelo canal privado `drawly-pasta:<pasta>:<época>`, que também mostra quem está em cada quadro. Quem sai ou é removido leva os próprios quadros para a própria raiz e perde os demais; as épocas dos canais são trocadas. Excluir o Space preserva os quadros de todos.
 
 ## Convite para um quadro avulso
 

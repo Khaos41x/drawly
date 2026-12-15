@@ -3,10 +3,17 @@ import type { Session } from "@supabase/supabase-js";
 import { LoaderCircle, Moon, Sun } from "lucide-react";
 import { AcceptInvite } from "./AcceptInvite";
 import { AuthPanel } from "./AuthPanel";
+import { JoinSpace } from "./JoinSpace";
 import { Brand } from "./Brand";
 import { Workspace } from "./Workspace";
 import { useWorkspace } from "./useWorkspace";
 import { collaborationEnabled } from "./lib/features";
+import {
+  forgetSpace,
+  pendingSpace,
+  spaceInvite,
+  type SpaceInvite,
+} from "./lib/space";
 import { configured, friendlyError, supabase } from "./lib/supabase";
 
 const Editor = lazy(() => import("./Editor"));
@@ -45,6 +52,25 @@ export default function App() {
       return "";
     }
   });
+  const [space, setSpace] = useState(() =>
+    collaborationEnabled && configured ? pendingSpace() : "",
+  );
+  const [spaceInfo, setSpaceInfo] = useState<SpaceInvite | null>();
+  const [folder, setFolder] = useState("all");
+  useEffect(() => {
+    if (!space) return;
+    let alive = true;
+    spaceInvite(space)
+      .then((info) => alive && setSpaceInfo(info))
+      .catch((error: unknown) => {
+        if (!alive) return;
+        setSpaceInfo(null);
+        setAuthError(friendlyError(error));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [space]);
   const setActive = useCallback((id: string | null) => {
     const url = new URL(location.href);
     if (id) url.searchParams.set("quadro", id);
@@ -99,18 +125,24 @@ export default function App() {
       {theme === "light" ? <Moon size={19} /> : <Sun size={19} />}
     </button>
   );
-  if (checking)
+  if (checking || (space && !session && spaceInfo === undefined))
     return (
       <main className="center-state">
         <LoaderCircle className="spin" />
-        <p>Verificando sua sessão…</p>
+        <p>{space ? "Abrindo convite…" : "Verificando sua sessão…"}</p>
       </main>
     );
   if (!session)
     return (
       <Login
         configured={configured}
-        error={authError}
+        invite={(space && spaceInfo) || null}
+        error={
+          authError ||
+          (space && spaceInfo === null
+            ? "Este link de Space não vale mais. Peça um novo a quem convidou você."
+            : "")
+        }
         themeButton={themeButton}
       />
     );
@@ -125,12 +157,29 @@ export default function App() {
         }}
       />
     );
+  if (space)
+    return (
+      <JoinSpace
+        code={space}
+        invite={spaceInfo}
+        failure={authError}
+        onDone={(id) => {
+          forgetSpace();
+          setSpace("");
+          if (!id) return;
+          setActive(null);
+          setFolder(id);
+        }}
+      />
+    );
   return (
     <Home
       key={session.user.id}
       session={session}
       active={active}
       setActive={setActive}
+      folder={folder}
+      setFolder={setFolder}
       theme={theme}
       setTheme={setTheme}
       themeButton={themeButton}
@@ -142,6 +191,8 @@ function Home({
   session,
   active,
   setActive,
+  folder,
+  setFolder,
   theme,
   setTheme,
   themeButton,
@@ -149,12 +200,13 @@ function Home({
   session: Session;
   active: string | null;
   setActive: (id: string | null) => void;
+  folder: string;
+  setFolder: (folder: string) => void;
   theme: Theme;
   setTheme: (theme: Theme) => void;
   themeButton: React.ReactNode;
 }) {
   const workspace = useWorkspace(session.user.id, active);
-  const [folder, setFolder] = useState("all");
   if (!active)
     return (
       <Workspace
@@ -193,10 +245,12 @@ function Home({
 
 function Login({
   configured: ready,
+  invite,
   error,
   themeButton,
 }: {
   configured: boolean;
+  invite: SpaceInvite | null;
   error: string;
   themeButton: React.ReactNode;
 }) {
@@ -207,7 +261,7 @@ function Login({
         {themeButton}
       </header>
       <main>
-        <AuthPanel ready={ready} />
+        <AuthPanel ready={ready} invite={invite} />
         {!ready && (
           <div className="notice" role="status">
             A conexão com a nuvem ainda não foi configurada. Consulte as

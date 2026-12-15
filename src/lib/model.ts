@@ -30,7 +30,7 @@ export interface Folder {
   nome: string;
   proprietario_id: string;
   canal_versao: string;
-  /** Present only while the folder is shared with someone. */
+  /** Present only when the folder is a Space: it has an invite link or people. */
   membros?: FolderMember[];
 }
 export interface FolderMember {

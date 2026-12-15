@@ -3,7 +3,7 @@ export function Brand() {
     <div className="brand">
       <img
         className="brand-symbol"
-        src="/brand/drawly-icon-180.png"
+        src="/brand/drawly-icon.svg"
         width="36"
         height="36"
         alt=""

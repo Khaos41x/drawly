@@ -1,6 +1,6 @@
 # Identidade visual Drawly
 
-Marca fornecida pelo usuário em 03/12/2026: ícone preto com lápis branco e traço azul; wordmark Drawly. Anexos disponíveis são PNGs transparentes, não SVGs. Derivações web mantêm a arte, sem redesenho. Fontes SF Pro não são redistribuídas; a interface usa fontes de sistema.
+Marca fornecida pelo usuário em 03/12/2026: ícone preto com lápis branco e traço azul; wordmark Drawly. O PNG original fica em `public/brand/drawly-icon-original.png`. `scripts/build-brand.mjs` traz o mesmo desenho em vetor e gera todos os ícones e as prévias de link, sem sobra transparente em volta. Fontes SF Pro não são redistribuídas; a interface usa fontes de sistema.
 
 Paleta (15/12/2026): somente branco, preto e cinzas neutros, definida nos tokens de `src/styles.css`. O único azul é o traço da própria marca. Vermelho aparece só em erro e exclusão. Os tons violeta padrão do Excalidraw são trocados pelos mesmos neutros; as cores dos desenhos e dos cursores dos participantes não mudam, pois identificam conteúdo e pessoas.
 

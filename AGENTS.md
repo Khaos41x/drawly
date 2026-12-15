@@ -3,7 +3,7 @@
 React/TypeScript/Vite com pacote oficial Excalidraw e Supabase. Leia PLAN.md e PROGRESS.md.
 
 - Não recriar o editor nem adicionar backend permanente.
-- Sete tabelas de domínio (incluindo participantes de quadro, de pasta e convites); migrations em supabase/migrations são fonte de verdade.
+- Oito tabelas de domínio (incluindo participantes de quadro e de pasta, convites de quadro e links de Space); migrations em supabase/migrations são fonte de verdade.
 - RLS em toda tabela exposta; nunca colocar segredo/service_role em VITE_* ou Git.
 - Mutações de quadro usam RPC com revisão esperada; conflito preserva rascunho.
 - Imagens privadas no Storage antes do commit da cena; exportação inclui arquivos.

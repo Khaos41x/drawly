@@ -274,7 +274,7 @@ function ShareDialog({
                 {p.permissao === "proprietario"
                   ? "Proprietário"
                   : p.pela_pasta
-                    ? "Pela pasta compartilhada"
+                    ? "Pelo Space"
                     : p.permissao === "editor"
                       ? "Editor"
                       : "Visualizador"}

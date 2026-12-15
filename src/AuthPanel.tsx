@@ -7,9 +7,19 @@ import {
   signupEnabled,
   validateCredentials,
 } from "./lib/auth";
+import type { SpaceInvite } from "./lib/space";
 
-export function AuthPanel({ ready }: { ready: boolean }) {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+export function AuthPanel({
+  ready,
+  invite,
+}: {
+  ready: boolean;
+  invite: SpaceInvite | null;
+}) {
+  // An invited person usually has no account yet.
+  const [mode, setMode] = useState<"login" | "signup">(
+    invite && signupEnabled ? "signup" : "login",
+  );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -75,11 +85,19 @@ export function AuthPanel({ ready }: { ready: boolean }) {
   }
   return (
     <div className="auth-panel">
-      <h1>{signup ? "Crie sua conta" : "Suas ideias, sempre com você."}</h1>
+      <h1>
+        {invite
+          ? invite.nome
+          : signup
+            ? "Crie sua conta"
+            : "Suas ideias, sempre com você."}
+      </h1>
       <p className="auth-lead">
-        {signup
-          ? "Leva menos de um minuto."
-          : "Desenhe sozinho ou com seus amigos, em qualquer computador."}
+        {invite
+          ? `${invite.dono} convidou você para desenhar neste Space. ${signup ? "Crie sua conta para entrar." : "Entre na sua conta."}`
+          : signup
+            ? "Leva menos de um minuto."
+            : "Desenhe sozinho ou com seus amigos, em qualquer computador."}
       </p>
       <form key={mode} noValidate onSubmit={(event) => void submit(event)}>
         {signup && (
