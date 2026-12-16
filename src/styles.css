@@ -1178,12 +1178,528 @@ small:where(:not(.excalidraw *)) {
   font-size: 15px;
 }
 
+/* Board tools: calculator and timer, hanging from the corner buttons. */
+.chrome-button[aria-expanded="true"] {
+  background: var(--color-surface-primary-container);
+}
+.chrome-time {
+  font-variant-numeric: tabular-nums;
+}
+.timer-ring {
+  stroke: currentColor;
+}
+.timer-ring .track {
+  opacity: 0.16;
+}
+.tool-panel {
+  --key: #f2f2f5;
+  --key-strong: #e3e3e8;
+  --key-press: #d3d3d9;
+  position: fixed;
+  /* Above the native mobile toolbar, below the timer notice. */
+  z-index: 200;
+  max-height: calc(100dvh - 16px);
+  overflow: hidden auto;
+  scrollbar-width: none;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 0.5px #0000001f,
+    var(--shadow);
+  transform-origin: top right;
+  transition:
+    opacity 160ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1),
+    display 160ms allow-discrete;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+[data-theme="dark"] .tool-panel {
+  --key: #2c2c2f;
+  --key-strong: #3f3f43;
+  --key-press: #56565b;
+  box-shadow:
+    0 0 0 0.5px #ffffff2e,
+    var(--shadow);
+}
+.tool-panel[hidden] {
+  display: none;
+  opacity: 0;
+  transform: scale(0.96);
+}
+@starting-style {
+  .tool-panel:not([hidden]) {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.calculator {
+  --gap: 6px;
+  --column: 56px;
+  --pad: calc(4 * var(--column) + 3 * var(--gap));
+  font-variant-numeric: tabular-nums;
+}
+.calc-display {
+  display: flex;
+  flex-direction: column;
+  /* The display follows the keypad below instead of stretching it. */
+  width: 0;
+  min-width: 100%;
+  height: 148px;
+  padding: 0 8px 10px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.calc-display > :first-child {
+  margin-top: auto;
+}
+.calc-display > * {
+  flex-shrink: 0;
+}
+.calc-past {
+  justify-content: flex-end;
+  gap: 0;
+  min-height: 26px;
+  padding: 2px 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.calc-past:hover {
+  background: transparent;
+  color: var(--ink);
+}
+.calc-line {
+  width: 100%;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  outline: none;
+  cursor: text;
+  color: var(--ink);
+  font-size: 30px;
+  line-height: 48px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition:
+    font-size 180ms ease-out,
+    line-height 180ms ease-out,
+    color 180ms;
+}
+.calc-line > div {
+  width: max-content;
+  min-width: 100%;
+  min-height: 48px;
+  padding-left: 12px;
+  text-align: right;
+}
+.calc-answer {
+  justify-content: flex-end;
+  min-height: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 17px;
+  font-weight: 400;
+  transition:
+    font-size 180ms ease-out,
+    height 180ms ease-out,
+    color 180ms;
+}
+.calc-answer:hover {
+  background: transparent;
+}
+.calc-answer:disabled {
+  opacity: 1;
+}
+.calc-display.done .calc-line {
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 28px;
+}
+.calc-display.done .calc-line > div {
+  min-height: 28px;
+}
+.calc-display.done .calc-answer {
+  height: 44px;
+  color: var(--ink);
+  font-size: 34px;
+  letter-spacing: -0.02em;
+}
+.calc-operator {
+  margin: 0 0.18em;
+}
+.calc-line sup,
+.calc-past sup,
+.calc-key sup {
+  font-size: 0.62em;
+  line-height: 0;
+  vertical-align: 0.62em;
+  margin-left: 0.08em;
+}
+.calc-caret {
+  position: relative;
+  color: var(--muted);
+}
+.calc-caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.06em;
+  margin: 0 1px;
+  vertical-align: -0.16em;
+  border-radius: 1px;
+  background: var(--ink);
+}
+.calc-line:focus .calc-caret::after {
+  animation: caret 1.1s step-end infinite;
+}
+@keyframes caret {
+  55% {
+    opacity: 0;
+  }
+}
+.calc-blank {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.72em;
+  margin: 0 0.08em;
+  border-radius: 3px;
+  background: var(--key-strong);
+}
+.calc-root {
+  position: relative;
+  display: inline-block;
+  margin: 0 0.06em;
+  padding-left: 0.56em;
+  line-height: 1.12;
+}
+.calc-root > span {
+  display: inline-block;
+  min-width: 0.4em;
+  padding: 0.06em 0.12em 0;
+  border-top: 0.055em solid currentColor;
+}
+.calc-root > svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.58em;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.calc-root > svg path {
+  vector-effect: non-scaling-stroke;
+}
+.calc-root > small {
+  position: absolute;
+  left: 0.02em;
+  top: -0.1em;
+  color: inherit;
+  font-size: 0.42em;
+  line-height: 1;
+}
+.calc-keys {
+  display: flex;
+}
+.calc-more {
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    width 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 160ms;
+}
+.calc-keys.scientific .calc-more {
+  width: calc(var(--pad) + 14px);
+  opacity: 1;
+}
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, var(--column));
+  gap: var(--gap);
+  width: var(--pad);
+}
+.calc-key {
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border-radius: 14px;
+  background: var(--key);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 400;
+  transition: background-color 260ms;
+}
+.calc-key:hover {
+  background: var(--key);
+}
+@media (hover: hover) {
+  .calc-key:hover {
+    background: var(--key-strong);
+  }
+}
+.calc-more .calc-key {
+  font-size: 15px;
+}
+.calc-key:is(.operator, [aria-pressed="true"]) {
+  background: var(--key-strong);
+}
+.calc-key.equals {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 22px;
+}
+.calc-key:not(.equals):active {
+  background: var(--key-press);
+  transition-duration: 0s;
+}
+.calc-key.equals:active {
+  opacity: 0.75;
+}
+.calc-angle {
+  font-size: 13px;
+}
+
+.study-timer {
+  width: 272px;
+}
+.segments {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 2px;
+  border-radius: 11px;
+  background: var(--key);
+  transition: opacity 200ms;
+}
+.segments[inert] {
+  opacity: 0.45;
+}
+.segments button {
+  min-height: 32px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+}
+.segments button[aria-pressed="true"] {
+  background: var(--panel);
+  box-shadow: 0 1px 4px #00000026;
+  font-weight: 500;
+}
+[data-theme="dark"] .segments button[aria-pressed="true"] {
+  background: #5a5a5f;
+}
+.timer-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 22px 0 18px;
+}
+.timer-face .timer-ring .track {
+  opacity: 0.09;
+}
+.timer-face > div {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.timer-face :is(time, input) {
+  width: 168px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 46px;
+  font-weight: 300;
+  line-height: 54px;
+  letter-spacing: -0.03em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.timer-face input {
+  cursor: text;
+  transition: background-color 150ms;
+}
+.timer-face input:is(:hover, :focus) {
+  background: var(--key);
+  outline: none;
+}
+.timer-status {
+  position: absolute;
+  bottom: 54px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.timer-rounds {
+  position: absolute;
+  bottom: 38px;
+  display: flex;
+  gap: 6px;
+}
+.timer-rounds i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--key-press);
+}
+.timer-rounds i.done {
+  background: var(--ink);
+}
+.timer-options {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  margin-bottom: 14px;
+}
+.timer-options button {
+  min-height: 32px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.timer-options button:hover {
+  background: var(--key);
+}
+.timer-options button[aria-pressed="true"] {
+  background: var(--key-strong);
+  color: var(--ink);
+  font-weight: 500;
+}
+.timer-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.timer-options input {
+  width: 76px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--key);
+  font-size: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.timer-actions {
+  display: flex;
+  gap: 6px;
+}
+.timer-actions button {
+  min-height: 44px;
+  border-radius: 14px;
+}
+.timer-main {
+  flex: 1;
+  font-size: 15px;
+}
+:is(.timer-main.quiet, .timer-end, .timer-sound) {
+  background: var(--key);
+  color: var(--ink);
+}
+:is(.timer-main.quiet, .timer-end, .timer-sound):hover {
+  background: var(--key-strong);
+}
+.timer-sound {
+  width: 44px;
+  padding: 0;
+}
+.timer-notice-area {
+  position: fixed;
+  z-index: 210;
+  top: 16px;
+  right: 16px;
+  left: 16px;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.timer-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(340px, 100%);
+  padding: 13px 10px 13px 14px;
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 0.5px #8080804d,
+    var(--shadow);
+  pointer-events: auto;
+  animation: notice-in 520ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.timer-notice > div {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.timer-notice strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.timer-notice span {
+  color: var(--muted);
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
 @media (max-width: 1100px) {
+  .sharing-controls > button span {
+    display: none;
+  }
   .sidebar {
     width: 220px;
   }
   .board-main {
     padding: 32px 28px 48px;
+  }
+}
+@media (max-width: 840px) {
+  /* The native toolbar leaves little room here: the ring alone tells the time
+     and the theme stays in the board menu. */
+  .excalidraw:not(.excalidraw--mobile) .chrome-time {
+    display: none;
+  }
+  .excalidraw:not(.excalidraw--mobile) .board-controls {
+    gap: 4px;
+  }
+}
+@media (max-width: 740px) {
+  .excalidraw:not(.excalidraw--mobile) .theme-toggle {
+    display: none;
   }
 }
 @media (max-width: 760px) {
@@ -1251,8 +1767,50 @@ small:where(:not(.excalidraw *)) {
   .editor-notice {
     flex-wrap: wrap;
   }
-  .sharing-controls > button span {
-    display: none;
+}
+@media (max-width: 600px) {
+  /* A sheet at the bottom, within reach of the thumb. */
+  .tool-panel {
+    inset: auto 8px 8px !important;
+    transform-origin: bottom;
+  }
+  .tool-panel[hidden] {
+    transform: translateY(24px);
+  }
+  .calculator {
+    --column: calc((100vw - 40px - 3 * var(--gap)) / 4);
+  }
+  .calc-display {
+    height: 124px;
+  }
+  .calc-keys {
+    display: block;
+  }
+  .calc-more,
+  .calc-keys.scientific .calc-more {
+    width: auto;
+    display: grid;
+    grid-template-rows: 0fr;
+    transition:
+      grid-template-rows 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 160ms;
+  }
+  .calc-more .calc-grid {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .calc-keys.scientific .calc-more {
+    grid-template-rows: 1fr;
+    margin-bottom: 10px;
+  }
+  .calc-more .calc-key {
+    height: 38px;
+  }
+  .calc-key {
+    height: 50px;
+  }
+  .study-timer {
+    width: 100%;
   }
 }
 @media (max-width: 480px) {

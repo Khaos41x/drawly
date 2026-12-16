@@ -350,3 +350,9 @@ Autorizado pelo usuário: publicar em endereço curto da Vercel, commit e push. 
 Testado localmente: 12 casos de Spaces em PostgreSQL/PGlite (`scripts/test-folders-db.mjs`), 18 casos existentes, suíte de colaboração, 14 Vitest, typecheck, lint e build. Telas de convite e de pessoas conferidas em 1360x860 e 390x844 com respostas simuladas.
 
 Projeto Vercel `usedrawly`, ligado ao GitHub, com produção na `main` depois de juntar a branch `feat/pastas-colaborativas`, com autorização do usuário. O site anterior em Cloudflare Pages não foi republicado.
+
+### Calculadora e timer no quadro — 15/12/2026
+
+Branch `feat/calculadora-e-timer`, ainda não publicada. Sem dependência nova e sem mudança no banco; timer e preferências ficam no navegador.
+
+Testado: 45 casos novos no Vitest (59 no total), typecheck, lint e build. No build de produção, com Supabase simulado no navegador: contas pelo teclado, mouse e toque, foco entre calculadora e quadro, duas abas com um só aviso, recarregar com o timer rodando, notificação do sistema com a página oculta simulada, larguras de 360 a 1366 px, tema claro e escuro. O som foi medido (pico de -12 dB, sem distorção), não avaliado de ouvido.

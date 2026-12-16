@@ -39,3 +39,11 @@ Aguarde a confirmação de salvamento, saia e abra a aplicação em outro navega
 ## Avaliação
 
 Use contas e quadros fictícios. Para conferir persistência, desenhe, insira uma imagem, aguarde o salvamento e recupere em contexto limpo. Para conferir permissões, convide uma segunda conta como visualizadora e tente editar; depois revogue o acesso. Não compartilhe credenciais de contas nem o painel administrativo do Supabase.
+
+## Calculadora e timer
+
+Ficam no canto superior direito do quadro.
+
+Na calculadora, funções já abrem os parênteses com o cursor dentro: `log` vira `log(|)`. Num expoente, o próximo operador sai sozinho; nas outras funções, use `)` ou a seta. O botão ƒ abre o modo científico. Pelo teclado, digite a conta ou o nome da função (`log`, `sen`, `raiz`, `pi`), Enter para o resultado e Ctrl+C para copiá-lo. Tocar numa conta anterior reaproveita o resultado. Ângulos começam em graus; a tecla "graus" troca para radianos.
+
+No timer, escolha Pomodoro, Timer ou Cronômetro. Clique no tempo para digitar: `25` são minutos, `1:30` é um minuto e meio. No cronômetro, "Avisar aos" dá um toque nesse tempo e continua contando. A pausa do Pomodoro começa sozinha; o próximo foco espera por você. O tempo segue ao sair do quadro ou recarregar, mas o Drawly precisa estar aberto para avisar. "Avisar também fora desta aba" liga a notificação do sistema.

@@ -29,7 +29,7 @@ export function ThemeToggle() {
   const label = theme === "dark" ? "Usar tema claro" : "Usar tema escuro";
   return (
     <button
-      className="chrome-button"
+      className="chrome-button theme-toggle"
       aria-label={label}
       title={label}
       onClick={onToggleTheme}

@@ -5,6 +5,7 @@ import {
   Footer,
   WelcomeScreen,
 } from "@excalidraw/excalidraw";
+import { BoardTools } from "./BoardTools";
 import { Brand } from "./Brand";
 import { ShareControls, ThemeToggle } from "./Sharing";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
@@ -17,6 +18,7 @@ import { CloudMenu, CloudIndicator } from "./EditorChrome";
 
 const renderSharing = () => (
   <div className="board-controls">
+    <BoardTools />
     <ThemeToggle />
     <ShareControls />
   </div>

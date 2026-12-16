@@ -11,3 +11,5 @@ Tema claro/escuro: botão no dashboard e dentro do quadro, ao lado de Compartilh
 Editor mantém a implementação oficial, os controles e a tela cheia. Voltar e renomear ficam no menu do quadro. Não reintroduzir cabeçalhos no editor.
 
 Acessibilidade: foco visível, nomes acessíveis, contraste, modais com foco protegido, navegação móvel sem overflow. Atribuições e licença do Excalidraw permanecem; formato .excalidraw e identificadores internos de compatibilidade não são marcas de produto.
+
+Calculadora e timer: botões no canto superior direito do quadro, um painel por vez, sem bloquear o desenho. No celular o painel vira uma folha embaixo. Com o timer rodando, o botão mostra anel e tempo; em janelas estreitas, só o anel. O som do aviso é sintetizado em `src/lib/chime.ts`, sem arquivo de áudio.
