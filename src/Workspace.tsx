@@ -15,6 +15,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Trophy,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -24,7 +25,9 @@ import { Avatar } from "./Avatar";
 import { BoardPreview } from "./BoardPreview";
 import { Brand } from "./Brand";
 import { FolderPeople } from "./FolderPeople";
+import { Friends } from "./Friends";
 import { PasswordDialog } from "./PasswordDialog";
+import { useFriends } from "./lib/friends";
 import { spaceLink } from "./lib/space";
 import type { useWorkspace } from "./useWorkspace";
 import {
@@ -77,6 +80,12 @@ export function Workspace({
     "Sua conta";
   const email = session.user.email || "";
 
+  const friends = useFriends(workspace.friendNews);
+  const requests = friends.friends?.pedidos.length ?? 0;
+  const friendStudying = !!friends.friends?.ranking.some(
+    (person) => person.estudando && person.id !== userId,
+  );
+  const showFriends = selected === "friends" && collaborationEnabled;
   const folder = folders.find((item) => item.id === selected);
   const peopleFolder = folders.find((item) => item.id === people);
   const folderId = folder?.id ?? null;
@@ -274,8 +283,10 @@ export function Workspace({
         <Brand />
         <nav aria-label="Organização dos quadros">
           <button
-            className={!folder ? "nav-item selected" : "nav-item"}
-            aria-current={!folder ? "page" : undefined}
+            className={
+              !folder && !showFriends ? "nav-item selected" : "nav-item"
+            }
+            aria-current={!folder && !showFriends ? "page" : undefined}
             onClick={() => selectFolder("all")}
           >
             <LayoutGrid size={17} aria-hidden="true" />
@@ -284,6 +295,30 @@ export function Workspace({
           </button>
           {collaborationEnabled && (
             <>
+              <button
+                className={showFriends ? "nav-item selected" : "nav-item"}
+                aria-current={showFriends ? "page" : undefined}
+                onClick={() => selectFolder("friends")}
+              >
+                <Trophy size={17} aria-hidden="true" />
+                Amigos
+                {requests > 0 ? (
+                  <span
+                    className="nav-count"
+                    aria-label={`${requests} pedidos de amizade`}
+                  >
+                    {requests}
+                  </span>
+                ) : (
+                  friendStudying && (
+                    <span
+                      className="online-dot"
+                      role="img"
+                      aria-label="Há amigos estudando"
+                    />
+                  )
+                )}
+              </button>
               <div className="sidebar-label">
                 <h2>Spaces</h2>
                 <button
@@ -339,10 +374,15 @@ export function Workspace({
         <div className="mobile-folders">
           <select
             aria-label="Escolher Space ou pasta"
-            value={folderId ?? "all"}
+            value={showFriends ? "friends" : (folderId ?? "all")}
             onChange={(event) => selectFolder(event.target.value)}
           >
             <option value="all">Todos os quadros</option>
+            {collaborationEnabled && (
+              <option value="friends">
+                {requests ? `Amigos (${requests})` : "Amigos"}
+              </option>
+            )}
             {sharedFolders.length > 0 && (
               <optgroup label="Spaces">
                 {sharedFolders.map((item) => (
@@ -381,191 +421,197 @@ export function Workspace({
             <FolderPlus size={17} />
           </button>
         </div>
-        <header className="page-heading">
-          <div className="page-title">
-            <h1>{folder?.nome || "Todos os quadros"}</h1>
-            {folder && collaborationEnabled && (
-              <button
-                className="folder-people"
-                aria-label={`Pessoas em ${folder.nome}`}
-                onClick={() => setPeople(folder.id)}
-              >
-                {folder.membros ? (
-                  <>
-                    <span className="avatar-stack">
-                      {folder.membros.slice(0, 5).map((member) => (
-                        <Avatar
-                          key={member.id}
-                          name={member.nome}
-                          offline={
-                            member.id !== userId &&
-                            !online(folder).has(member.id)
-                          }
-                        />
-                      ))}
-                    </span>
-                    {folder.membros.length === 1
-                      ? "Convidar"
-                      : `${folder.membros.length} pessoas`}
-                  </>
-                ) : (
-                  <>
-                    <UserPlus size={15} aria-hidden="true" />
-                    Compartilhar
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-          <div className="page-actions">
-            <label className="search-field">
-              <Search size={16} aria-hidden="true" />
-              <input
-                type="search"
-                placeholder="Buscar"
-                aria-label="Buscar quadros"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </label>
-            <span className="desktop-theme">{themeButton}</span>
-            <button
-              className="icon-button"
-              aria-label="Importar arquivo do Excalidraw"
-              title="Importar arquivo do Excalidraw"
-              disabled={busy}
-              onClick={() => importInput.current?.click()}
-            >
-              <ArrowDownToLine size={18} />
-            </button>
-            <input
-              ref={importInput}
-              type="file"
-              hidden
-              accept=".excalidraw,.json"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void importFile(file);
-              }}
-            />
-            <button onClick={() => void newBoard()} disabled={busy}>
-              {busy ? (
-                <LoaderCircle size={17} className="spin" />
-              ) : (
-                <Plus size={17} />
-              )}
-              Novo quadro
-            </button>
-          </div>
-        </header>
-        {error && (
-          <div className="notice error" role="alert">
-            <span>{error}</span>
-            <button className="text-button" onClick={() => void reload()}>
-              Tentar de novo
-            </button>
-          </div>
-        )}
-        {loading ? (
-          <div
-            className="board-grid"
-            role="status"
-            aria-label="Buscando quadros"
-          >
-            {[0, 1, 2].map((item) => (
-              <div key={item} className="board-preview loading" />
-            ))}
-          </div>
-        ) : visible.length ? (
-          <div className="board-grid">
-            {visible.map((board) => {
-              const friends = friendsIn(board);
-              const location = folders.find(
-                (item) => item.id === board.pasta_id,
-              );
-              const author =
-                board.proprietario_id !== userId &&
-                location?.membros?.find(
-                  (member) => member.id === board.proprietario_id,
-                )?.nome;
-              const deleting = board.estado === "excluindo";
-              return (
-                <article key={board.id} className="board-card">
-                  <button
-                    className="board-open"
-                    disabled={deleting}
-                    onClick={() => onOpen(board.id)}
-                    aria-label={`Abrir ${board.titulo}`}
-                  >
-                    <BoardPreview id={board.id} revision={board.revisao} />
-                  </button>
-                  {friends.length > 0 && (
-                    <div className="board-live">
-                      {friends.slice(0, 3).map((friend) => (
-                        <Avatar key={friend.id} name={friend.nome} />
-                      ))}
-                      <span className="truncate">
-                        {friends.length === 1
-                          ? `${friends[0].nome} está aqui`
-                          : `${friends.length} pessoas aqui`}
-                      </span>
-                    </div>
-                  )}
-                  <div className="board-info">
-                    <div>
-                      <h3 className="truncate" title={board.titulo}>
-                        {board.titulo}
-                      </h3>
-                      <p className="truncate">
-                        {deleting
-                          ? "Exclusão pendente"
-                          : [
-                              changedAt(board.atualizado_em),
-                              author && `por ${author}`,
-                              !folder && location?.nome,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                      </p>
-                    </div>
-                    {board.proprietario_id === userId && (
-                      <ActionMenu
-                        className="icon-button"
-                        label={`Ações do quadro ${board.titulo}`}
-                        items={boardItems(board)}
-                      >
-                        <MoreHorizontal size={17} aria-hidden="true" />
-                      </ActionMenu>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+        {showFriends ? (
+          <Friends userId={userId} data={friends} themeButton={themeButton} />
         ) : (
-          <div className="empty-state">
-            <h2>
-              {search
-                ? "Nenhum quadro encontrado"
-                : folder
-                  ? "Nenhum quadro aqui ainda"
-                  : "Comece com um quadro em branco"}
-            </h2>
-            <p>
-              {search
-                ? "Tente outro nome."
-                : folder?.membros
-                  ? "Crie o primeiro. Quem está no Space vê na hora."
-                  : folder
-                    ? "Crie um quadro ou mova um dos seus para cá."
-                    : "Ele é salvo sozinho e abre em qualquer computador."}
-            </p>
-            {!search && (
-              <button onClick={() => void newBoard()} disabled={busy}>
-                Novo quadro
-              </button>
+          <>
+            <header className="page-heading">
+              <div className="page-title">
+                <h1>{folder?.nome || "Todos os quadros"}</h1>
+                {folder && collaborationEnabled && (
+                  <button
+                    className="folder-people"
+                    aria-label={`Pessoas em ${folder.nome}`}
+                    onClick={() => setPeople(folder.id)}
+                  >
+                    {folder.membros ? (
+                      <>
+                        <span className="avatar-stack">
+                          {folder.membros.slice(0, 5).map((member) => (
+                            <Avatar
+                              key={member.id}
+                              name={member.nome}
+                              offline={
+                                member.id !== userId &&
+                                !online(folder).has(member.id)
+                              }
+                            />
+                          ))}
+                        </span>
+                        {folder.membros.length === 1
+                          ? "Convidar"
+                          : `${folder.membros.length} pessoas`}
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus size={15} aria-hidden="true" />
+                        Compartilhar
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+              <div className="page-actions">
+                <label className="search-field">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    type="search"
+                    placeholder="Buscar"
+                    aria-label="Buscar quadros"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </label>
+                <span className="desktop-theme">{themeButton}</span>
+                <button
+                  className="icon-button"
+                  aria-label="Importar arquivo do Excalidraw"
+                  title="Importar arquivo do Excalidraw"
+                  disabled={busy}
+                  onClick={() => importInput.current?.click()}
+                >
+                  <ArrowDownToLine size={18} />
+                </button>
+                <input
+                  ref={importInput}
+                  type="file"
+                  hidden
+                  accept=".excalidraw,.json"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void importFile(file);
+                  }}
+                />
+                <button onClick={() => void newBoard()} disabled={busy}>
+                  {busy ? (
+                    <LoaderCircle size={17} className="spin" />
+                  ) : (
+                    <Plus size={17} />
+                  )}
+                  Novo quadro
+                </button>
+              </div>
+            </header>
+            {error && (
+              <div className="notice error" role="alert">
+                <span>{error}</span>
+                <button className="text-button" onClick={() => void reload()}>
+                  Tentar de novo
+                </button>
+              </div>
             )}
-          </div>
+            {loading ? (
+              <div
+                className="board-grid"
+                role="status"
+                aria-label="Buscando quadros"
+              >
+                {[0, 1, 2].map((item) => (
+                  <div key={item} className="board-preview loading" />
+                ))}
+              </div>
+            ) : visible.length ? (
+              <div className="board-grid">
+                {visible.map((board) => {
+                  const friends = friendsIn(board);
+                  const location = folders.find(
+                    (item) => item.id === board.pasta_id,
+                  );
+                  const author =
+                    board.proprietario_id !== userId &&
+                    location?.membros?.find(
+                      (member) => member.id === board.proprietario_id,
+                    )?.nome;
+                  const deleting = board.estado === "excluindo";
+                  return (
+                    <article key={board.id} className="board-card">
+                      <button
+                        className="board-open"
+                        disabled={deleting}
+                        onClick={() => onOpen(board.id)}
+                        aria-label={`Abrir ${board.titulo}`}
+                      >
+                        <BoardPreview id={board.id} revision={board.revisao} />
+                      </button>
+                      {friends.length > 0 && (
+                        <div className="board-live">
+                          {friends.slice(0, 3).map((friend) => (
+                            <Avatar key={friend.id} name={friend.nome} />
+                          ))}
+                          <span className="truncate">
+                            {friends.length === 1
+                              ? `${friends[0].nome} está aqui`
+                              : `${friends.length} pessoas aqui`}
+                          </span>
+                        </div>
+                      )}
+                      <div className="board-info">
+                        <div>
+                          <h3 className="truncate" title={board.titulo}>
+                            {board.titulo}
+                          </h3>
+                          <p className="truncate">
+                            {deleting
+                              ? "Exclusão pendente"
+                              : [
+                                  changedAt(board.atualizado_em),
+                                  author && `por ${author}`,
+                                  !folder && location?.nome,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                          </p>
+                        </div>
+                        {board.proprietario_id === userId && (
+                          <ActionMenu
+                            className="icon-button"
+                            label={`Ações do quadro ${board.titulo}`}
+                            items={boardItems(board)}
+                          >
+                            <MoreHorizontal size={17} aria-hidden="true" />
+                          </ActionMenu>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="empty-state">
+                <h2>
+                  {search
+                    ? "Nenhum quadro encontrado"
+                    : folder
+                      ? "Nenhum quadro aqui ainda"
+                      : "Comece com um quadro em branco"}
+                </h2>
+                <p>
+                  {search
+                    ? "Tente outro nome."
+                    : folder?.membros
+                      ? "Crie o primeiro. Quem está no Space vê na hora."
+                      : folder
+                        ? "Crie um quadro ou mova um dos seus para cá."
+                        : "Ele é salvo sozinho e abre em qualquer computador."}
+                </p>
+                {!search && (
+                  <button onClick={() => void newBoard()} disabled={busy}>
+                    Novo quadro
+                  </button>
+                )}
+              </div>
+            )}
+          </>
         )}
       </main>
       {action && (

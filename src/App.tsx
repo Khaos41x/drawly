@@ -9,11 +9,12 @@ import { Workspace } from "./Workspace";
 import { useWorkspace } from "./useWorkspace";
 import { collaborationEnabled } from "./lib/features";
 import {
-  forgetSpace,
-  pendingSpace,
-  spaceInvite,
-  type SpaceInvite,
+  forgetInvite,
+  pendingInvite,
+  readInvite,
+  type Invite,
 } from "./lib/space";
+import { useStudyRecorder } from "./lib/friends";
 import { configured, friendlyError, supabase } from "./lib/supabase";
 
 const Editor = lazy(() => import("./Editor"));
@@ -53,17 +54,17 @@ export default function App() {
     }
   });
   const [space, setSpace] = useState(() =>
-    collaborationEnabled && configured ? pendingSpace() : "",
+    collaborationEnabled && configured ? pendingInvite() : "",
   );
-  const [spaceInfo, setSpaceInfo] = useState<SpaceInvite | null>();
+  const [spaceInfo, setSpaceInfo] = useState<Invite | null>();
   const [folder, setFolder] = useState("all");
   useEffect(() => {
     if (!space) return;
     let alive = true;
-    spaceInvite(space)
+    readInvite(space)
       .then((info) => {
         if (!alive) return;
-        if (!info) forgetSpace();
+        if (!info) forgetInvite();
         setSpaceInfo(info);
       })
       .catch((error: unknown) => {
@@ -144,7 +145,7 @@ export default function App() {
         error={
           authError ||
           (space && spaceInfo === null
-            ? "Este link de Space não vale mais. Peça um novo a quem convidou você."
+            ? "Este link não vale mais. Peça um novo a quem convidou você."
             : "")
         }
         themeButton={themeButton}
@@ -168,7 +169,7 @@ export default function App() {
         invite={spaceInfo}
         failure={authError}
         onDone={(id) => {
-          forgetSpace();
+          forgetInvite();
           setSpace("");
           if (!id) return;
           setActive(null);
@@ -211,6 +212,7 @@ function Home({
   themeButton: React.ReactNode;
 }) {
   const workspace = useWorkspace(session.user.id, active);
+  useStudyRecorder();
   if (!active)
     return (
       <Workspace
@@ -254,7 +256,7 @@ function Login({
   themeButton,
 }: {
   configured: boolean;
-  invite: SpaceInvite | null;
+  invite: Invite | null;
   error: string;
   themeButton: React.ReactNode;
 }) {

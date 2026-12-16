@@ -845,6 +845,102 @@ small:where(:not(.excalidraw *)) {
   display: grid;
 }
 
+/* Friends */
+.friends-page {
+  max-width: 680px;
+}
+.friends-page section {
+  margin-top: 36px;
+}
+.friends-page h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.friends-page .people-list {
+  margin-top: 8px;
+}
+.friends-hint {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ranking-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ranking-heading .segments {
+  width: 240px;
+}
+.friends-page .segments {
+  --key: var(--tint);
+}
+.ranking {
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+}
+.ranking[aria-busy="true"] {
+  min-height: 72px;
+}
+.ranking li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+}
+.ranking-place {
+  width: 18px;
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ranking li:first-child .ranking-place {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ranking .avatar {
+  width: 38px;
+  height: 38px;
+  font-size: 14px;
+}
+.ranking-person {
+  flex: 1;
+  min-width: 0;
+}
+.ranking-person > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.ranking-person small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ranking-time {
+  flex-shrink: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ranking-bar {
+  display: block;
+  height: 3px;
+  margin-top: 7px;
+  border-radius: 2px;
+  background: linear-gradient(var(--ink), var(--ink)) no-repeat var(--tint);
+  background-size: calc(var(--share) * 100%) 100%;
+}
+.ranking-gap {
+  width: 38px;
+  flex-shrink: 0;
+}
+
 /* Editor: the native interface with the violet accent replaced by neutrals.
    Drawing colors, canvas and tools stay native. */
 :root .excalidraw {
@@ -1607,6 +1703,69 @@ small:where(:not(.excalidraw *)) {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+.timer-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--key);
+  cursor: pointer;
+}
+.timer-group > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.timer-group strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.timer-group small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.timer-group input {
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  min-height: 0;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  appearance: none;
+  background: var(--key-press);
+  cursor: pointer;
+  transition: background 200ms;
+}
+.timer-group input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px #00000040;
+  transition: transform 200ms;
+}
+.timer-group input:checked {
+  background: var(--primary);
+}
+.timer-group input:checked::after {
+  background: var(--on-primary);
+  transform: translateX(16px);
+}
+.timer-error {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--danger);
+}
 .timer-actions {
   display: flex;
   gap: 6px;
@@ -1744,6 +1903,15 @@ small:where(:not(.excalidraw *)) {
   .page-title,
   .page-actions {
     flex: 1 1 100%;
+  }
+  .friends-page :is(.page-title, .page-actions) {
+    flex: 0 1 auto;
+  }
+  .ranking-heading .segments {
+    width: 200px;
+  }
+  .ranking-gap {
+    width: 44px;
   }
   .search-field {
     flex: 1;

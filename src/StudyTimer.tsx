@@ -9,10 +9,18 @@ import {
   reset,
   secondsOf,
   skipPause,
+  start,
 } from "./lib/timer";
 import type { Mode } from "./lib/timer";
-import { setTimer, startTimer, useTimer } from "./lib/timerStore";
-import { playChime } from "./lib/chime";
+import { setTimer, useTimer } from "./lib/timerStore";
+import {
+  control,
+  isRunning,
+  joinGroup,
+  leaveGroup,
+  useGroup,
+} from "./lib/groupTimer";
+import { playChime, prepareChime } from "./lib/chime";
 
 const MODES: [Mode, string][] = [
   ["focus", "Pomodoro"],
@@ -64,8 +72,16 @@ function DurationInput({
   );
 }
 
+function startTimer() {
+  prepareChime();
+  control((timer) => start(timer, Date.now()));
+}
+
 export function StudyTimer() {
   const { timer, now } = useTimer();
+  const group = useGroup();
+  const { space, joining, error } = group;
+  const others = group.others && isRunning(group.others) ? group.others : null;
   const [permission, setPermission] = useState(() =>
     "Notification" in window ? Notification.permission : "denied",
   );
@@ -91,7 +107,13 @@ export function StudyTimer() {
             key={key}
             type="button"
             aria-pressed={mode === key}
-            onClick={() => setTimer((t) => ({ ...reset(t), mode: key }))}
+            onClick={() =>
+              setTimer((t) => ({
+                ...reset(t),
+                mode: key,
+                group: key === "stopwatch" ? null : t.group,
+              }))
+            }
           >
             {label}
           </button>
@@ -182,6 +204,42 @@ export function StudyTimer() {
         )}
       </div>
 
+      {(timer.group || (space && (others || mode !== "stopwatch"))) && (
+        <label className="timer-group">
+          <span>
+            <strong className="truncate">
+              {others && !timer.group
+                ? "O grupo está estudando"
+                : "Estudar junto"}
+            </strong>
+            <small className="truncate">
+              {timer.group
+                ? "Os botões valem para todos"
+                : others
+                  ? `Começou com ${others.nome}`
+                  : `Com quem está em ${space?.nome}`}
+            </small>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={!!timer.group || joining}
+            onChange={(event) => {
+              if (!event.target.checked) leaveGroup();
+              else if (space) {
+                prepareChime();
+                void joinGroup(space.id);
+              }
+            }}
+          />
+        </label>
+      )}
+      {error && (
+        <p className="timer-error" role="alert">
+          {error}
+        </p>
+      )}
+
       <div className="timer-actions">
         <button
           type="button"
@@ -199,7 +257,7 @@ export function StudyTimer() {
           <button
             type="button"
             className="timer-main quiet"
-            onClick={() => setTimer(skipPause)}
+            onClick={() => control(skipPause)}
           >
             Pular pausa
           </button>
@@ -207,7 +265,7 @@ export function StudyTimer() {
           <button
             type="button"
             className="timer-main quiet"
-            onClick={() => setTimer((t) => hold(t, Date.now()))}
+            onClick={() => control((t) => hold(t, Date.now()))}
           >
             Pausar
           </button>
@@ -225,7 +283,7 @@ export function StudyTimer() {
           <button
             type="button"
             className="timer-end"
-            onClick={() => setTimer(reset)}
+            onClick={() => control(reset)}
           >
             {mode === "stopwatch" ? "Zerar" : "Encerrar"}
           </button>

@@ -47,3 +47,13 @@ Ficam no canto superior direito do quadro.
 Na calculadora, funções já abrem os parênteses com o cursor dentro: `log` vira `log(|)`. Num expoente, o próximo operador sai sozinho; nas outras funções, use `)` ou a seta. O botão ƒ abre o modo científico. Pelo teclado, digite a conta ou o nome da função (`log`, `sen`, `raiz`, `pi`), Enter para o resultado e Ctrl+C para copiá-lo. Tocar numa conta anterior reaproveita o resultado. Ângulos começam em graus; a tecla "graus" troca para radianos.
 
 No timer, escolha Pomodoro, Timer ou Cronômetro. Clique no tempo para digitar: `25` são minutos, `1:30` é um minuto e meio. No cronômetro, "Avisar aos" dá um toque nesse tempo e continua contando. A pausa do Pomodoro começa sozinha; o próximo foco espera por você. O tempo segue ao sair do quadro ou recarregar, mas o Drawly precisa estar aberto para avisar. "Avisar também fora desta aba" liga a notificação do sistema.
+
+## Amigos e ranking de estudo
+
+Em Amigos, escolha Convidar e envie o link: quem abrir e aceitar vira seu amigo. Quem divide um Space com você aparece em "Dos seus Spaces" e pode receber um pedido. O ranking mostra o tempo de hoje, da semana (a partir de segunda) ou total, e quem está estudando agora. Só amigos veem seu tempo. O dia vira à meia-noite de Brasília para todos.
+
+Conta o tempo com o timer dos quadros rodando: foco do Pomodoro, Timer e Cronômetro. Pausas não contam. O Drawly precisa estar aberto e com internet; depois de cinco minutos sem conexão, ou com ele fechado, o tempo deixa de somar.
+
+## Estudar junto
+
+Num quadro de um Space com mais alguém, abra o timer e ligue "Estudar junto". Quem está com o Drawly aberto recebe um aviso e pode entrar no mesmo tempo, mesmo depois do começo. Iniciar, pausar e encerrar valem para o grupo. Para sair sem interromper os outros, desligue a chave: seu tempo continua só com você. O cronômetro é sempre individual.

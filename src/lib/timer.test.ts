@@ -8,6 +8,7 @@ import {
   parseDuration,
   secondsOf,
   start,
+  studying,
 } from "./timer";
 import type { Timer } from "./timer";
 
@@ -15,6 +16,13 @@ const min = 60_000;
 const at = (over: Partial<Timer>) => start({ ...initialTimer, ...over }, 0);
 
 group("timer", () => {
+  it("só foco, timer e cronômetro contando valem como estudo", () => {
+    expect(studying(initialTimer)).toBe(false);
+    expect(studying(at({}))).toBe(true);
+    expect(studying(at({ phase: "pause" }))).toBe(false);
+    expect(studying(at({ mode: "stopwatch" }))).toBe(true);
+    expect(studying(hold(at({}), min))).toBe(false);
+  });
   it("conta, pausa e retoma sem perder tempo", () => {
     let timer = at({ mode: "timer", duration: 10 * min });
     timer = hold(timer, 4 * min);

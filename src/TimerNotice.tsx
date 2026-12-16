@@ -29,6 +29,17 @@ export function TimerNotice() {
             <strong>{notice.title}</strong>
             <span>{notice.body}</span>
           </div>
+          {notice.join && (
+            <button
+              type="button"
+              onClick={() => {
+                notice.join?.();
+                dismissNotice();
+              }}
+            >
+              Entrar
+            </button>
+          )}
           <button
             type="button"
             className="icon-button"

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { listWorkspace } from "./lib/cloud";
 import { collaborationEnabled } from "./lib/features";
+import { setSpace, syncGroup } from "./lib/groupTimer";
 import { client, friendlyError } from "./lib/supabase";
 import type { Board, Folder } from "./lib/model";
 
@@ -18,6 +19,8 @@ export function useWorkspace(userId: string, openBoard: string | null) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [presence, setPresence] = useState<Record<string, Presence[]>>({});
+  // Counts the news about friends: requests, and who starts or stops studying.
+  const [friendNews, setFriendNews] = useState(0);
   const latestRequest = useRef(0);
   const reload = useCallback(async () => {
     const request = ++latestRequest.current;
@@ -73,21 +76,29 @@ export function useWorkspace(userId: string, openBoard: string | null) {
         }, 300);
       };
       channel.on("broadcast", { event: "mudou" }, scheduleReload);
-      if (folder)
-        channel.on("presence", { event: "sync" }, () =>
-          setPresence((previous) => ({
-            ...previous,
-            [folder]: Object.values(channel.presenceState<Presence>()).flat(),
-          })),
+      if (!folder)
+        channel.on("broadcast", { event: "amigos" }, () =>
+          setFriendNews((count) => count + 1),
         );
+      else
+        channel
+          .on("broadcast", { event: "timer" }, () => void syncGroup(userId))
+          .on("presence", { event: "sync" }, () =>
+            setPresence((previous) => ({
+              ...previous,
+              [folder]: Object.values(channel.presenceState<Presence>()).flat(),
+            })),
+          );
       channels.current.set(topic, channel);
       channel.subscribe((status) => {
         if (status !== "SUBSCRIBED") return;
         track(topic, channel);
         scheduleReload();
+        if (folder) void syncGroup();
+        else setFriendNews((count) => count + 1);
       });
     },
-    [reload, track],
+    [reload, track, userId],
   );
   // Serialized: the client returns a channel that is still closing when the
   // same topic is requested again.
@@ -131,5 +142,20 @@ export function useWorkspace(userId: string, openBoard: string | null) {
     channels.current.forEach((channel, topic) => track(topic, channel));
   }, [openBoard, openFolder, track]);
 
-  return { boards, folders, loading, error, setError, presence, reload };
+  const space = folders.find((folder) => folder.id === openFolder);
+  const company = (space?.membros?.length ?? 0) > 1;
+  useEffect(() => {
+    setSpace(space && company ? { id: space.id, nome: space.nome } : null);
+  }, [space, company]);
+
+  return {
+    boards,
+    folders,
+    loading,
+    error,
+    setError,
+    presence,
+    reload,
+    friendNews,
+  };
 }

@@ -8,6 +8,10 @@
     {
       "source": "/s/:codigo",
       "destination": "/space.html"
+    },
+    {
+      "source": "/a/:codigo",
+      "destination": "/friend.html"
     }
   ],
   "headers": [
@@ -38,7 +42,7 @@
       ]
     },
     {
-      "source": "/s/(.*)",
+      "source": "/(s|a)/(.*)",
       "headers": [
         {
           "key": "Referrer-Policy",

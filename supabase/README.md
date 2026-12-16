@@ -1,8 +1,8 @@
 # Banco Drawly
 
-As seis migrations versionadas, em ordem, são a fonte do modelo físico. Aplicar uma vez,
+As sete migrations versionadas, em ordem, são a fonte do modelo físico. Aplicar uma vez,
 em projeto Supabase novo e dedicado; não recria os schemas gerenciados auth/storage.
-As oito tabelas públicas possuem RLS e somente SELECT direto para authenticated (nenhum acesso direto em `convites_pasta`).
+As doze tabelas públicas possuem RLS e somente SELECT direto para authenticated (nenhum acesso direto em `convites_pasta`, `amizades`, `convites_amizade`, `estudos` e `timers_pasta`).
 Escritas passam por funções pequenas com verificação explícita de auth.uid(),
 search_path vazio e EXECUTE restrito. O frontend não utiliza credencial privilegiada.
 

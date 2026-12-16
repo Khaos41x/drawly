@@ -1,14 +1,18 @@
 import { useSyncExternalStore } from "react";
-import { playChime, prepareChime } from "./chime";
-import { advance, elapsedOf, initialTimer, start, targetOf } from "./timer";
+import { playChime } from "./chime";
+import { advance, elapsedOf, initialTimer, studying, targetOf } from "./timer";
 import type { Notice, Timer } from "./timer";
 
 // One clock for the whole app: it survives leaving the board and reloading.
 const STORAGE_KEY = "drawly-timer";
+type Toast = Pick<Notice, "title" | "body"> & {
+  /** A focus of the Space that can be joined from the notice. */
+  join?: () => void;
+};
 interface View {
   timer: Timer;
   now: number;
-  notice: Notice | null;
+  notice: Toast | null;
 }
 
 function read(fallback: Timer): Timer {
@@ -53,9 +57,10 @@ function schedule() {
   worker.postMessage(due === null || lastUsed ? due : due + STANDBY);
 }
 
-export function setTimer(change: (timer: Timer) => Timer) {
+/** `used` is false when the change came from a friend, not from this tab. */
+export function setTimer(change: (timer: Timer) => Timer, used = true) {
   const timer = change(view.timer);
-  lastUsed = true;
+  lastUsed ||= used;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(timer));
   } catch {
@@ -64,10 +69,8 @@ export function setTimer(change: (timer: Timer) => Timer) {
   publish({ timer });
   schedule();
 }
-export function startTimer() {
-  prepareChime();
-  setTimer((timer) => start(timer, Date.now()));
-}
+export const currentTimer = () => view.timer;
+export const showNotice = (notice: Toast) => publish({ notice });
 export const dismissNotice = () => publish({ notice: null });
 
 function check() {
@@ -83,7 +86,7 @@ function check() {
   }
 }
 
-function notifySystem({ title, body }: Notice) {
+function notifySystem({ title, body }: Toast) {
   if (!("Notification" in window) || Notification.permission !== "granted")
     return;
   try {
@@ -116,3 +119,6 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 export const useTimer = () => useSyncExternalStore(subscribe, () => view);
+/** Changes only when counting starts or stops, not on every tick. */
+export const useStudying = () =>
+  useSyncExternalStore(subscribe, () => studying(view.timer));

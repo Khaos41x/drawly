@@ -356,3 +356,9 @@ Projeto Vercel `usedrawly`, ligado ao GitHub, com produção na `main` depois de
 Publicado pela `main`, com autorização do usuário. Sem dependência nova e sem mudança no banco; timer e preferências ficam no navegador.
 
 Testado: 45 casos novos no Vitest (59 no total), typecheck, lint e build. No build de produção, com Supabase simulado no navegador: contas pelo teclado, mouse e toque, foco entre calculadora e quadro, duas abas com um só aviso, recarregar com o timer rodando, notificação do sistema com a página oculta simulada, larguras de 360 a 1366 px, tema claro e escuro. O som foi medido (pico de -12 dB, sem distorção), não avaliado de ouvido.
+
+### Amigos, ranking de estudo e timer em grupo — 16/12/2026
+
+Branch `feat/amigos-ranking`. Não publicado: a migration 202612160001 ainda não foi aplicada no Supabase remoto e precisa entrar antes do site.
+
+Testado localmente: 8 casos em PostgreSQL/PGlite (`scripts/test-friends-db.mjs`) e 12 cenários em `scripts/test-friends-browser.mjs`, com até três pessoas em contextos Chrome separados sobre o mesmo PGlite, com as migrations reais; Auth e Realtime são substitutos. Não testado: Supabase remoto, Safari/Firefox, aba em segundo plano por horas.

@@ -13,3 +13,5 @@ Editor mantém a implementação oficial, os controles e a tela cheia. Voltar e 
 Acessibilidade: foco visível, nomes acessíveis, contraste, modais com foco protegido, navegação móvel sem overflow. Atribuições e licença do Excalidraw permanecem; formato .excalidraw e identificadores internos de compatibilidade não são marcas de produto.
 
 Calculadora e timer: botões no canto superior direito do quadro, um painel por vez, sem bloquear o desenho. No celular o painel vira uma folha embaixo. Com o timer rodando, o botão mostra anel e tempo; em janelas estreitas, só o anel. O som do aviso é sintetizado em `src/lib/chime.ts`, sem arquivo de áudio.
+
+Amigos: uma coluna de leitura, sem cartões nem medalhas. A barra fina compara com quem está na frente; avatar preenchido quer dizer "estudando agora". No timer em grupo, os botões valem para todos e a chave vale só para a pessoa.

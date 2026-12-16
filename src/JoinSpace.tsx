@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Brand } from "./Brand";
-import { joinSpace, type SpaceInvite } from "./lib/space";
+import { acceptInvite, type Invite } from "./lib/space";
 import { friendlyError } from "./lib/supabase";
 
 export function JoinSpace({
@@ -12,7 +12,7 @@ export function JoinSpace({
 }: {
   code: string;
   /** undefined while loading, null when the link is no longer valid. */
-  invite: SpaceInvite | null | undefined;
+  invite: Invite | null | undefined;
   /** The invite could not be read, for example without connection. */
   failure: string;
   onDone: (folder: string | null) => void;
@@ -31,14 +31,16 @@ export function JoinSpace({
       <Brand />
       <h1>
         {invite
-          ? invite.nome
+          ? (invite.nome ?? `${invite.dono} quer adicionar você`)
           : failure
             ? "Não foi possível abrir o convite"
             : "Este link não vale mais"}
       </h1>
       <p>
         {invite
-          ? `${invite.dono} convidou você para desenhar neste Space. Todos veem seu nome e os quadros que você criar aqui.`
+          ? !invite.nome
+            ? "Cada pessoa passa a ver o tempo de estudo da outra no ranking."
+            : `${invite.dono} convidou você para desenhar neste Space. Todos veem seu nome e os quadros que você criar aqui.`
           : failure || "Peça um novo a quem convidou você."}
       </p>
       {error && (
@@ -52,7 +54,7 @@ export function JoinSpace({
           onClick={() => {
             setBusy(true);
             setError("");
-            joinSpace(code)
+            acceptInvite(code)
               .then(onDone)
               .catch((cause: unknown) => {
                 setError(friendlyError(cause));
@@ -61,7 +63,7 @@ export function JoinSpace({
           }}
         >
           {busy && <LoaderCircle size={16} className="spin" />}
-          Entrar no Space
+          {invite.nome ? "Entrar no Space" : "Aceitar amizade"}
         </button>
       )}
       <button

@@ -10,7 +10,7 @@
 - [SQL PostgreSQL completo](entrega/Banco.sql) · [Migrations incrementais](supabase/migrations) · [Dicionário de dados](docs/dicionario-dados.md)
 - **[Aplicação funcionando](https://usedrawly.vercel.app)** — acesso pelo GitHub; quadros privados.
 
-O pacote acadêmico em `entrega/` é de 04/12/2026 e descreve seis tabelas; as migrations de 15/12 acrescentam `participantes_pasta` e `convites_pasta`, ainda fora do PDF, do DER e do Banco.sql.
+O pacote acadêmico em `entrega/` é de 04/12/2026 e descreve seis tabelas; as migrations de 15/12 acrescentam `participantes_pasta` e `convites_pasta`, e a de 16/12 acrescenta `amizades`, `convites_amizade`, `estudos` e `timers_pasta`, ainda fora do PDF, do DER e do Banco.sql.
 
 O modelo entregue possui seis tabelas de domínio e depende da identidade gerenciada pelo Supabase Auth. O SQL inclui estrutura, constraints, índices, funções e políticas de segurança; requer Supabase/PostgreSQL com Auth, Storage e Realtime. Não executar os stubs locais de testes na nuvem. Evidências e distinção entre testes locais/remotos em [PROGRESS.md](PROGRESS.md); desempenho em [PERFORMANCE.md](PERFORMANCE.md). Credenciais administrativas e dados privados não fazem parte da entrega.
 
@@ -55,7 +55,7 @@ O teste de banco local usa PostgreSQL/PGlite e substitutos SQL mínimos de Auth/
 
 Veja `supabase/README.md` e `docs/modelo/contrato-api.md`. Aplicar as migrations versionadas em ordem; as migrations de 03/12 e 15/12 são incrementais sobre o projeto existente. Nunca aplicar os stubs de teste na nuvem. Configurar GitHub OAuth, callback fornecido pelo Supabase e redirects do frontend; segredo OAuth fica no painel Supabase, nunca em VITE_*.
 
-Tabelas: `perfis`, `pastas`, `quadros`, `arquivos_quadro`, `participantes_quadro`, `participantes_pasta`, `convites_quadro` e `convites_pasta`. Auth mantém credenciais; cenas ficam em JSONB sem bytes, imagens em bucket privado. RLS impõe isolamento. Escritas via RPC validam proprietário e revisão; não conceder DML direto ao cliente.
+Tabelas: `perfis`, `pastas`, `quadros`, `arquivos_quadro`, `participantes_quadro`, `participantes_pasta`, `convites_quadro`, `convites_pasta`, `amizades`, `convites_amizade`, `estudos` e `timers_pasta`. Auth mantém credenciais; cenas ficam em JSONB sem bytes, imagens em bucket privado. RLS impõe isolamento. Escritas via RPC validam proprietário e revisão; não conceder DML direto ao cliente.
 
 ## Autenticação e colaboração
 

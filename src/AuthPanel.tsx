@@ -7,14 +7,14 @@ import {
   signupEnabled,
   validateCredentials,
 } from "./lib/auth";
-import type { SpaceInvite } from "./lib/space";
+import type { Invite } from "./lib/space";
 
 export function AuthPanel({
   ready,
   invite,
 }: {
   ready: boolean;
-  invite: SpaceInvite | null;
+  invite: Invite | null;
 }) {
   // An invited person usually has no account yet.
   const [mode, setMode] = useState<"login" | "signup">(
@@ -87,14 +87,14 @@ export function AuthPanel({
     <div className="auth-panel">
       <h1>
         {invite
-          ? invite.nome
+          ? (invite.nome ?? `${invite.dono} quer adicionar você`)
           : signup
             ? "Crie sua conta"
             : "Suas ideias, sempre com você."}
       </h1>
       <p className="auth-lead">
         {invite
-          ? `${invite.dono} convidou você para desenhar neste Space. ${signup ? "Crie sua conta para entrar." : "Entre na sua conta."}`
+          ? `${invite.dono} convidou você para ${invite.nome ? "desenhar neste Space" : "estudar e desenhar junto"}. ${signup ? "Crie sua conta para entrar." : "Entre na sua conta."}`
           : signup
             ? "Leva menos de um minuto."
             : "Desenhe sozinho ou com seus amigos, em qualquer computador."}

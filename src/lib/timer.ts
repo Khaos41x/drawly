@@ -16,6 +16,8 @@ export interface Timer {
   phase: "focus" | "pause";
   round: number;
   sound: boolean;
+  /** The Space this clock follows, and the last change of it applied here. */
+  group: { folder: string; version: number; at: number } | null;
 }
 export interface Notice {
   title: string;
@@ -37,7 +39,13 @@ export const initialTimer: Timer = {
   phase: "focus",
   round: 0,
   sound: true,
+  group: null,
 };
+
+/** A pause is not study time. */
+export const studying = (timer: Timer) =>
+  timer.startedAt !== null &&
+  !(timer.mode === "focus" && timer.phase === "pause");
 
 /** When the current count ends, or null for an open stopwatch. */
 export function targetOf(timer: Timer): number | null {
@@ -130,6 +138,42 @@ export function advance(
       };
     }
   }
+}
+
+/** The clock of a Space, as the server tells it. */
+export interface SharedTimer {
+  pasta: string;
+  autor: string;
+  nome: string;
+  versao: number;
+  modo: "focus" | "timer";
+  ritmo: 25 | 50;
+  fase: "focus" | "pause";
+  rodada: number;
+  duracao_ms: number;
+  ativo: boolean;
+  correndo: boolean;
+  decorrido_ms: number;
+}
+/** The shared clock on top of this person's own settings. */
+export function follow(timer: Timer, shared: SharedTimer, now: number): Timer {
+  const group = { folder: shared.pasta, version: shared.versao, at: now };
+  return advance(
+    {
+      ...timer,
+      group,
+      mode: shared.modo,
+      rhythm: shared.ritmo,
+      phase: shared.fase,
+      round: shared.rodada,
+      duration: shared.duracao_ms,
+      active: shared.ativo,
+      alerted: false,
+      elapsed: shared.correndo ? 0 : shared.decorrido_ms,
+      startedAt: shared.correndo ? now - shared.decorrido_ms : null,
+    },
+    now,
+  ).timer;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");

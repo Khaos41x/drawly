@@ -58,3 +58,7 @@ Credenciais fictícias e administrativas de teste ficam fora do Git, protegidas 
 Código funcional: fea9693. Pages principal f6394cdf-123b-41c4-abe1-a7c99b38f1a8; compatibilidade do endereço anterior f166ec64-ae4c-47bd-a0dc-ba25ebb3a9bb, mesmo build. HTTPS e hashes HTML/JS/CSS verificados no principal; HTML igual no legado. GitHub OAuth real retornou ao dashboard em produção sem abrir/alterar quadros reais.
 
 Baseline anterior 8fd5ffb / Pages a8e2c2b9 preservada. Não remover migrations ou participantes para voltar frontend: cliente anterior continua funcional em quadros pessoais, mas sua RPC antiga rejeita alterações em compartilhados para impedir perda de dados. Nesse rollback, quadros compartilhados exigem restaurar o frontend novo para editar; dados duráveis permanecem intactos.
+
+### Amigos, tempo de estudo e timer em grupo
+
+O link `/a/<código>` firma a amizade quando a outra pessoa aceita; visitantes veem só o nome de quem convida. Pedido direto só é possível a quem divide um Space. Desfazer a amizade troca o link de quem desfez. O cliente só informa se o timer está contando (`drawly_estudo_marcar`, a cada minuto); o servidor calcula as horas e descarta intervalos acima de cinco minutos. Isso impede inventar horas, mas não prova que a pessoa estava estudando. Início e fim avisam os amigos pelo canal `drawly-perfil:<id>`; mudanças do timer em grupo avisam pelo canal do Space. Os avisos não carregam dados.

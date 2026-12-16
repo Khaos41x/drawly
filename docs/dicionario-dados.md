@@ -143,3 +143,6 @@ Restrições:
 - quadros_revisao_check: CHECK ((revisao >= 0))
 - quadros_titulo_check: CHECK ((((titulo)::text = btrim((titulo)::text)) AND ((char_length((titulo)::text) >= 1) AND (char_length((titulo)::text) <= 200))))
 
+## amizades, convites_amizade, estudos e timers_pasta
+
+Acrescentadas em 16/12/2026 (migration 202612160001), com a descrição de cada coluna em `comment on column`. Nenhuma tem acesso direto pela API. `amizades` guarda uma linha por par, pendente enquanto `aceita_em` é nulo. `convites_amizade` guarda o link atual de cada pessoa. `estudos` guarda períodos medidos pelo relógio do servidor, no máximo um aberto por pessoa. `timers_pasta` guarda o último estado do timer em grupo de cada Space.
