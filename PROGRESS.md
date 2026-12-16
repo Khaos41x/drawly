@@ -359,6 +359,6 @@ Testado: 45 casos novos no Vitest (59 no total), typecheck, lint e build. No bui
 
 ### Amigos, ranking de estudo e timer em grupo — 16/12/2026
 
-Branch `feat/amigos-ranking`. Não publicado: a migration 202612160001 ainda não foi aplicada no Supabase remoto e precisa entrar antes do site.
+Publicado pela `main`, com autorização do usuário. Migration 202612160001 aplicada antes no Supabase remoto pelo SQL Editor, com hash do texto igual ao do arquivo.
 
-Testado localmente: 8 casos em PostgreSQL/PGlite (`scripts/test-friends-db.mjs`) e 12 cenários em `scripts/test-friends-browser.mjs`, com até três pessoas em contextos Chrome separados sobre o mesmo PGlite, com as migrations reais; Auth e Realtime são substitutos. Não testado: Supabase remoto, Safari/Firefox, aba em segundo plano por horas.
+Testado localmente: 8 casos em PostgreSQL/PGlite (`scripts/test-friends-db.mjs`) e 12 cenários em `scripts/test-friends-browser.mjs`, com até três pessoas em contextos Chrome separados sobre o mesmo PGlite, com as migrations reais; Auth e Realtime são substitutos. No Supabase remoto, um ensaio com duas contas fictícias em transação desfeita confirmou amizade, ranking, timer em grupo, permissões e avisos. Não testado: duas contas reais ao vivo no site, Safari/Firefox, aba em segundo plano por horas.
