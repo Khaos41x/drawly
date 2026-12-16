@@ -1827,9 +1827,16 @@ small:where(:not(.excalidraw *)) {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    /* Repeating at that duration would flicker on every frame. */
+    animation-iteration-count: 1 !important;
     /* A nonzero duration would create width/transform transitions on the
        native text editor, whose default transition-property is "all". */
     transition-duration: 0s !important;
     scroll-behavior: auto !important;
+  }
+  /* A text cursor blinks at its usual pace even with animations off. */
+  .calc-line:focus .calc-caret::after {
+    animation-duration: 1.1s !important;
+    animation-iteration-count: infinite !important;
   }
 }
