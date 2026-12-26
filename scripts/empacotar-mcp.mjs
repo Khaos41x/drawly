@@ -1,0 +1,71 @@
+// Gera outputs/drawly-mcp, a pasta pronta para `npm publish`.
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { empacotar } from "../mcp/editor.mjs";
+
+const VERSAO = "0.1.0";
+const destino = "outputs/drawly-mcp";
+const sdk = "node_modules/@excalidraw/excalidraw";
+const instalada = (nome) => JSON.parse(readFileSync(`node_modules/${nome}/package.json`, "utf8")).version;
+
+rmSync(destino, { recursive: true, force: true });
+mkdirSync(destino, { recursive: true });
+cpSync("mcp", `${destino}/mcp`, {
+  recursive: true,
+  filter: (arquivo) => !/(teste[\w-]*\.mjs|pagina\.js|pintura\.mjs|README\.md)$/.test(arquivo),
+});
+writeFileSync(`${destino}/mcp/pagina.pronta.js`, await empacotar());
+// Xiaolai tem 13 MB e só serve para chinês.
+cpSync(`${sdk}/dist/prod/fonts`, `${destino}/mcp/fontes`, { recursive: true, filter: (a) => !a.includes("Xiaolai") });
+cpSync(".env.vercel", `${destino}/.env.vercel`);
+cpSync("LICENSE-EXCALIDRAW", `${destino}/LICENSE-EXCALIDRAW`);
+cpSync("public/FONT-NOTICES.txt", `${destino}/FONT-NOTICES.txt`);
+writeFileSync(
+  `${destino}/package.json`,
+  JSON.stringify(
+    {
+      name: "drawly-mcp",
+      version: VERSAO,
+      description: "MCP do Drawly: a IA lê, desenha e pinta nos seus quadros.",
+      type: "module",
+      license: "UNLICENSED",
+      repository: { type: "git", url: "git+https://github.com/Khaos41x/drawly.git" },
+      bin: { "drawly-mcp": "mcp/bin.mjs" },
+      files: ["mcp", ".env.vercel", "LICENSE-EXCALIDRAW", "FONT-NOTICES.txt"],
+      engines: { node: ">=22.12.0" },
+      dependencies: Object.fromEntries(
+        ["@dagrejs/dagre", "@modelcontextprotocol/sdk", "@supabase/supabase-js", "playwright-core", "zod"].map((n) => [n, instalada(n)]),
+      ),
+    },
+    null,
+    2,
+  ),
+);
+writeFileSync(
+  `${destino}/README.md`,
+  `# drawly-mcp
+
+A IA lê, desenha e pinta nos seus quadros do [Drawly](https://usedrawly.vercel.app/).
+
+Requer Node 22.12 ou mais novo e Chrome ou Edge.
+
+## Claude Code
+
+\`\`\`
+npx -y drawly-mcp entrar
+claude mcp add drawly --scope user -- npx -y drawly-mcp
+\`\`\`
+
+## Claude Desktop
+
+Em Configurações > Desenvolvedor > Editar configuração:
+
+\`\`\`json
+{ "mcpServers": { "drawly": { "command": "npx", "args": ["-y", "drawly-mcp"] } } }
+\`\`\`
+
+No Windows, use \`"command": "cmd"\` e \`"args": ["/c", "npx", "-y", "drawly-mcp"]\`.
+
+Cada pessoa entra com a própria conta. A sessão fica em \`~/.drawly-mcp\`; não compartilhe essa pasta.
+`,
+);
+console.log(destino);

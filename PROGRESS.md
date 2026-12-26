@@ -362,3 +362,11 @@ Testado: 45 casos novos no Vitest (59 no total), typecheck, lint e build. No bui
 Publicado pela `main`, com autorização do usuário. Migration 202612160001 aplicada antes no Supabase remoto pelo SQL Editor, com hash do texto igual ao do arquivo.
 
 Testado localmente: 8 casos em PostgreSQL/PGlite (`scripts/test-friends-db.mjs`) e 12 cenários em `scripts/test-friends-browser.mjs`, com até três pessoas em contextos Chrome separados sobre o mesmo PGlite, com as migrations reais; Auth e Realtime são substitutos. No Supabase remoto, um ensaio com duas contas fictícias em transação desfeita confirmou amizade, ranking, timer em grupo, permissões e avisos. Não testado: duas contas reais ao vivo no site, Safari/Firefox, aba em segundo plano por horas.
+
+### MCP do Drawly — 26/12/2026
+
+Branch `feat/mcp-drawly`; site e banco sem mudança. Servidor MCP local em `mcp/`, com a conta da própria pessoa e as mesmas RPCs do site. A versão 0.1.0 está no npm como `drawly-mcp`, publicada pelo usuário; arrumar, diagrama, planta, wireframe, transcrever, texto, estilo, apresentação e imagens ainda não estão nela.
+
+Testado localmente: 25 casos em `npm run test:mcp`, com cliente MCP, SDK no Chrome e migrations reais em PostgreSQL/PGlite; Storage e Openverse simulados. Também typecheck, lint e 63 Vitest. A busca no Openverse foi conferida no serviço real.
+
+No Supabase remoto, com a conta do usuário: login, listar, criar, ler, desenhar, pintar e desfazer. Pacote instalado do zero por `npx` no Windows. Não testado: funções novas e envio de imagens no Supabase remoto, Mac, Linux e quadro compartilhado real.

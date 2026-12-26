@@ -11,3 +11,5 @@ brModelo é ferramenta externa de Carlos Henrique Cândido e colaboradores, disp
 Na versão anterior 0.18.1 foi aplicado um backport localizado de getEditorPlacement do projeto original, sob a mesma licença MIT. A geometria agora é fornecida pelo pacote oficial atualizado; os arquivos anteriores permanecem como histórico, sem aplicação no build atual. Fonte e commit: docs/editor-stability.md.
 
 A versão atual preserva somente a reserva de largura antes de input/paste em scripts/editor-caret-reserve.mjs, aplicada por scripts/patch-editor-reserve.mjs com verificação da versão exata. Esse código específico do Excalidraw Cloud deriva da integração anterior; não é apresentado como cópia integral do upstream. Texto, seleção, ferramentas, renderização e histórico permanecem implementados pelo editor oficial. Avaliação do SDK e fontes primárias adicionais: PERFORMANCE.md.
+
+A letra cursiva do MCP usa a fonte de traço único EMS Allure (`mcp/EMSAllure.svg`), sob SIL Open Font License 1.1. O MCP também usa `@dagrejs/dagre`, sob licença MIT, para posicionar diagramas.
