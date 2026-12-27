@@ -373,18 +373,14 @@ No Supabase remoto, com a conta do usuário: login, listar, criar, ler, desenhar
 
 ### Drawly 2.0 — 27/12/2026
 
-Branch `feat/drawly-2`. Nada publicado: site, Supabase remoto e npm continuam como estavam. Inclui a branch `feat/mcp-drawly`.
+Publicado pela `main`, com autorização do usuário. Migration 202612270001 aplicada antes no Supabase remoto pelo SQL Editor, com hash do texto igual ao do arquivo; os quadros existentes ficaram idênticos (mesma impressão digital antes e depois). Inclui a branch `feat/mcp-drawly`.
 
 Entrou: página inicial nova, Início com busca e histórico, documento ao lado do quadro, comentários e menções, Kanban (um só no quadro e na página), texto que vira diagrama, ícones, IA da própria pessoa com proposta antes de mudar, celular, GitHub, foto em camadas e MCP 0.2.0 com `guia`. Migration nova: `202612270001_drawly_2.sql`, com sete tabelas, todas com RLS.
 
-Para colocar em produção, nesta ordem:
-
-1. Aplicar `supabase/migrations/202612270001_drawly_2.sql` no Supabase remoto. O site novo não funciona sem ela.
-2. Juntar `feat/drawly-2` na `main`; a Vercel publica sozinha.
-3. `npm run mcp:pacote` e `npm publish` em `outputs/drawly-mcp`. O comando `npx drawly-mcp conectar`, que o site mostra, só existe na 0.2.0.
+Falta publicar a 0.2.0 no npm (`npm publish` em `outputs/drawly-mcp`, com o 2FA do usuário). O comando `npx drawly-mcp conectar`, que o site mostra, só existe nela.
 
 Testado localmente: 82 Vitest; PostgreSQL/PGlite com as migrations reais; 32 casos do MCP; 11 percursos em `scripts/test-estudio.mjs` e 12 em `scripts/test-friends-browser.mjs`, no Chrome, com Auth, Storage e Realtime substitutos; typecheck, lint e build. Uma IA fraca de verdade (Haiku) fez quatro quadros pelo MCP, só com o que o MCP ensina, sem erro de ferramenta. O pacote 0.2.0 foi instalado do zero no Windows.
 
 A revisão achou e corrigiu: timer e calculadora sumiam em telas com menos de 1420 px, e Compartilhar e Pedir à IA saíam da tela perto de 900 px.
 
-Não testado: a migration no Supabase remoto; celular real (voz, câmera e avisos); repositório real do GitHub; camadas com foto e IA reais; chave da Anthropic real; Safari e Firefox. PDF, DER e Banco.sql de `entrega/` continuam descrevendo a versão acadêmica, e `check:model` acusa essa diferença.
+Não testado: celular real (voz, câmera e avisos); repositório real do GitHub; camadas com foto e IA reais; chave da Anthropic real; Safari e Firefox. PDF, DER e Banco.sql de `entrega/` continuam descrevendo a versão acadêmica, e `check:model` acusa essa diferença.
