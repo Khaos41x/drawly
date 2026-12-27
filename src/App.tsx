@@ -14,6 +14,7 @@ import {
   readInvite,
   type Invite,
 } from "./lib/space";
+import type { Target } from "./lib/search";
 import { useStudyRecorder } from "./lib/friends";
 import { configured, friendlyError, supabase } from "./lib/supabase";
 
@@ -76,7 +77,9 @@ export default function App() {
       alive = false;
     };
   }, [space]);
-  const setActive = useCallback((id: string | null) => {
+  const [target, setTarget] = useState<Target | null>(null);
+  const setActive = useCallback((id: string | null, spot?: Target) => {
+    setTarget(spot ?? null);
     const url = new URL(location.href);
     if (id) url.searchParams.set("quadro", id);
     else url.searchParams.delete("quadro");
@@ -183,6 +186,7 @@ export default function App() {
       session={session}
       active={active}
       setActive={setActive}
+      target={target}
       folder={folder}
       setFolder={setFolder}
       theme={theme}
@@ -195,6 +199,7 @@ export default function App() {
 function Home({
   session,
   active,
+  target,
   setActive,
   folder,
   setFolder,
@@ -204,7 +209,8 @@ function Home({
 }: {
   session: Session;
   active: string | null;
-  setActive: (id: string | null) => void;
+  target: Target | null;
+  setActive: (id: string | null, target?: Target) => void;
   folder: string;
   setFolder: (folder: string) => void;
   theme: Theme;
@@ -238,6 +244,7 @@ function Home({
         id={active}
         userId={session.user.id}
         theme={theme}
+        target={target}
         becameShared={workspace.boards.some(
           (board) => board.id === active && board.colaborativo === true,
         )}

@@ -30,6 +30,7 @@ export function ThemeToggle() {
   return (
     <button
       className="chrome-button theme-toggle"
+      data-tool
       aria-label={label}
       title={label}
       onClick={onToggleTheme}

@@ -1,33 +1,45 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   ArrowDownToLine,
+  ChevronDown,
   ChevronsUpDown,
+  FileText,
   Folder,
   FolderInput,
   FolderPlus,
+  Frame,
+  House,
   KeyRound,
-  LayoutGrid,
-  LoaderCircle,
   LogOut,
+  MessageCircle,
   MoreHorizontal,
   Pencil,
   Plus,
   Search,
+  SquareKanban,
   Trash2,
-  Trophy,
   UserPlus,
   Users,
 } from "lucide-react";
 import { ActionDialog, type Action } from "./ActionDialog";
 import { ActionMenu, type MenuItem } from "./ActionMenu";
 import { Avatar } from "./Avatar";
-import { BoardPreview } from "./BoardPreview";
 import { Brand } from "./Brand";
 import { FolderPeople } from "./FolderPeople";
 import { Friends } from "./Friends";
+import { Home } from "./Home";
+import { InboxPage } from "./InboxPage";
+import { KanbanPage } from "./KanbanPage";
 import { PasswordDialog } from "./PasswordDialog";
+import { SearchDialog } from "./SearchDialog";
+import { useInbox } from "./lib/comments";
+import { createDocument } from "./lib/document";
 import { useFriends } from "./lib/friends";
+import { createKanban } from "./lib/kanban";
+import { colorOf } from "./lib/people";
+import type { Found, Target } from "./lib/search";
+import { when } from "./lib/when";
 import { spaceLink } from "./lib/space";
 import type { useWorkspace } from "./useWorkspace";
 import {
@@ -43,13 +55,6 @@ import { collaborationEnabled } from "./lib/features";
 import { friendlyError, supabase } from "./lib/supabase";
 import type { Board, Folder as FolderModel } from "./lib/model";
 
-function changedAt(iso: string) {
-  const date = new Date(iso);
-  return date.toDateString() === new Date().toDateString()
-    ? `Hoje, ${date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
-    : date.toLocaleDateString("pt-BR", { day: "numeric", month: "short" });
-}
-
 export function Workspace({
   session,
   workspace,
@@ -62,13 +67,22 @@ export function Workspace({
   workspace: ReturnType<typeof useWorkspace>;
   selected: string;
   onSelect: (folder: string) => void;
-  onOpen: (id: string) => void;
+  onOpen: (id: string, target?: Target) => void;
   themeButton: React.ReactNode;
 }) {
-  const { boards, folders, loading, error, setError, presence, reload } =
-    workspace;
+  const {
+    boards,
+    folders,
+    kanbans,
+    loading,
+    error,
+    setError,
+    presence,
+    reload,
+  } = workspace;
   const userId = session.user.id;
-  const [search, setSearch] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [found, setFound] = useState("");
   const [action, setAction] = useState<Action | null>(null);
   const [people, setPeople] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
@@ -91,13 +105,19 @@ export function Workspace({
   const folderId = folder?.id ?? null;
   const sharedFolders = folders.filter((item) => item.membros);
   const ownFolders = folders.filter((item) => !item.membros);
-  const visible = boards.filter(
-    (board) =>
-      (!folderId || board.pasta_id === folderId) &&
-      board.titulo
-        .toLocaleLowerCase("pt-BR")
-        .includes(search.trim().toLocaleLowerCase("pt-BR")),
+  const kanbanId = selected.startsWith("kanban:") ? selected.slice(7) : "";
+  const kanban = kanbans.find((item) => item.id === kanbanId);
+  const kanbanFolder = folders.find(
+    (item) =>
+      item.id ===
+      (kanban?.pasta_id ??
+        boards.find((board) => board.id === kanban?.quadro_id)?.pasta_id),
   );
+  const showKanbans = selected === "kanban" || !!kanbanId;
+  const showInbox = selected === "comments";
+  const inbox = useInbox(workspace.commentNews);
+  const unread = inbox.items?.filter((item) => item.novo).length ?? 0;
+  const home = !folder && !showFriends && !showKanbans && !showInbox;
   const online = (item: FolderModel) =>
     new Set((presence[item.id] || []).map((entry) => entry.user));
   const friendsIn = (board: Board) => {
@@ -113,19 +133,54 @@ export function Workspace({
   };
   const selectFolder = (id: string) => {
     onSelect(id);
-    setSearch("");
+    setFound("");
+  };
+  const openKanban = (id: string) => selectFolder(`kanban:${id}`);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearching(true);
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+  const openFound = (item: Found, term: string) => {
+    setSearching(false);
+    if (item.tipo === "kanban") {
+      openKanban(item.alvo);
+      setFound(term);
+    } else if (item.quadro_id)
+      onOpen(
+        item.quadro_id,
+        item.tipo === "comentario"
+          ? { kind: "comment", id: item.alvo }
+          : { kind: item.tipo === "documento" ? "document" : "text", term },
+      );
   };
 
-  const newBoard = async () => {
+  const create = async (make: () => Promise<void>) => {
     setBusy(true);
     setError("");
     try {
-      onOpen((await createBoard("Sem título", folderId)).id);
+      await make();
     } catch (cause) {
       setError(friendlyError(cause));
+    } finally {
       setBusy(false);
     }
   };
+  const newBoard = () =>
+    create(async () => onOpen((await createBoard("Sem título", folderId)).id));
+  const newDocument = () =>
+    create(async () => onOpen(await createDocument("Sem título", folderId)));
+  const newKanban = () =>
+    create(async () => {
+      const created = await createKanban("Novo Kanban", { pasta: folderId });
+      await reload();
+      openKanban(created.id);
+    });
   const submit = async (value: string, destination: string | null) => {
     if (!action) return;
     if (action.kind === "rename")
@@ -225,7 +280,10 @@ export function Workspace({
     ];
   };
   const folderRow = (item: FolderModel) => {
-    const friends = [...online(item)].filter((id) => id !== userId).length;
+    const here = online(item);
+    const friends = (item.membros ?? []).filter(
+      (member) => member.id !== userId && here.has(member.id),
+    );
     const Icon = item.membros ? Users : Folder;
     return (
       <div className="folder-row" key={item.id}>
@@ -236,12 +294,23 @@ export function Workspace({
         >
           <Icon size={17} aria-hidden="true" />
           <span className="truncate">{item.nome}</span>
-          {friends > 0 && (
+          {friends.length > 0 && (
             <span
-              className="online-dot"
+              className="avatar-stack"
               role="img"
-              aria-label={`${friends} online`}
-            />
+              aria-label={`${friends.length} online`}
+            >
+              {friends.slice(0, 3).map((person) => (
+                <Avatar
+                  key={person.id}
+                  name={person.nome}
+                  color={colorOf(
+                    person.id,
+                    item.membros!.map((member) => member.id),
+                  )}
+                />
+              ))}
+            </span>
           )}
         </button>
         <ActionMenu
@@ -281,17 +350,40 @@ export function Workspace({
     <div className="workspace">
       <aside className="sidebar">
         <Brand />
-        <nav aria-label="Organização dos quadros">
+        <button className="search-button" onClick={() => setSearching(true)}>
+          <Search size={16} aria-hidden="true" />
+          Buscar
+          <kbd>Ctrl K</kbd>
+        </button>
+        <nav aria-label="Organização">
           <button
-            className={
-              !folder && !showFriends ? "nav-item selected" : "nav-item"
-            }
-            aria-current={!folder && !showFriends ? "page" : undefined}
+            className={home ? "nav-item selected" : "nav-item"}
+            aria-current={home ? "page" : undefined}
             onClick={() => selectFolder("all")}
           >
-            <LayoutGrid size={17} aria-hidden="true" />
-            Todos os quadros
-            <span className="nav-count">{boards.length}</span>
+            <House size={17} aria-hidden="true" />
+            Início
+          </button>
+          <button
+            className={showKanbans ? "nav-item selected" : "nav-item"}
+            aria-current={showKanbans ? "page" : undefined}
+            onClick={() => selectFolder("kanban")}
+          >
+            <SquareKanban size={17} aria-hidden="true" />
+            Kanban
+          </button>
+          <button
+            className={showInbox ? "nav-item selected" : "nav-item"}
+            aria-current={showInbox ? "page" : undefined}
+            onClick={() => selectFolder("comments")}
+          >
+            <MessageCircle size={17} aria-hidden="true" />
+            Comentários
+            {unread > 0 && (
+              <strong className="nav-count" aria-label={`${unread} novos`}>
+                {unread}
+              </strong>
+            )}
           </button>
           {collaborationEnabled && (
             <>
@@ -300,7 +392,7 @@ export function Workspace({
                 aria-current={showFriends ? "page" : undefined}
                 onClick={() => selectFolder("friends")}
               >
-                <Trophy size={17} aria-hidden="true" />
+                <Users size={17} aria-hidden="true" />
                 Amigos
                 {requests > 0 ? (
                   <span
@@ -368,16 +460,35 @@ export function Workspace({
       <main className="board-main">
         <div className="mobile-header">
           <Brand />
+          <button
+            className="icon-button"
+            aria-label="Buscar em tudo"
+            onClick={() => setSearching(true)}
+          >
+            <Search size={19} />
+          </button>
           {themeButton}
           {accountMenu("icon-button", <Avatar name={name} />)}
         </div>
         <div className="mobile-folders">
           <select
-            aria-label="Escolher Space ou pasta"
-            value={showFriends ? "friends" : (folderId ?? "all")}
+            aria-label="Ir para"
+            value={
+              showKanbans
+                ? "kanban"
+                : showInbox
+                  ? "comments"
+                  : showFriends
+                    ? "friends"
+                    : (folderId ?? "all")
+            }
             onChange={(event) => selectFolder(event.target.value)}
           >
-            <option value="all">Todos os quadros</option>
+            <option value="all">Início</option>
+            <option value="kanban">Kanban</option>
+            <option value="comments">
+              {unread ? `Comentários (${unread})` : "Comentários"}
+            </option>
             {collaborationEnabled && (
               <option value="friends">
                 {requests ? `Amigos (${requests})` : "Amigos"}
@@ -423,11 +534,33 @@ export function Workspace({
         </div>
         {showFriends ? (
           <Friends userId={userId} data={friends} themeButton={themeButton} />
+        ) : showInbox ? (
+          <InboxPage
+            inbox={inbox}
+            onOpen={(board, thread) =>
+              onOpen(board, { kind: "comment", id: thread })
+            }
+          />
+        ) : kanbanId ? (
+          <KanbanPage
+            key={kanbanId}
+            id={kanbanId}
+            userId={userId}
+            place={kanbanFolder?.nome}
+            people={kanbanFolder?.membros ?? [{ id: userId, nome: name }]}
+            boards={boards.filter((board) => board.estado === "ativo")}
+            highlight={found}
+            onOpenBoard={onOpen}
+            onDeleted={() => {
+              selectFolder("kanban");
+              void reload();
+            }}
+          />
         ) : (
           <>
             <header className="page-heading">
               <div className="page-title">
-                <h1>{folder?.nome || "Todos os quadros"}</h1>
+                <h1>{folder?.nome || (showKanbans ? "Kanban" : "Início")}</h1>
                 {folder && collaborationEnabled && (
                   <button
                     className="folder-people"
@@ -441,6 +574,14 @@ export function Workspace({
                             <Avatar
                               key={member.id}
                               name={member.nome}
+                              color={
+                                member.id === userId
+                                  ? undefined
+                                  : colorOf(
+                                      member.id,
+                                      folder.membros!.map((one) => one.id),
+                                    )
+                              }
                               offline={
                                 member.id !== userId &&
                                 !online(folder).has(member.id)
@@ -462,25 +603,15 @@ export function Workspace({
                 )}
               </div>
               <div className="page-actions">
-                <label className="search-field">
-                  <Search size={16} aria-hidden="true" />
-                  <input
-                    type="search"
-                    placeholder="Buscar"
-                    aria-label="Buscar quadros"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                  />
-                </label>
                 <span className="desktop-theme">{themeButton}</span>
                 <button
-                  className="icon-button"
-                  aria-label="Importar arquivo do Excalidraw"
+                  className="text-button import-button"
                   title="Importar arquivo do Excalidraw"
                   disabled={busy}
                   onClick={() => importInput.current?.click()}
                 >
-                  <ArrowDownToLine size={18} />
+                  <ArrowDownToLine size={17} aria-hidden="true" />
+                  Importar
                 </button>
                 <input
                   ref={importInput}
@@ -492,14 +623,37 @@ export function Workspace({
                     if (file) void importFile(file);
                   }}
                 />
-                <button onClick={() => void newBoard()} disabled={busy}>
-                  {busy ? (
-                    <LoaderCircle size={17} className="spin" />
-                  ) : (
-                    <Plus size={17} />
-                  )}
-                  Novo quadro
-                </button>
+                {showKanbans ? (
+                  <button onClick={() => void newKanban()} disabled={busy}>
+                    <Plus size={17} aria-hidden="true" />
+                    Novo Kanban
+                  </button>
+                ) : (
+                  <ActionMenu
+                    className="new-button"
+                    label="Novo"
+                    items={[
+                      {
+                        icon: Frame,
+                        label: "Quadro",
+                        onSelect: () => void newBoard(),
+                      },
+                      {
+                        icon: FileText,
+                        label: "Documento",
+                        onSelect: () => void newDocument(),
+                      },
+                      {
+                        icon: SquareKanban,
+                        label: "Kanban",
+                        onSelect: () => void newKanban(),
+                      },
+                    ]}
+                  >
+                    Novo
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </ActionMenu>
+                )}
               </div>
             </header>
             {error && (
@@ -520,100 +674,86 @@ export function Workspace({
                   <div key={item} className="board-preview loading" />
                 ))}
               </div>
-            ) : visible.length ? (
-              <div className="board-grid">
-                {visible.map((board) => {
-                  const friends = friendsIn(board);
-                  const location = folders.find(
-                    (item) => item.id === board.pasta_id,
-                  );
-                  const author =
-                    board.proprietario_id !== userId &&
-                    location?.membros?.find(
-                      (member) => member.id === board.proprietario_id,
-                    )?.nome;
-                  const deleting = board.estado === "excluindo";
-                  return (
-                    <article key={board.id} className="board-card">
+            ) : showKanbans ? (
+              kanbans.length ? (
+                <ul className="item-list">
+                  {kanbans.map((item) => (
+                    <li key={item.id}>
                       <button
-                        className="board-open"
-                        disabled={deleting}
-                        onClick={() => onOpen(board.id)}
-                        aria-label={`Abrir ${board.titulo}`}
+                        className="item-open"
+                        onClick={() => openKanban(item.id)}
                       >
-                        <BoardPreview id={board.id} revision={board.revisao} />
+                        <SquareKanban size={17} aria-hidden="true" />
+                        <strong className="truncate">{item.titulo}</strong>
+                        <span className="truncate item-place">
+                          {
+                            boards.find((board) => board.id === item.quadro_id)
+                              ?.titulo
+                          }
+                        </span>
+                        <span className="item-when">
+                          {when(item.atualizado_em)}
+                        </span>
                       </button>
-                      {friends.length > 0 && (
-                        <div className="board-live">
-                          {friends.slice(0, 3).map((friend) => (
-                            <Avatar key={friend.id} name={friend.nome} />
-                          ))}
-                          <span className="truncate">
-                            {friends.length === 1
-                              ? `${friends[0].nome} está aqui`
-                              : `${friends.length} pessoas aqui`}
-                          </span>
-                        </div>
-                      )}
-                      <div className="board-info">
-                        <div>
-                          <h3 className="truncate" title={board.titulo}>
-                            {board.titulo}
-                          </h3>
-                          <p className="truncate">
-                            {deleting
-                              ? "Exclusão pendente"
-                              : [
-                                  changedAt(board.atualizado_em),
-                                  author && `por ${author}`,
-                                  !folder && location?.nome,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                          </p>
-                        </div>
-                        {board.proprietario_id === userId && (
-                          <ActionMenu
-                            className="icon-button"
-                            label={`Ações do quadro ${board.titulo}`}
-                            items={boardItems(board)}
-                          >
-                            <MoreHorizontal size={17} aria-hidden="true" />
-                          </ActionMenu>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="empty-state">
+                  <h2>O que falta fazer?</h2>
+                  <p>
+                    Um Kanban criado aqui também entra nos seus quadros. Mudou
+                    em um lugar, mudou no outro.
+                  </p>
+                  <button onClick={() => void newKanban()} disabled={busy}>
+                    Novo Kanban
+                  </button>
+                </div>
+              )
+            ) : (
+                folder
+                  ? boards.some((board) => board.pasta_id === folder.id) ||
+                    kanbans.some((item) => item.pasta_id === folder.id)
+                  : boards.length + kanbans.length > 0
+              ) ? (
+              <Home
+                key={folderId ?? "all"}
+                boards={boards}
+                kanbans={kanbans}
+                folders={folders}
+                folder={folder}
+                userId={userId}
+                userName={name}
+                friendsIn={friendsIn}
+                boardItems={boardItems}
+                onOpen={onOpen}
+                onOpenKanban={openKanban}
+              />
             ) : (
               <div className="empty-state">
                 <h2>
-                  {search
-                    ? "Nenhum quadro encontrado"
-                    : folder
-                      ? "Nenhum quadro aqui ainda"
-                      : "Comece com um quadro em branco"}
+                  {folder
+                    ? "Nada aqui ainda"
+                    : "Comece com um quadro em branco"}
                 </h2>
                 <p>
-                  {search
-                    ? "Tente outro nome."
-                    : folder?.membros
-                      ? "Crie o primeiro. Quem está no Space vê na hora."
-                      : folder
-                        ? "Crie um quadro ou mova um dos seus para cá."
-                        : "Ele é salvo sozinho e abre em qualquer computador."}
+                  {folder?.membros
+                    ? "Crie o primeiro quadro. Quem está no Space vê na hora."
+                    : folder
+                      ? "Crie um quadro ou mova um dos seus para cá."
+                      : "Ele é salvo sozinho e abre em qualquer computador."}
                 </p>
-                {!search && (
-                  <button onClick={() => void newBoard()} disabled={busy}>
-                    Novo quadro
-                  </button>
-                )}
+                <button onClick={() => void newBoard()} disabled={busy}>
+                  Novo quadro
+                </button>
               </div>
             )}
           </>
         )}
       </main>
+      {searching && (
+        <SearchDialog onOpen={openFound} onClose={() => setSearching(false)} />
+      )}
       {action && (
         <ActionDialog
           action={action}

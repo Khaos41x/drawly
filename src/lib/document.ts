@@ -1,0 +1,250 @@
+import { del, get, set } from "idb-keyval";
+import * as Y from "yjs";
+import { CloudError, createBoard, rpc } from "./cloud";
+import type { Collaboration } from "./collaboration";
+import { client, friendlyError } from "./supabase";
+
+export type Blocks = Record<string, unknown>[];
+export type DocStatus = "loading" | "saved" | "saving" | "offline" | "error";
+
+export const toBase64 = (bytes: Uint8Array) => {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 32768)
+    text += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(text);
+};
+export const fromBase64 = (text: string) =>
+  Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+
+const saveDocument = (
+  board: string,
+  revision: number,
+  state: string,
+  blocks: Blocks,
+  text: string,
+  main = false,
+) =>
+  rpc<number>("drawly_documento_salvar", {
+    p_quadro: board,
+    p_revisao: revision,
+    p_estado: state,
+    p_blocos: blocks,
+    p_texto: text,
+    p_principal: main,
+  });
+
+export async function createDocument(title: string, folder: string | null) {
+  const { id } = await createBoard(title, folder);
+  await saveDocument(id, 0, "", [], "", true);
+  return id;
+}
+
+/** Plain text of the blocks: search, previews and the AI read this. */
+export function textOf(blocks: unknown): string {
+  if (Array.isArray(blocks))
+    return blocks.map(textOf).filter(Boolean).join("\n");
+  if (!blocks || typeof blocks !== "object") return "";
+  const block = blocks as Record<string, unknown>;
+  const inline = (content: unknown): string =>
+    typeof content === "string"
+      ? content
+      : Array.isArray(content)
+        ? content.map(inline).join("")
+        : content && typeof content === "object"
+          ? "text" in content
+            ? String(content.text)
+            : inline((content as { content?: unknown }).content)
+          : "";
+  const table = (block.content as { rows?: { cells: unknown[] }[] } | undefined)
+    ?.rows;
+  const own = table
+    ? table.map((row) => row.cells.map(inline).join(" · ")).join("\n")
+    : inline(block.content);
+  return [own, textOf(block.children)].filter(Boolean).join("\n");
+}
+
+/**
+ * One document, shared by everyone who opens it. Edits merge by themselves
+ * (Yjs), travel live through the board's room, and are saved with the expected
+ * revision; whatever is not saved yet stays in this browser.
+ */
+export class DocumentSync {
+  readonly doc = new Y.Doc();
+  /** False until the saved copy arrives: nothing may be written before. */
+  ready = false;
+  savedAt = "";
+  private revision = 0;
+  private outgoing: Uint8Array[] = [];
+  private dirty = false;
+  private saving = false;
+  private stopped = false;
+  private sendTimer: ReturnType<typeof setTimeout> | undefined;
+  private saveTimer: ReturnType<typeof setTimeout> | undefined;
+  private room: Collaboration | null = null;
+  private leave: (() => void)[] = [];
+  private listeners = new Set<() => void>();
+  private readonly key: string;
+  readonly fragment = this.doc.getXmlFragment("documento");
+  private read: () => Blocks = () => [];
+  /** The editor gives the readable form of the current content. */
+  readWith(read: () => Blocks) {
+    this.read = read;
+  }
+  state: { status: DocStatus; message: string } = {
+    status: "loading",
+    message: "",
+  };
+
+  constructor(
+    readonly board: string,
+    userId: string,
+  ) {
+    this.key = `drawly-doc:${userId}:${board}`;
+    this.doc.on("update", (update: Uint8Array, origin: unknown) => {
+      if (origin === "remote") return;
+      this.dirty = true;
+      this.outgoing.push(update);
+      this.sendTimer ??= setTimeout(() => void this.flush(), 200);
+      this.schedule(1500);
+    });
+    window.addEventListener("online", this.retry);
+    window.addEventListener("beforeunload", this.warn);
+  }
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  };
+  getState = () => this.state;
+  private notify(status: DocStatus, message = "") {
+    this.state = { status, message };
+    this.listeners.forEach((fn) => fn());
+  }
+  private retry = () => {
+    if (this.dirty) void this.save();
+  };
+  private warn = (event: BeforeUnloadEvent) => {
+    if (this.dirty) event.preventDefault();
+  };
+  private schedule(delay: number) {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => void this.save(), delay);
+  }
+
+  async load() {
+    try {
+      const { data, error } = await client()
+        .from("documentos")
+        .select("estado,revisao")
+        .eq("quadro_id", this.board)
+        .maybeSingle();
+      if (error) throw new CloudError(error);
+      if (data) {
+        this.revision = Number(data.revisao);
+        if (data.estado)
+          Y.applyUpdate(this.doc, fromBase64(data.estado), "remote");
+      }
+      const draft = await get<Uint8Array>(this.key).catch(() => undefined);
+      if (this.stopped) return;
+      if (draft) Y.applyUpdate(this.doc, draft, "draft");
+      this.ready = true;
+      this.notify("saved");
+    } catch (error) {
+      if (!this.stopped) this.notify("error", friendlyError(error));
+    }
+  }
+  /** Joins the board's room, when the board is shared. */
+  connect(room: Collaboration | null) {
+    this.leave.forEach((fn) => fn());
+    this.leave = [];
+    this.room = room;
+    if (!room) return;
+    this.leave = [
+      room.listen("doc", (payload) => {
+        if (typeof payload?.update !== "string") return;
+        try {
+          Y.applyUpdate(this.doc, fromBase64(payload.update), "remote");
+        } catch {
+          void this.pull(); // The saved copy is the reference.
+        }
+      }),
+      room.listen("documento", (payload) => {
+        if (!payload || Number(payload.revisao) > this.revision)
+          void this.pull();
+      }),
+    ];
+  }
+  private async pull() {
+    if (this.state.status === "loading" || this.saving) return;
+    const { data } = await client()
+      .from("documentos")
+      .select("estado,revisao")
+      .eq("quadro_id", this.board)
+      .maybeSingle();
+    if (!data || this.stopped || Number(data.revisao) <= this.revision) return;
+    this.revision = Number(data.revisao);
+    if (data.estado) Y.applyUpdate(this.doc, fromBase64(data.estado), "remote");
+  }
+  private async flush() {
+    this.sendTimer = undefined;
+    const updates = this.outgoing.splice(0);
+    if (!updates.length) return;
+    void set(this.key, Y.encodeStateAsUpdate(this.doc)).catch(() => undefined);
+    const update = toBase64(Y.mergeUpdates(updates));
+    // Large pastes travel with the saved copy.
+    if (update.length < 180_000)
+      await this.room?.send("doc", { update }).catch(() => undefined);
+  }
+  async save(): Promise<void> {
+    if (this.saving || !this.dirty || !this.ready) return;
+    clearTimeout(this.saveTimer);
+    if (!navigator.onLine) return this.notify("offline");
+    this.saving = true;
+    this.dirty = false;
+    if (!this.stopped) this.notify("saving");
+    try {
+      for (let attempt = 0; ; attempt++) {
+        const blocks = this.read();
+        try {
+          this.revision = Number(
+            await saveDocument(
+              this.board,
+              this.revision,
+              toBase64(Y.encodeStateAsUpdate(this.doc)),
+              blocks,
+              textOf(blocks),
+            ),
+          );
+          break;
+        } catch (error) {
+          if ((error as CloudError).code !== "40001" || attempt >= 5)
+            throw error;
+          this.saving = false;
+          await this.pull();
+          this.saving = true;
+        }
+      }
+      this.savedAt = new Date().toISOString();
+      if (!this.dirty) await del(this.key).catch(() => undefined);
+      this.notify("saved");
+    } catch (error) {
+      this.dirty = true;
+      this.notify(navigator.onLine ? "error" : "offline", friendlyError(error));
+      if (!this.stopped) this.schedule(8000);
+    } finally {
+      this.saving = false;
+      if (this.dirty && !this.stopped) this.schedule(1500);
+    }
+  }
+  async stop() {
+    clearTimeout(this.sendTimer);
+    await this.flush();
+    await this.save();
+    this.stopped = true;
+    clearTimeout(this.saveTimer);
+    this.connect(null);
+    window.removeEventListener("online", this.retry);
+    window.removeEventListener("beforeunload", this.warn);
+  }
+}

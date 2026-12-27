@@ -77,6 +77,7 @@ export function BoardTools() {
       <button
         ref={timer}
         className="chrome-button"
+        data-tool
         aria-label={view.timer.active ? `Timer, ${time}` : "Timer"}
         title="Timer"
         aria-expanded={open === "timer"}
@@ -88,6 +89,7 @@ export function BoardTools() {
       <button
         ref={calculator}
         className="chrome-button"
+        data-tool
         aria-label="Calculadora"
         title="Calculadora"
         aria-expanded={open === "calculator"}

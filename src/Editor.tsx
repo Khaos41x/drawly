@@ -9,6 +9,8 @@ import { EditorChromeContext } from "./editorChromeContext";
 import { ActionDialog } from "./ActionDialog";
 import { CloudIndicator } from "./EditorChrome";
 import { NativeCanvas } from "./NativeCanvas";
+import { Studio } from "./Studio";
+import type { Target } from "./lib/search";
 import { SharingContext } from "./sharingContext";
 import { Collaboration, collaborationEnabled } from "./lib/collaboration";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
@@ -35,6 +37,8 @@ interface Props {
   theme: "light" | "dark";
   /** The board joined a shared folder while this editor was open. */
   becameShared: boolean;
+  /** What the search or a comment asked to see. */
+  target: Target | null;
   onBack: () => void;
   onOpen: (id: string) => void;
   onThemeChange: (theme: "light" | "dark") => void;
@@ -45,6 +49,7 @@ export default function Editor({
   userId,
   theme,
   becameShared,
+  target,
   onBack,
   onOpen,
   onThemeChange,
@@ -63,11 +68,13 @@ export default function Editor({
   const [copying, setCopying] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const board = useRef<Board | null>(null);
+  const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const nativeApi = useRef<ExcalidrawImperativeAPI | null>(null);
   const collaboration = useRef<Collaboration | null>(null);
   const [controller, setController] = useState<Collaboration | null>(null);
   const ready = useCallback((api: ExcalidrawImperativeAPI | null) => {
     nativeApi.current = api;
+    setApi(api);
     if (api) collaboration.current?.attach(api);
   }, []);
 
@@ -756,7 +763,25 @@ export default function Editor({
               )}
             </div>
           )}
-          <div className="editor-canvas">
+          <Studio
+            board={loaded.board}
+            userId={userId}
+            theme={theme}
+            api={api}
+            room={controller}
+            target={target}
+            onBack={() => void leave()}
+            onRename={
+              loaded.board.proprietario_id === userId
+                ? () => setRenaming(true)
+                : undefined
+            }
+            onOpenBoard={(next) => {
+              if (dirty.current)
+                void save().then((saved) => saved && onOpen(next));
+              else onOpen(next);
+            }}
+          >
             <NativeCanvas
               initiallyReadOnly={loaded.board.proprietario_id !== userId}
               onReady={ready}
@@ -769,7 +794,7 @@ export default function Editor({
               onSave={save}
               onThemeChange={onThemeChange}
             />
-          </div>
+          </Studio>
         </div>
       </EditorChromeContext.Provider>
     </SharingContext.Provider>

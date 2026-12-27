@@ -21,7 +21,9 @@
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:db:local": "node scripts/test-db-local.mjs",
+    "test:db:local": "node scripts/test-db-local.mjs && node scripts/test-drawly2-db.mjs",
+    "test:estudio": "node scripts/test-estudio.mjs",
+    "servidor:local": "node scripts/servidor-local.mjs",
     "test:cloud": "node --env-file=.env.test scripts/test-cloud.mjs",
     "test:cloud:check": "node scripts/test-cloud.mjs --dry-run",
     "check:model": "node scripts/check-model-consistency.mjs",
@@ -43,6 +45,7 @@
     "@blocknote/core": "^0.59.0",
     "@blocknote/mantine": "^0.59.0",
     "@blocknote/react": "^0.59.0",
+    "@dagrejs/dagre": "^3.1.5",
     "@excalidraw/excalidraw": "0.18.0-30a4c63",
     "@mantine/core": "^9.9.2",
     "@mantine/hooks": "^9.9.2",
@@ -56,7 +59,6 @@
     "yjs": "^13.6.33"
   },
   "devDependencies": {
-    "@dagrejs/dagre": "3.1.5",
     "@electric-sql/pglite": "^0.3.14",
     "@eslint/js": "^9.39.1",
     "@modelcontextprotocol/sdk": "^1.32.3",

@@ -4,6 +4,7 @@ import { listWorkspace } from "./lib/cloud";
 import { collaborationEnabled } from "./lib/features";
 import { setSpace, syncGroup } from "./lib/groupTimer";
 import { client, friendlyError } from "./lib/supabase";
+import type { KanbanInfo } from "./lib/kanban";
 import type { Board, Folder } from "./lib/model";
 
 export type Presence = { user: string; quadro: string | null };
@@ -16,11 +17,14 @@ const folderOf = (topic: string) =>
 export function useWorkspace(userId: string, openBoard: string | null) {
   const [boards, setBoards] = useState<Board[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
+  const [kanbans, setKanbans] = useState<KanbanInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [presence, setPresence] = useState<Record<string, Presence[]>>({});
   // Counts the news about friends: requests, and who starts or stops studying.
   const [friendNews, setFriendNews] = useState(0);
+  // Counts mentions and answers that arrive while the page is open.
+  const [commentNews, setCommentNews] = useState(0);
   const latestRequest = useRef(0);
   const reload = useCallback(async () => {
     const request = ++latestRequest.current;
@@ -29,6 +33,7 @@ export function useWorkspace(userId: string, openBoard: string | null) {
       if (request !== latestRequest.current) return;
       setBoards(workspace.boards);
       setFolders(workspace.folders);
+      setKanbans(workspace.kanbans);
       setError("");
     } catch (cause) {
       if (request === latestRequest.current) setError(friendlyError(cause));
@@ -77,9 +82,13 @@ export function useWorkspace(userId: string, openBoard: string | null) {
       };
       channel.on("broadcast", { event: "mudou" }, scheduleReload);
       if (!folder)
-        channel.on("broadcast", { event: "amigos" }, () =>
-          setFriendNews((count) => count + 1),
-        );
+        channel
+          .on("broadcast", { event: "amigos" }, () =>
+            setFriendNews((count) => count + 1),
+          )
+          .on("broadcast", { event: "comentarios" }, () =>
+            setCommentNews((count) => count + 1),
+          );
       else
         channel
           .on("broadcast", { event: "timer" }, () => void syncGroup(userId))
@@ -95,7 +104,10 @@ export function useWorkspace(userId: string, openBoard: string | null) {
         track(topic, channel);
         scheduleReload();
         if (folder) void syncGroup();
-        else setFriendNews((count) => count + 1);
+        else {
+          setFriendNews((count) => count + 1);
+          setCommentNews((count) => count + 1);
+        }
       });
     },
     [reload, track, userId],
@@ -151,11 +163,13 @@ export function useWorkspace(userId: string, openBoard: string | null) {
   return {
     boards,
     folders,
+    kanbans,
     loading,
     error,
     setError,
     presence,
     reload,
     friendNews,
+    commentNews,
   };
 }

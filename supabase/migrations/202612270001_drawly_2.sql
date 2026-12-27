@@ -24,6 +24,8 @@ create table public.documentos (
   estado text not null check(octet_length(estado)<=8388608),
   blocos jsonb not null default '[]'::jsonb check(jsonb_typeof(blocos)='array' and octet_length(blocos::text)<=5242880),
   texto text not null default '',
+  resumo text generated always as (left(texto,400)) stored,
+  principal boolean not null default false,
   revisao bigint not null default 1 check(revisao>0),
   editado_por uuid references public.perfis(id) on delete set null,
   atualizado_em timestamptz not null default now()
@@ -33,6 +35,8 @@ comment on column public.documentos.quadro_id is 'Quadro do documento; PK e FK p
 comment on column public.documentos.estado is 'Estado Yjs em base64: permite juntar edições simultâneas sem conflito.';
 comment on column public.documentos.blocos is 'Mesmo conteúdo em blocos legíveis, para histórico, IA e exportação.';
 comment on column public.documentos.texto is 'Texto puro para a busca.';
+comment on column public.documentos.resumo is 'Começo do texto, para a prévia na lista.';
+comment on column public.documentos.principal is 'Verdadeiro quando a pessoa criou um documento, e não um quadro; define como ele abre e aparece na lista.';
 comment on column public.documentos.revisao is 'Cresce a cada gravação; a gravação exige a revisão esperada.';
 comment on column public.documentos.editado_por is 'Quem gravou por último; FK para perfis.id.';
 comment on column public.documentos.atualizado_em is 'Data/hora UTC da última gravação.';
@@ -98,15 +102,18 @@ alter table public.quadros disable trigger user;
 update public.quadros set texto=public.drawly_texto_da_cena(conteudo);
 alter table public.quadros enable trigger user;
 
-create function public.drawly_versao_nomear(p_quadro uuid,p_nome text) returns uuid
+-- Sem nome, guarda um ponto automático: usado logo antes de restaurar.
+create function public.drawly_versao_nomear(p_quadro uuid,p_nome text default null) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare q public.quadros;
 begin
   if public.drawly_permissao(p_quadro) is null or public.drawly_permissao(p_quadro)='visualizador' then raise exception 'Edição não permitida' using errcode='42501'; end if;
   select * into q from public.quadros where id=p_quadro for update;
+  if p_nome is null then
+    return public.drawly_guardar_versao(q.id,q.conteudo,(select blocos from public.documentos where quadro_id=q.id),coalesce(q.editado_por,q.proprietario_id),q.atualizado_em); end if;
   if (select count(*) from public.versoes_quadro where quadro_id=p_quadro and nome is not null)>=30 then
     raise exception 'Cada quadro guarda até 30 versões com nome. Apague uma antiga.' using errcode='22023'; end if;
-  if coalesce(btrim(p_nome),'')='' then raise exception 'Dê um nome à versão.' using errcode='22023'; end if;
+  if btrim(p_nome)='' then raise exception 'Dê um nome à versão.' using errcode='22023'; end if;
   return public.drawly_guardar_versao(q.id,q.conteudo,(select blocos from public.documentos where quadro_id=q.id),auth.uid(),now(),p_nome);
 end;
 $$;
@@ -132,7 +139,7 @@ language sql security definer set search_path='' as $$
   from public.quadros q where q.id=p_quadro and q.colaborativo
 $$;
 
-create function public.drawly_documento_salvar(p_quadro uuid,p_revisao bigint,p_estado text,p_blocos jsonb,p_texto text) returns bigint
+create function public.drawly_documento_salvar(p_quadro uuid,p_revisao bigint,p_estado text,p_blocos jsonb,p_texto text,p_principal boolean default false) returns bigint
 language plpgsql security definer set search_path='' as $$
 declare q public.quadros; d public.documentos;
 begin
@@ -144,7 +151,7 @@ begin
     (select max(registrado_em) from public.versoes_quadro where quadro_id=p_quadro and nome is null),q.criado_em)<now()-interval '10 minutes' then
     perform public.drawly_guardar_versao(p_quadro,q.conteudo,d.blocos,coalesce(d.editado_por,q.proprietario_id),d.atualizado_em);
   end if;
-  insert into public.documentos(quadro_id,estado,blocos,texto,editado_por) values(p_quadro,p_estado,p_blocos,left(p_texto,200000),auth.uid())
+  insert into public.documentos(quadro_id,estado,blocos,texto,principal,editado_por) values(p_quadro,p_estado,p_blocos,left(p_texto,200000),p_principal,auth.uid())
     on conflict(quadro_id) do update set estado=excluded.estado,blocos=excluded.blocos,texto=excluded.texto,
       editado_por=excluded.editado_por,revisao=public.documentos.revisao+1,atualizado_em=now() returning * into d;
   update public.quadros set editado_por=auth.uid() where id=p_quadro;
@@ -232,6 +239,16 @@ begin
   update public.kanbans set titulo=btrim(p_titulo),conteudo=p_conteudo,revisao=revisao+1,atualizado_em=now() where id=p_id returning * into k;
   perform public.drawly_avisar_kanban(p_id);
   return k;
+end;
+$$;
+-- Ao entrar num quadro ou Space, o Kanban passa a ser de quem está lá.
+create function public.drawly_kanban_levar(p_id uuid,p_quadro uuid,p_pasta uuid default null) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  if p_quadro is not null and coalesce(public.drawly_permissao(p_quadro),'visualizador')='visualizador' then raise exception 'Edição não permitida' using errcode='42501'; end if;
+  if p_pasta is not null and not public.drawly_pasta_permitida(p_pasta) then raise exception 'Pasta não acessível' using errcode='42501'; end if;
+  update public.kanbans set quadro_id=p_quadro,pasta_id=p_pasta where id=p_id and proprietario_id=auth.uid();
+  if not found then raise exception 'Somente quem criou o Kanban pode mudar o lugar dele' using errcode='42501'; end if;
 end;
 $$;
 create function public.drawly_kanban_excluir(p_id uuid) returns void
@@ -534,16 +551,16 @@ $$;
 
 revoke all on function public.drawly_normalizar(text),public.drawly_texto_da_cena(jsonb),public.drawly_guardar_versao(uuid,jsonb,jsonb,uuid,timestamptz,text),
   public.drawly_quadro_conteudo(),public.drawly_versao_nomear(uuid,text),public.drawly_versao_excluir(uuid),public.drawly_versoes(uuid),
-  public.drawly_avisar_quadro(uuid,text,jsonb),public.drawly_documento_salvar(uuid,bigint,text,jsonb,text),
+  public.drawly_avisar_quadro(uuid,text,jsonb),public.drawly_documento_salvar(uuid,bigint,text,jsonb,text,boolean),
   public.drawly_kanban_permissao(uuid),public.drawly_kanban_texto(),public.drawly_avisar_kanban(uuid),public.drawly_kanban_criar(uuid,text,jsonb,uuid,uuid),
-  public.drawly_kanban_salvar(uuid,bigint,text,jsonb),public.drawly_kanban_excluir(uuid),public.drawly_pessoa_no_quadro(uuid,uuid),
+  public.drawly_kanban_salvar(uuid,bigint,text,jsonb),public.drawly_kanban_levar(uuid,uuid,uuid),public.drawly_kanban_excluir(uuid),public.drawly_pessoa_no_quadro(uuid,uuid),
   public.drawly_comentar(uuid,uuid,text,uuid,jsonb,uuid[]),public.drawly_comentario_editar(uuid,text),public.drawly_comentario_resolver(uuid,boolean),
   public.drawly_comentario_excluir(uuid),public.drawly_comentarios(uuid),public.drawly_meus_comentarios(),public.drawly_mencoes_ler(uuid),public.drawly_contagem_comentarios(),
   public.drawly_ia_avisar(uuid),public.drawly_ia_pedir(uuid,uuid,text,text,jsonb),public.drawly_ia_pegar(text[]),public.drawly_ia_atualizar(uuid,text,jsonb,text,jsonb),
   public.drawly_github_ligar(uuid,text,jsonb),public.drawly_trecho(text,text),public.drawly_buscar(text) from public,anon,authenticated,service_role;
 grant execute on function public.drawly_versao_nomear(uuid,text),public.drawly_versao_excluir(uuid),public.drawly_versoes(uuid),
-  public.drawly_documento_salvar(uuid,bigint,text,jsonb,text),public.drawly_kanban_permissao(uuid),
-  public.drawly_kanban_criar(uuid,text,jsonb,uuid,uuid),public.drawly_kanban_salvar(uuid,bigint,text,jsonb),public.drawly_kanban_excluir(uuid),
+  public.drawly_documento_salvar(uuid,bigint,text,jsonb,text,boolean),public.drawly_kanban_permissao(uuid),
+  public.drawly_kanban_criar(uuid,text,jsonb,uuid,uuid),public.drawly_kanban_salvar(uuid,bigint,text,jsonb),public.drawly_kanban_levar(uuid,uuid,uuid),public.drawly_kanban_excluir(uuid),
   public.drawly_comentar(uuid,uuid,text,uuid,jsonb,uuid[]),public.drawly_comentario_editar(uuid,text),public.drawly_comentario_resolver(uuid,boolean),
   public.drawly_comentario_excluir(uuid),public.drawly_comentarios(uuid),public.drawly_meus_comentarios(),public.drawly_mencoes_ler(uuid),public.drawly_contagem_comentarios(),
   public.drawly_ia_pedir(uuid,uuid,text,text,jsonb),public.drawly_ia_pegar(text[]),public.drawly_ia_atualizar(uuid,text,jsonb,text,jsonb),

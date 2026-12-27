@@ -8,6 +8,8 @@ import {
 import { BoardTools } from "./BoardTools";
 import { Brand } from "./Brand";
 import { ShareControls, ThemeToggle } from "./Sharing";
+import { StudioButtons } from "./Studio";
+import { isKanbanLink, renderKanban } from "./BoardKanban";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import type { Collaboration } from "./lib/collaboration";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
@@ -20,6 +22,7 @@ const renderSharing = () => (
   <div className="board-controls">
     <BoardTools />
     <ThemeToggle />
+    <StudioButtons />
     <ShareControls />
   </div>
 );
@@ -62,6 +65,7 @@ export const NativeCanvas = memo(function NativeCanvas({
         ...(initiallyReadOnly ? { viewModeEnabled: true } : {}),
       },
       files: snapshot.files,
+      scrollToContent: true,
     }),
     [snapshot, initiallyReadOnly],
   );
@@ -98,6 +102,8 @@ export const NativeCanvas = memo(function NativeCanvas({
       langCode="pt-BR"
       name={title}
       UIOptions={nativeUIOptions}
+      validateEmbeddable={isKanbanLink}
+      renderEmbeddable={renderKanban}
     >
       <WelcomeScreen>
         <WelcomeScreen.Hints.MenuHint />

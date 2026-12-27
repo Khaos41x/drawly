@@ -10,6 +10,7 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { client } from "./supabase";
 import { loadBoard } from "./cloud";
+import { colorOf } from "./people";
 import type { Snapshot } from "./model";
 
 export { collaborationEnabled } from "./features";
@@ -36,14 +37,11 @@ export async function collaborationRpc<T>(
   return (Array.isArray(data) ? data[0] : data) as T;
 }
 const stamp = (e: ExcalidrawElement) => `${e.version}:${e.versionNonce}`;
-const colors = [
-  "#1971c2",
-  "#e8590c",
-  "#2f9e44",
-  "#c2255c",
-  "#087f8c",
-  "#5c7cfa",
-];
+/** Messages of the document and the comments, carried by the board's room. */
+const topics = ["doc", "doc-cursor", "documento", "comentarios"] as const;
+export type Topic = (typeof topics)[number];
+type Listener = (payload: Record<string, unknown> | null) => void;
+
 export class Collaboration {
   private api: ExcalidrawImperativeAPI | null = null;
   private room: Room | null = null;
@@ -51,6 +49,7 @@ export class Collaboration {
   private seen = new Map<string, string>();
   private queued = new Map<string, ExcalidrawElement>();
   private listeners = new Set<() => void>();
+  private topicListeners = new Map<Topic, Set<Listener>>();
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private interval: ReturnType<typeof setInterval> | undefined;
   private patchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -93,6 +92,26 @@ export class Collaboration {
     if (this.stopped) return;
     this.state = { ...this.state, ...patch };
     this.listeners.forEach((fn) => fn());
+  }
+  /** Runs with null after every (re)connection: something may have been missed. */
+  listen(topic: Topic, fn: Listener) {
+    const set = this.topicListeners.get(topic) ?? new Set();
+    this.topicListeners.set(topic, set.add(fn));
+    return () => {
+      set.delete(fn);
+    };
+  }
+  private tell(topic: Topic, payload: Record<string, unknown> | null) {
+    this.topicListeners.get(topic)?.forEach((fn) => fn(payload));
+  }
+  async send(topic: Topic, payload: Record<string, unknown>) {
+    if (
+      !this.channel ||
+      this.stopped ||
+      this.room?.permissao === "visualizador"
+    )
+      return;
+    await this.channel.httpSend(topic, { ...payload, session: this.sessionId });
   }
   attach = (api: ExcalidrawImperativeAPI) => {
     this.api = api;
@@ -195,8 +214,9 @@ export class Collaboration {
         const member = this.room.participantes.find(
           (p) => p.id === payload.user,
         )!;
-        const index = this.room.participantes.findIndex(
-          (p) => p.id === payload.user,
+        const color = colorOf(
+          member.id,
+          this.room.participantes.map((p) => p.id),
         );
         this.collaborators.set(payload.session as SocketId, {
           id: payload.user,
@@ -208,8 +228,8 @@ export class Collaboration {
           },
           button: payload.button === "down" ? "down" : "up",
           color: {
-            background: colors[index % colors.length],
-            stroke: colors[index % colors.length],
+            background: color,
+            stroke: color,
           },
         });
         this.api?.updateScene({
@@ -256,9 +276,19 @@ export class Collaboration {
           ],
         });
       });
+    for (const topic of topics)
+      channel.on("broadcast", { event: topic }, ({ payload }) => {
+        if (
+          !this.stopped &&
+          this.channel === channel &&
+          payload?.session !== this.sessionId
+        )
+          this.tell(topic, payload ?? {});
+      });
     channel.subscribe((status) => {
       if (this.stopped || this.channel !== channel) return;
       if (status === "SUBSCRIBED") {
+        topics.forEach((topic) => this.tell(topic, null));
         void channel.track({ user: this.userId });
         this.scheduleReload();
         void this.flush();

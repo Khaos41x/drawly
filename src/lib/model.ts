@@ -24,6 +24,14 @@ export interface Board {
   canal_versao?: string;
   criado_em: string;
   atualizado_em: string;
+  documento?: DocumentInfo;
+  /** Open conversations. */
+  comentarios?: number;
+}
+export interface DocumentInfo {
+  resumo: string;
+  /** Created as a document: opens and is listed as one. */
+  principal: boolean;
 }
 export interface Folder {
   id: string;
