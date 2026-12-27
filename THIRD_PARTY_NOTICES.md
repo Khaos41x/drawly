@@ -13,3 +13,7 @@ Na versão anterior 0.18.1 foi aplicado um backport localizado de getEditorPlace
 A versão atual preserva somente a reserva de largura antes de input/paste em scripts/editor-caret-reserve.mjs, aplicada por scripts/patch-editor-reserve.mjs com verificação da versão exata. Esse código específico do Excalidraw Cloud deriva da integração anterior; não é apresentado como cópia integral do upstream. Texto, seleção, ferramentas, renderização e histórico permanecem implementados pelo editor oficial. Avaliação do SDK e fontes primárias adicionais: PERFORMANCE.md.
 
 A letra cursiva do MCP usa a fonte de traço único EMS Allure (`mcp/EMSAllure.svg`), sob SIL Open Font License 1.1. O MCP também usa `@dagrejs/dagre`, sob licença MIT, para posicionar diagramas.
+
+O Drawly 2.0 usa, sem modificação, BlockNote (`@blocknote/*`, MPL-2.0; código em https://github.com/TypeCellOS/BlockNote), Mantine (MIT) e Yjs (MIT) no documento, `@dagrejs/dagre` (MIT) nos diagramas e o SDK oficial da Anthropic (`@anthropic-ai/sdk`, Apache-2.0) para quem usa a própria chave. O MCP também usa `web-push` (MPL-2.0; código em https://github.com/web-push-libs/web-push) para os avisos no celular.
+
+Os logos de `src/lib/icons.json` vêm do Simple Icons (CC0-1.0) e os ícones simples do Lucide (ISC). As marcas pertencem aos seus donos; aparecem só para identificar o serviço desenhado.

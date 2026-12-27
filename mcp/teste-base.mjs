@@ -92,6 +92,7 @@ export async function usar(nome, argumentos = {}) {
   return { ...JSON.parse(content[0].text), imagem: content[1]?.data, extras: content.slice(1) };
 }
 export const cena = async (id) => (await db.query("select * from public.quadros where id=$1", [id])).rows[0];
+export const instrucoes = () => mcp.getInstructions();
 export const vivos = (quadro) => quadro.conteudo.elements.filter((e) => !e.isDeleted);
 export function guardar(nome, imagem) {
   assert.equal(Buffer.from(imagem, "base64").subarray(1, 4).toString(), "PNG");

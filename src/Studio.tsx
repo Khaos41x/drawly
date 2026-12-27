@@ -228,7 +228,12 @@ export function Studio({
   useEffect(() => {
     if (!canvas) return;
     const size = new ResizeObserver(() => {
-      canvas.dataset.room = canvas.clientWidth < 1420 ? "tight" : "";
+      const { width, right } = canvas.getBoundingClientRect();
+      canvas
+        .closest<HTMLElement>(".editor-page")
+        ?.style.setProperty("--beside", `${innerWidth - right}px`);
+      canvas.dataset.room =
+        width < 1200 ? "tight small" : width < 1420 ? "tight" : "";
     });
     size.observe(canvas);
     return () => size.disconnect();

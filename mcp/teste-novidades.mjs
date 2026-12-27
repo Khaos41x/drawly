@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import path from "node:path";
 import { test } from "node:test";
 import * as Y from "yjs";
 import { montarPedido, passoDe } from "./conectar.mjs";
 import { acrescentar, blocosDe, textoDe } from "./documento.mjs";
 import { diferenca } from "./proposta.mjs";
-import { cena, usar, vivos } from "./teste-base.mjs";
+import { cena, guardar, instrucoes, usar, vivos } from "./teste-base.mjs";
 
 test("kanban: cria no quadro, muda por nome e recusa coluna que não existe", async () => {
   const { id } = await usar("criar_quadro", { titulo: "Loja" });
@@ -67,4 +69,25 @@ test("pedido e passos em português simples", () => {
   assert.equal(passoDe("mcp__drawly__ler_quadro"), "Leu o quadro");
   assert.equal(passoDe("desenhar", { adicionar: [1, 2] }), "Mexeu em 2 peças");
   assert.equal(passoDe("desconhecida"), undefined);
+});
+
+test("guia: todo exemplo é uma chamada que funciona, e o essencial cabe no começo", async () => {
+  const { GUIAS } = await import("./guia.mjs");
+  const { id } = await usar("criar_quadro", { titulo: "Guia" });
+  const imagem = path.join(process.env.DRAWLY_MCP_PASTA, "guia.png");
+  const { imagem: modelo } = await usar("desenhar", { quadro: id, adicionar: [{ tipo: "retangulo", x: 0, y: 0, largura: 400, altura: 300, fundo: "#c86428", preenchimento: "solido" }], simular: true });
+  writeFileSync(imagem, Buffer.from(modelo, "base64"));
+  for (const assunto of Object.keys(GUIAS)) {
+    const { como_fazer, exemplo } = await usar("guia", { assunto });
+    assert.ok(como_fazer.length > 200, assunto);
+    if (!exemplo) continue;
+    const { quadro: _, ...pedido } = exemplo.argumentos;
+    if (pedido.imagem) pedido.imagem = imagem;
+    const sem = ["criar_kanban", "escrever_documento"].includes(exemplo.ferramenta);
+    const resposta = await usar(exemplo.ferramenta, { quadro: id, ...pedido, ...(sem ? {} : { simular: true }) });
+    assert.deepEqual(resposta.problemas ?? [], [], assunto);
+    assert.deepEqual(resposta.avisos ?? [], [], assunto);
+    if (resposta.imagem) guardar(`guia-${assunto}`, resposta.imagem);
+  }
+  assert.ok(instrucoes().length < 2000, `${instrucoes().length} letras`);
 });

@@ -10,7 +10,7 @@
 - [SQL PostgreSQL completo](entrega/Banco.sql) · [Migrations incrementais](supabase/migrations) · [Dicionário de dados](docs/dicionario-dados.md)
 - **[Aplicação funcionando](https://usedrawly.vercel.app)** — acesso pelo GitHub; quadros privados.
 
-O pacote acadêmico em `entrega/` é de 04/12/2026 e descreve seis tabelas; as migrations de 15/12 acrescentam `participantes_pasta` e `convites_pasta`, e a de 16/12 acrescenta `amizades`, `convites_amizade`, `estudos` e `timers_pasta`, ainda fora do PDF, do DER e do Banco.sql.
+O pacote acadêmico em `entrega/` é de 04/12/2026 e descreve seis tabelas; as migrations de 15/12 acrescentam `participantes_pasta` e `convites_pasta`, e a de 16/12 acrescenta `amizades`, `convites_amizade`, `estudos` e `timers_pasta`, e a de 27/12 (Drawly 2.0) acrescenta `documentos`, `versoes_quadro`, `kanbans`, `comentarios`, `mencoes`, `pedidos_ia` e `repositorios_quadro`; todas ainda fora do PDF, do DER e do Banco.sql.
 
 O modelo entregue possui seis tabelas de domínio e depende da identidade gerenciada pelo Supabase Auth. O SQL inclui estrutura, constraints, índices, funções e políticas de segurança; requer Supabase/PostgreSQL com Auth, Storage e Realtime. Não executar os stubs locais de testes na nuvem. Evidências e distinção entre testes locais/remotos em [PROGRESS.md](PROGRESS.md); desempenho em [PERFORMANCE.md](PERFORMANCE.md). Credenciais administrativas e dados privados não fazem parte da entrega.
 

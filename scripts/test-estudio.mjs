@@ -177,7 +177,7 @@ const partes = {
   async busca(loja) {
     const ana = await entrar("ana");
     await ana.goto(SITE);
-    await ana.waitForTimeout(800);
+    await botao(ana, "Início").waitFor();
     await ana.keyboard.press("Control+k");
     await ana.keyboard.type("frete");
     await ana.locator("dialog [role=option], dialog li button").first().waitFor();
@@ -393,7 +393,7 @@ const partes = {
     await botao(ana, "Lugares").click();
     await ana.waitForTimeout(400);
     await foto("lugares");
-    await ana.locator(".phone-places").getByRole("button", { name: "Kanban" }).click();
+    await ana.locator(".phone-places").getByRole("button", { name: "Kanban", exact: true }).click();
     await ana.locator(".item-open").first().click();
     await ana.locator(".kanban-column").first().waitFor();
     await foto("kanban");
@@ -514,9 +514,13 @@ const partes = {
     await ana.screenshot({ path: "outputs/estudio-github.png" });
     await botao(ana, "Colocar no quadro").click();
     await ana.getByText("Código e desenho contam a mesma história.").waitFor();
-    await ana.waitForTimeout(2600);
-    const elementos = (await lerConta(ana, `quadros?select=conteudo&id=eq.${loja}`))[0].conteudo.elements.filter((e) => !e.isDeleted);
-    const redis = elementos.find((e) => e.text === "Redis");
+    let elementos, redis;
+    for (let i = 0; i < 24 && !redis; i++) {
+      await ana.waitForTimeout(500);
+      elementos = (await lerConta(ana, `quadros?select=conteudo&id=eq.${loja}`))[0].conteudo.elements.filter((e) => !e.isDeleted);
+      redis = elementos.find((e) => e.text === "Redis");
+    }
+    assert.ok(redis, "o desenho aceito não chegou ao banco");
     const seta = elementos.find((e) => e.type === "arrow" && e.endBinding?.elementId === redis.containerId);
     assert.equal(elementos.find((e) => e.containerId === seta.startBinding.elementId).text, "API da loja");
     await ana.screenshot({ path: "outputs/estudio-github-ficou.png" });

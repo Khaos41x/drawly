@@ -26,9 +26,18 @@ function Panel({
   useEffect(() => {
     if (!open || !panel.current || !anchor.current) return;
     // The right edge lines up with the last button of the corner.
-    const corner = anchor.current.closest(".board-controls") ?? anchor.current;
-    const { bottom, right } = corner.getBoundingClientRect();
-    panel.current.style.top = `${bottom + 10}px`;
+    const button = anchor.current.getBoundingClientRect();
+    const below = button.top > innerHeight / 2;
+    const corner = below
+      ? button
+      : (
+          anchor.current.closest(".board-controls") ?? anchor.current
+        ).getBoundingClientRect();
+    const { bottom, right } = corner;
+    panel.current.style.top = below ? "auto" : `${bottom + 10}px`;
+    panel.current.style.bottom = below
+      ? `${innerHeight - button.top + 10}px`
+      : "auto";
     panel.current.style.right = `${Math.max(8, document.documentElement.clientWidth - right)}px`;
     panel.current.querySelector<HTMLElement>("[data-autofocus]")?.focus();
   }, [open, anchor]);

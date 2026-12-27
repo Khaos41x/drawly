@@ -1748,7 +1748,7 @@ mark {
   display: block;
   position: absolute;
   z-index: 5;
-  right: 12px;
+  right: calc(12px + var(--beside, 0px));
   /* Above the native mobile undo/redo and scroll-back controls. */
   bottom: 156px;
   max-width: calc(100% - 24px);
@@ -1936,9 +1936,42 @@ mark {
   inset: 0;
   visibility: hidden;
 }
-.editor-canvas[data-room="tight"]
-  :is(.chrome-button[data-tool], .sharing-controls .chrome-button span) {
+.editor-canvas[data-room~="tight"] .sharing-controls .chrome-button span {
   display: none;
+}
+/* No room above: timer and calculator go down, beside the help button. */
+.editor-canvas[data-room~="tight"] .chrome-button[data-tool] {
+  position: fixed;
+  right: calc(106px + var(--beside, 0px));
+  bottom: 14px;
+}
+.editor-canvas[data-room~="tight"] .chrome-button[data-tool] ~ [data-tool] {
+  right: calc(62px + var(--beside, 0px));
+}
+/* The theme is also in the menu. */
+.editor-canvas[data-room~="tight"] [data-tool] ~ [data-tool] ~ [data-tool] {
+  display: none;
+}
+/* The toolbar takes the whole first row: the corner goes to the second. */
+@media (min-width: 768px) {
+  .editor-canvas[data-room~="small"] .board-controls {
+    position: absolute;
+    top: 64px;
+    right: 14px;
+  }
+  .editor-canvas[data-room~="small"] .HintViewer {
+    display: none;
+  }
+}
+/* On the phone the toolbar is below. */
+@media (max-width: 767px) {
+  .editor-canvas[data-room~="tight"] .chrome-button[data-tool] {
+    bottom: 76px;
+    right: 58px;
+  }
+  .editor-canvas[data-room~="tight"] .chrome-button[data-tool] ~ [data-tool] {
+    right: 14px;
+  }
 }
 .studio.dividido .editor-canvas .board-controls {
   display: none;
