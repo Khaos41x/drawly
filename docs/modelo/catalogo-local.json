@@ -2,7 +2,7 @@
   "source": {
     "engine": "PostgreSQL/PGlite",
     "environment": "local: schemas auth/storage substitutos; não é validação Supabase remoto",
-    "appliedAt": "2026-12-04T02:28:57.709Z",
+    "appliedAt": "2026-12-27T03:35:29.546Z",
     "migrations": [
       {
         "name": "202611270001_cloud.sql",
@@ -14,11 +14,27 @@
       },
       {
         "name": "202612030002_collaboration.sql",
-        "sha256": "4c780ff6f0731ab8868d85d4e4cb01a489b8f61a66781d918c45f48db44a7a0a"
+        "sha256": "8df16c93a6ba70c07f4a44340da73cf3b79671b7e77bb51b0bc8b77d99949b72"
       },
       {
         "name": "202612030003_catalog_comments.sql",
-        "sha256": "0785c4f005fb5676f4aa09d9e8adb333101b094f2f33673b842f1d1855bc220d"
+        "sha256": "249af0d5ee1d6aafe1a52cd2cc6e95df66ea270af8f1b05087a2fb6c01056ac6"
+      },
+      {
+        "name": "202612150001_pastas_colaborativas.sql",
+        "sha256": "38437f3d0a4654f7c89ad415e8cef9f5d65d84bffdc60c4404b57bd911403ef2"
+      },
+      {
+        "name": "202612150002_link_do_space.sql",
+        "sha256": "8eba287245f982f051ac9d1aad13ae7efcec065f5bd006140fe61a432956ce2d"
+      },
+      {
+        "name": "202612160001_amigos_estudo.sql",
+        "sha256": "3e96afa354702f3ef9daf5ff952523ad4a12a35d9ef747bccd75bf1e2a115cfd"
+      },
+      {
+        "name": "202612270001_drawly_2.sql",
+        "sha256": "11e93021709ac591c88ab4c15a5690a64bdc5c898bfa763716245d4dc703c7d5"
       }
     ]
   },
@@ -154,6 +170,13 @@
           "nullable": false,
           "default": "now()",
           "description": "Data/hora UTC da última alteração, atualizada por trigger."
+        },
+        {
+          "name": "canal_versao",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()",
+          "description": "Época imprevisível do canal privado da pasta; rotacionada quando alguém sai."
         }
       ],
       "constraints": [
@@ -224,14 +247,14 @@
           "type": "uuid",
           "nullable": false,
           "default": null,
-          "description": "Perfil proprietário imutável; participa da FK composta da pasta."
+          "description": "Perfil proprietário imutável: quem criou o quadro."
         },
         {
           "name": "pasta_id",
           "type": "uuid",
           "nullable": true,
           "default": null,
-          "description": "Pasta opcional do mesmo proprietário; NULL representa a raiz."
+          "description": "Pasta opcional, própria ou compartilhada com o proprietário do quadro; NULL representa a raiz."
         },
         {
           "name": "titulo",
@@ -295,6 +318,20 @@
           "nullable": false,
           "default": "gen_random_uuid()",
           "description": "Época imprevisível do canal privado; rotacionada a cada alteração de permissão."
+        },
+        {
+          "name": "texto",
+          "type": "text",
+          "nullable": false,
+          "default": "''::text",
+          "description": "Textos visíveis da cena, extraídos pelo banco a cada gravação; usados somente na busca."
+        },
+        {
+          "name": "editado_por",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "description": "Perfil que gravou o conteúdo atual; identifica o autor no histórico."
         }
       ],
       "constraints": [
@@ -310,6 +347,19 @@
           "referencedColumns": []
         },
         {
+          "name": "quadros_editado_por_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (editado_por) REFERENCES perfis(id) ON DELETE SET NULL",
+          "columns": [
+            "editado_por"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "perfis",
+          "referencedColumns": [
+            "id"
+          ]
+        },
+        {
           "name": "quadros_estado_check",
           "type": "c",
           "definition": "CHECK ((estado = ANY (ARRAY['ativo'::text, 'excluindo'::text])))",
@@ -321,18 +371,16 @@
           "referencedColumns": []
         },
         {
-          "name": "quadros_pasta_mesmo_proprietario_fk",
+          "name": "quadros_pasta_fk",
           "type": "f",
-          "definition": "FOREIGN KEY (pasta_id, proprietario_id) REFERENCES pastas(id, proprietario_id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (pasta_id) REFERENCES pastas(id) ON DELETE RESTRICT",
           "columns": [
-            "pasta_id",
-            "proprietario_id"
+            "pasta_id"
           ],
           "referencedSchema": "public",
           "referencedTable": "pastas",
           "referencedColumns": [
-            "id",
-            "proprietario_id"
+            "id"
           ]
         },
         {
@@ -833,6 +881,39 @@
     },
     {
       "schemaname": "public",
+      "tablename": "documentos",
+      "policyname": "documentos_ler",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "(drawly_permissao(quadro_id) IS NOT NULL)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "kanbans",
+      "policyname": "kanbans_ler",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "(drawly_kanban_permissao(id) IS NOT NULL)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "participantes_pasta",
+      "policyname": "participantes_pasta_ler",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "drawly_pasta_permitida(pasta_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
       "tablename": "participantes_quadro",
       "policyname": "participantes_ler",
       "roles": [
@@ -845,12 +926,34 @@
     {
       "schemaname": "public",
       "tablename": "pastas",
+      "policyname": "pastas_ler_participante",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "drawly_pasta_permitida(id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pastas",
       "policyname": "pastas_ler_proprias",
       "roles": [
         "authenticated"
       ],
       "cmd": "SELECT",
       "qual": "(proprietario_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pedidos_ia",
+      "policyname": "pedidos_ia_ler_proprios",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "(perfil_id = ( SELECT auth.uid() AS uid))",
       "with_check": null
     },
     {
@@ -884,6 +987,28 @@
       ],
       "cmd": "SELECT",
       "qual": "(proprietario_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "repositorios_quadro",
+      "policyname": "repositorios_ler",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "(drawly_permissao(quadro_id) IS NOT NULL)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "versoes_quadro",
+      "policyname": "versoes_ler",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "(drawly_permissao(quadro_id) IS NOT NULL)",
       "with_check": null
     },
     {
@@ -967,6 +1092,24 @@
   "indexes": [
     {
       "schemaname": "public",
+      "tablename": "amizades",
+      "indexname": "amizades_destinatario_idx",
+      "indexdef": "CREATE INDEX amizades_destinatario_idx ON public.amizades USING btree (destinatario_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "amizades",
+      "indexname": "amizades_par_unico",
+      "indexdef": "CREATE UNIQUE INDEX amizades_par_unico ON public.amizades USING btree (LEAST(solicitante_id, destinatario_id), GREATEST(solicitante_id, destinatario_id))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "amizades",
+      "indexname": "amizades_pkey",
+      "indexdef": "CREATE UNIQUE INDEX amizades_pkey ON public.amizades USING btree (solicitante_id, destinatario_id)"
+    },
+    {
+      "schemaname": "public",
       "tablename": "arquivos_quadro",
       "indexname": "arquivos_quadro_hash_idx",
       "indexdef": "CREATE INDEX arquivos_quadro_hash_idx ON public.arquivos_quadro USING btree (quadro_id, sha256)"
@@ -976,6 +1119,54 @@
       "tablename": "arquivos_quadro",
       "indexname": "arquivos_quadro_pkey",
       "indexdef": "CREATE UNIQUE INDEX arquivos_quadro_pkey ON public.arquivos_quadro USING btree (quadro_id, file_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "comentarios",
+      "indexname": "comentarios_autor_idx",
+      "indexdef": "CREATE INDEX comentarios_autor_idx ON public.comentarios USING btree (autor_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "comentarios",
+      "indexname": "comentarios_pai_idx",
+      "indexdef": "CREATE INDEX comentarios_pai_idx ON public.comentarios USING btree (pai_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "comentarios",
+      "indexname": "comentarios_pkey",
+      "indexdef": "CREATE UNIQUE INDEX comentarios_pkey ON public.comentarios USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "comentarios",
+      "indexname": "comentarios_quadro_idx",
+      "indexdef": "CREATE INDEX comentarios_quadro_idx ON public.comentarios USING btree (quadro_id, criado_em)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "convites_amizade",
+      "indexname": "convites_amizade_codigo_key",
+      "indexdef": "CREATE UNIQUE INDEX convites_amizade_codigo_key ON public.convites_amizade USING btree (codigo)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "convites_amizade",
+      "indexname": "convites_amizade_pkey",
+      "indexdef": "CREATE UNIQUE INDEX convites_amizade_pkey ON public.convites_amizade USING btree (perfil_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "convites_pasta",
+      "indexname": "convites_pasta_codigo_key",
+      "indexdef": "CREATE UNIQUE INDEX convites_pasta_codigo_key ON public.convites_pasta USING btree (codigo)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "convites_pasta",
+      "indexname": "convites_pasta_pkey",
+      "indexdef": "CREATE UNIQUE INDEX convites_pasta_pkey ON public.convites_pasta USING btree (pasta_id)"
     },
     {
       "schemaname": "public",
@@ -994,6 +1185,78 @@
       "tablename": "convites_quadro",
       "indexname": "convites_quadro_token_hash_key",
       "indexdef": "CREATE UNIQUE INDEX convites_quadro_token_hash_key ON public.convites_quadro USING btree (token_hash)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "documentos",
+      "indexname": "documentos_pkey",
+      "indexdef": "CREATE UNIQUE INDEX documentos_pkey ON public.documentos USING btree (quadro_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "estudos",
+      "indexname": "estudos_perfil_fim_idx",
+      "indexdef": "CREATE INDEX estudos_perfil_fim_idx ON public.estudos USING btree (perfil_id, fim)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "estudos",
+      "indexname": "estudos_pkey",
+      "indexdef": "CREATE UNIQUE INDEX estudos_pkey ON public.estudos USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "estudos",
+      "indexname": "estudos_um_aberto",
+      "indexdef": "CREATE UNIQUE INDEX estudos_um_aberto ON public.estudos USING btree (perfil_id) WHERE aberto"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "kanbans",
+      "indexname": "kanbans_pasta_idx",
+      "indexdef": "CREATE INDEX kanbans_pasta_idx ON public.kanbans USING btree (pasta_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "kanbans",
+      "indexname": "kanbans_pkey",
+      "indexdef": "CREATE UNIQUE INDEX kanbans_pkey ON public.kanbans USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "kanbans",
+      "indexname": "kanbans_proprietario_idx",
+      "indexdef": "CREATE INDEX kanbans_proprietario_idx ON public.kanbans USING btree (proprietario_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "kanbans",
+      "indexname": "kanbans_quadro_idx",
+      "indexdef": "CREATE INDEX kanbans_quadro_idx ON public.kanbans USING btree (quadro_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "mencoes",
+      "indexname": "mencoes_perfil_idx",
+      "indexdef": "CREATE INDEX mencoes_perfil_idx ON public.mencoes USING btree (perfil_id, lida_em)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "mencoes",
+      "indexname": "mencoes_pkey",
+      "indexdef": "CREATE UNIQUE INDEX mencoes_pkey ON public.mencoes USING btree (comentario_id, perfil_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "participantes_pasta",
+      "indexname": "participantes_pasta_perfil_idx",
+      "indexdef": "CREATE INDEX participantes_pasta_perfil_idx ON public.participantes_pasta USING btree (perfil_id, pasta_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "participantes_pasta",
+      "indexname": "participantes_pasta_pkey",
+      "indexdef": "CREATE UNIQUE INDEX participantes_pasta_pkey ON public.participantes_pasta USING btree (pasta_id, perfil_id)"
     },
     {
       "schemaname": "public",
@@ -1027,6 +1290,24 @@
     },
     {
       "schemaname": "public",
+      "tablename": "pedidos_ia",
+      "indexname": "pedidos_ia_fila_idx",
+      "indexdef": "CREATE INDEX pedidos_ia_fila_idx ON public.pedidos_ia USING btree (perfil_id, situacao, criado_em)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pedidos_ia",
+      "indexname": "pedidos_ia_pkey",
+      "indexdef": "CREATE UNIQUE INDEX pedidos_ia_pkey ON public.pedidos_ia USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pedidos_ia",
+      "indexname": "pedidos_ia_quadro_idx",
+      "indexdef": "CREATE INDEX pedidos_ia_quadro_idx ON public.pedidos_ia USING btree (quadro_id, criado_em)"
+    },
+    {
+      "schemaname": "public",
       "tablename": "perfis",
       "indexname": "perfis_pkey",
       "indexdef": "CREATE UNIQUE INDEX perfis_pkey ON public.perfis USING btree (id)"
@@ -1054,6 +1335,30 @@
       "tablename": "quadros",
       "indexname": "quadros_proprietario_atualizado_idx",
       "indexdef": "CREATE INDEX quadros_proprietario_atualizado_idx ON public.quadros USING btree (proprietario_id, atualizado_em DESC, id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "repositorios_quadro",
+      "indexname": "repositorios_quadro_pkey",
+      "indexdef": "CREATE UNIQUE INDEX repositorios_quadro_pkey ON public.repositorios_quadro USING btree (quadro_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "timers_pasta",
+      "indexname": "timers_pasta_pkey",
+      "indexdef": "CREATE UNIQUE INDEX timers_pasta_pkey ON public.timers_pasta USING btree (pasta_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "versoes_quadro",
+      "indexname": "versoes_quadro_idx",
+      "indexdef": "CREATE INDEX versoes_quadro_idx ON public.versoes_quadro USING btree (quadro_id, criado_em DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "versoes_quadro",
+      "indexname": "versoes_quadro_pkey",
+      "indexdef": "CREATE UNIQUE INDEX versoes_quadro_pkey ON public.versoes_quadro USING btree (id)"
     }
   ]
 }

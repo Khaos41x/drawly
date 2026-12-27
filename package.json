@@ -40,12 +40,20 @@
     "prebuild": "node scripts/patch-editor-reserve.mjs"
   },
   "dependencies": {
+    "@blocknote/core": "^0.59.0",
+    "@blocknote/mantine": "^0.59.0",
+    "@blocknote/react": "^0.59.0",
     "@excalidraw/excalidraw": "0.18.0-30a4c63",
+    "@mantine/core": "^9.9.2",
+    "@mantine/hooks": "^9.9.2",
     "@supabase/supabase-js": "^2.86.0",
     "idb-keyval": "^6.2.2",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "y-prosemirror": "^1.3.7",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@dagrejs/dagre": "3.1.5",
@@ -63,10 +71,12 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.0.0",
     "prettier": "^3.7.0",
+    "simple-icons": "^16.41.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.48.0",
     "vite": "^7.2.4",
     "vitest": "^5.1.2",
+    "ws": "^8.23.4",
     "zod": "^4.6.7"
   }
 }
