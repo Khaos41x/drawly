@@ -377,10 +377,16 @@ Publicado pela `main`, com autorização do usuário. Migration 202612270001 apl
 
 Entrou: página inicial nova, Início com busca e histórico, documento ao lado do quadro, comentários e menções, Kanban (um só no quadro e na página), texto que vira diagrama, ícones, IA da própria pessoa com proposta antes de mudar, celular, GitHub, foto em camadas e MCP 0.2.0 com `guia`. Migration nova: `202612270001_drawly_2.sql`, com sete tabelas, todas com RLS.
 
-Falta publicar a 0.2.0 no npm (`npm publish` em `outputs/drawly-mcp`, com o 2FA do usuário). O comando `npx drawly-mcp conectar`, que o site mostra, só existe nela.
+MCP 0.2.0 publicado no npm pelo usuário; instalado do zero e conferido.
 
 Testado localmente: 82 Vitest; PostgreSQL/PGlite com as migrations reais; 32 casos do MCP; 11 percursos em `scripts/test-estudio.mjs` e 12 em `scripts/test-friends-browser.mjs`, no Chrome, com Auth, Storage e Realtime substitutos; typecheck, lint e build. Uma IA fraca de verdade (Haiku) fez quatro quadros pelo MCP, só com o que o MCP ensina, sem erro de ferramenta. O pacote 0.2.0 foi instalado do zero no Windows.
 
 A revisão achou e corrigiu: timer e calculadora sumiam em telas com menos de 1420 px, e Compartilhar e Pedir à IA saíam da tela perto de 900 px.
 
 Não testado: celular real (voz, câmera e avisos); repositório real do GitHub; camadas com foto e IA reais; chave da Anthropic real; Safari e Firefox. PDF, DER e Banco.sql de `entrega/` continuam descrevendo a versão acadêmica, e `check:model` acusa essa diferença.
+
+### Atualização para todos — 27/12/2026
+
+Os registros do Supabase mostraram gente em https://drawly-agu.pages.dev, que ficou na versão antiga. `endereco-antigo/_worker.js` faz esse endereço entregar o site da Vercel, sem redirecionar, para não perder rascunhos nem sessões. Precisa ser enviado uma vez ao Cloudflare Pages.
+
+Abas de versões antigas: um `/assets` que não existe mais agora entrega `recarregar.js`, que recarrega a aba uma vez. Abas abertas são avisadas quando sai versão nova. Teste: `scripts/test-atualizacao.mjs`.

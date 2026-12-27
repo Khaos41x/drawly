@@ -110,4 +110,4 @@ A experiência do editor e o autosave estão documentados em `docs/editor-stabil
 
 ## Identidade Drawly e endereço anterior
 
-URL principal: https://usedrawly.vercel.app. Repositório: https://github.com/Khaos41x/drawly. Os endereços anteriores, como https://drawly-agu.pages.dev, continuam no ar para recuperação de rascunhos ainda locais; não há redirecionamento automático que os torne inacessíveis. Quadros já sincronizados ficam disponíveis ao entrar com a mesma conta no novo endereço. Detalhes e evidências em REBRAND.md.
+URL principal: https://usedrawly.vercel.app. Repositório: https://github.com/Khaos41x/drawly. Os endereços anteriores, como https://drawly-agu.pages.dev, continuam no ar para recuperação de rascunhos ainda locais; não há redirecionamento automático que os torne inacessíveis. Eles entregam o site da Vercel por `endereco-antigo/_worker.js`, então acompanham cada publicação sem novo envio. Quadros já sincronizados ficam disponíveis ao entrar com a mesma conta no novo endereço. Detalhes e evidências em REBRAND.md.

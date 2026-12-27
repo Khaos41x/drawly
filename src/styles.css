@@ -3778,6 +3778,11 @@ input[role="switch"]:focus-visible {
   justify-content: flex-end;
   pointer-events: none;
 }
+.update-notice-area {
+  top: auto;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  justify-content: center;
+}
 .timer-notice {
   display: flex;
   align-items: center;

@@ -12,6 +12,14 @@
     {
       "source": "/a/:codigo",
       "destination": "/friend.html"
+    },
+    {
+      "source": "/assets/(.*)\\.js",
+      "destination": "/recarregar.js"
+    },
+    {
+      "source": "/assets/(.*)\\.css",
+      "destination": "/recarregar.css"
     }
   ],
   "headers": [
