@@ -1,3 +1,4 @@
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFileData } from "@excalidraw/excalidraw/types";
 import list from "./icons.json";
 import { fold } from "./search";
@@ -105,3 +106,12 @@ export function iconFor(text: string): Icon | undefined {
 
 export const iconName = (fileId: string | null) =>
   icons.find((icon) => `icone-${icon.id}` === fileId)?.nome;
+
+/** Pictures of the icons in a drawing, which every browser already has. */
+export const filesOf = (elements: readonly ExcalidrawElement[]) =>
+  elements.flatMap((element) => {
+    if (element.type !== "image" || !element.fileId?.startsWith("icone-"))
+      return [];
+    const icon = icons.find((item) => `icone-${item.id}` === element.fileId);
+    return icon ? [iconFile(icon)] : [];
+  });

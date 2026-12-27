@@ -1,5 +1,6 @@
 import { exportScene } from "@excalidraw/excalidraw";
 import { loadScene } from "./cloud";
+import { filesOf } from "./icons";
 
 export type Preview = { revision: number; image: string; background: string };
 const previews = new Map<string, Preview>();
@@ -19,6 +20,9 @@ async function render(id: string, revision: number): Promise<Preview> {
         elements: elements as Parameters<
           typeof exportScene
         >[0]["data"]["elements"],
+        files: Object.fromEntries(
+          filesOf(elements).map((file) => [file.id, file]),
+        ),
       },
       config: {
         canvasBackgroundColor: false,

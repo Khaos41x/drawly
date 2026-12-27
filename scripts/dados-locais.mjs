@@ -3,14 +3,14 @@ import { createClient } from "@supabase/supabase-js";
 import { pathToFileURL } from "node:url";
 
 let semente = 1;
-const base = (type, x, y, width, height, extra = {}) => ({
+export const base = (type, x, y, width, height, extra = {}) => ({
   id: `el${++semente}`, type, x, y, width, height, angle: 0, strokeColor: "#1e1e1e", backgroundColor: "transparent", fillStyle: "solid",
   strokeWidth: 2, strokeStyle: "solid", roughness: 1, opacity: 100, groupIds: [], frameId: null, index: null, roundness: type === "rectangle" ? { type: 3 } : null,
   seed: semente * 7919, version: 1, versionNonce: semente * 31, isDeleted: false, boundElements: [], updated: 1, link: null, locked: false, ...extra,
 });
 export function caixa(texto, x, y, w = 150, h = 64, extra = {}) {
   const forma = base(extra.type ?? "rectangle", x, y, w, h, extra);
-  const largura = texto.length * 9.5, rotulo = base("text", x + (w - largura) / 2, y + h / 2 - 12.5, largura, 25, {
+  const largura = texto.length * 10.6, rotulo = base("text", x + (w - largura) / 2, y + h / 2 - 12.5, largura, 25, {
     text: texto, originalText: texto, fontSize: 20, fontFamily: 5, textAlign: "center", verticalAlign: "middle", containerId: forma.id, lineHeight: 1.25, autoResize: true, roundness: null,
   });
   forma.boundElements = [{ type: "text", id: rotulo.id }];

@@ -30,7 +30,7 @@ if (/cache/.test(pedir)) {
       { tipo: "icone", icone: "redis", grupo: "g", x: api.x + 290, y: api.y - 112, tamanho: 32 },
       { tipo: "seta", de: api.id, para: "r", curva: 0.2 },
     ],
-    editar: [{ id: elementos.find((e) => e.texto === "Stripe").id, texto: "Pagamento" }],
+    ...(!/só/.test(pedir) && { editar: [{ id: elementos.find((e) => e.texto === "Stripe").id, texto: "Pagamento" }] }),
   });
   result = "Coloquei o **Redis** ao lado da API. O resto ficou onde você deixou.";
 }

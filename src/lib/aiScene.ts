@@ -6,7 +6,7 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { kanbanChange, type Proposal } from "./ai";
 import { buildDiagram, freeSpot, measure, putElements } from "./diagramScene";
-import { iconFile, icons } from "./icons";
+import { filesOf } from "./icons";
 import { createKanban, loadKanban, saveChange } from "./kanban";
 import { placeKanban } from "../BoardKanban";
 import type { Column } from "./kanban";
@@ -25,15 +25,6 @@ const touched = <T extends ExcalidrawElement>(
   versionNonce: nonce(),
   updated: Date.now(),
 });
-
-/** Pictures of the icons a proposal uses; nothing else travels in it. */
-export const filesOf = (elements: readonly ExcalidrawElement[]) =>
-  elements.flatMap((element) => {
-    if (element.type !== "image" || !element.fileId?.startsWith("icone-"))
-      return [];
-    const icon = icons.find((item) => `icone-${item.id}` === element.fileId);
-    return icon ? [iconFile(icon)] : [];
-  });
 
 /** The editor renumbers pieces when it opens them, so versions prove nothing. */
 const untouched = (now: ExcalidrawElement, before: ExcalidrawElement) =>

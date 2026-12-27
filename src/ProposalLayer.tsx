@@ -3,7 +3,7 @@ import { exportScene, getCommonBounds } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { MousePointer2 } from "lucide-react";
 import { describe, seen, type AiRequest } from "./lib/ai";
-import { filesOf } from "./lib/aiScene";
+import { filesOf } from "./lib/icons";
 import { showElements } from "./lib/diagramScene";
 import { useView } from "./useView";
 import type { Ai } from "./useAi";
@@ -39,19 +39,36 @@ function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
   const view = useView(api);
   const holder = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<number[] | null>(null);
-  const [current] = useState(() => piecesOf(api));
+  const [current, setCurrent] = useState(() => piecesOf(api));
+  // A page that opens with an idea waiting gets here before its drawing.
+  useEffect(() => {
+    if (!api || current.size) return;
+    return api.onChange(() => {
+      const loaded = piecesOf(api);
+      if (loaded.size) setCurrent(loaded);
+    });
+  }, [api, current]);
   const photo = proposal.camadas && current.get(proposal.camadas.foto);
   const changed = useMemo(
     () =>
-      proposal.mudar.filter((item) =>
-        seen(item, current.get(item.elemento.id)),
-      ),
+      proposal.mudar.filter((item) => {
+        const now = current.get(item.elemento.id);
+        return now && seen(item, now);
+      }),
     [proposal, current],
   );
   useEffect(() => {
     if (!api) return;
+    const moved = new Set(changed.map((item) => item.elemento.id));
     const pieces = [
-      ...changed.map((item) => item.elemento),
+      // The new box would cover the words that stay the same inside it.
+      ...changed.flatMap(({ elemento }) => [
+        elemento,
+        ...(elemento.boundElements ?? []).flatMap(({ id }) => {
+          const label = current.get(id);
+          return label?.type === "text" && !moved.has(id) ? [label] : [];
+        }),
+      ]),
       ...proposal.adicionar,
     ].map((element) => ({
       ...element,
@@ -98,7 +115,7 @@ function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
       alive = false;
       api.setElementRenderOverrides(null);
     };
-  }, [api, theme, proposal, changed, still]);
+  }, [api, theme, proposal, changed, current, still]);
   return (
     <div className="proposal-layer" aria-hidden="true">
       <div

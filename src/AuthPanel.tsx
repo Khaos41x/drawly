@@ -12,13 +12,15 @@ import type { Invite } from "./lib/space";
 export function AuthPanel({
   ready,
   invite,
+  startSignup,
 }: {
   ready: boolean;
   invite: Invite | null;
+  startSignup: boolean;
 }) {
   // An invited person usually has no account yet.
   const [mode, setMode] = useState<"login" | "signup">(
-    invite && signupEnabled ? "signup" : "login",
+    (invite || startSignup) && signupEnabled ? "signup" : "login",
   );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

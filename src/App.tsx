@@ -5,7 +5,6 @@ import { AcceptInvite } from "./AcceptInvite";
 import { AuthPanel } from "./AuthPanel";
 import { JoinSpace } from "./JoinSpace";
 import { Brand } from "./Brand";
-import { Workspace } from "./Workspace";
 import { useWorkspace } from "./useWorkspace";
 import { collaborationEnabled } from "./lib/features";
 import {
@@ -19,6 +18,15 @@ import { useStudyRecorder } from "./lib/friends";
 import { configured, friendlyError, supabase } from "./lib/supabase";
 
 const Editor = lazy(() => import("./Editor"));
+const Workspace = lazy(() =>
+  import("./Workspace").then((module) => ({ default: module.Workspace })),
+);
+const Landing = lazy(() => import("./landing/Landing"));
+/** The browser's Back button leads from the form to the landing page. */
+const doors: Record<string, "login" | "signup"> = {
+  "#entrar": "login",
+  "#criar-conta": "signup",
+};
 type Theme = "light" | "dark";
 function initialTheme(): Theme {
   try {
@@ -77,6 +85,17 @@ export default function App() {
       alive = false;
     };
   }, [space]);
+  const [door, setDoor] = useState(() => doors[location.hash]);
+  useEffect(() => {
+    const read = () => setDoor(doors[location.hash]);
+    addEventListener("hashchange", read);
+    return () => removeEventListener("hashchange", read);
+  }, []);
+  useEffect(() => {
+    if (door && !session) scrollTo({ top: 0, behavior: "instant" });
+    if (door && session)
+      history.replaceState(null, "", location.pathname + location.search);
+  }, [door, session]);
   const [target, setTarget] = useState<Target | null>(null);
   const setActive = useCallback((id: string | null, spot?: Target) => {
     setTarget(spot ?? null);
@@ -140,9 +159,25 @@ export default function App() {
         <p>{space ? "Abrindo convite…" : "Verificando sua sessão…"}</p>
       </main>
     );
+  if (
+    !session &&
+    configured &&
+    !door &&
+    !space &&
+    !invite &&
+    !active &&
+    !authError
+  )
+    return (
+      <Suspense fallback={null}>
+        <Landing />
+      </Suspense>
+    );
   if (!session)
     return (
       <Login
+        key={door}
+        signup={door === "signup"}
         configured={configured}
         invite={(space && spaceInfo) || null}
         error={
@@ -221,14 +256,22 @@ function Home({
   useStudyRecorder();
   if (!active)
     return (
-      <Workspace
-        session={session}
-        workspace={workspace}
-        selected={folder}
-        onSelect={setFolder}
-        onOpen={setActive}
-        themeButton={themeButton}
-      />
+      <Suspense
+        fallback={
+          <main className="center-state">
+            <LoaderCircle className="spin" />
+          </main>
+        }
+      >
+        <Workspace
+          session={session}
+          workspace={workspace}
+          selected={folder}
+          onSelect={setFolder}
+          onOpen={setActive}
+          themeButton={themeButton}
+        />
+      </Suspense>
     );
   return (
     <Suspense
@@ -257,11 +300,13 @@ function Home({
 }
 
 function Login({
+  signup,
   configured: ready,
   invite,
   error,
   themeButton,
 }: {
+  signup: boolean;
   configured: boolean;
   invite: Invite | null;
   error: string;
@@ -270,11 +315,13 @@ function Login({
   return (
     <div className="login-page">
       <header className="public-header">
-        <Brand />
+        <a href="#" aria-label="Página inicial do Drawly">
+          <Brand />
+        </a>
         {themeButton}
       </header>
       <main>
-        <AuthPanel ready={ready} invite={invite} />
+        <AuthPanel ready={ready} invite={invite} startSignup={signup} />
         {!ready && (
           <div className="notice" role="status">
             A conexão com a nuvem ainda não foi configurada. Consulte as
