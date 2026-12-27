@@ -387,6 +387,6 @@ Não testado: celular real (voz, câmera e avisos); repositório real do GitHub;
 
 ### Atualização para todos — 27/12/2026
 
-Os registros do Supabase mostraram gente em https://drawly-agu.pages.dev, que ficou na versão antiga. `endereco-antigo/_worker.js` faz esse endereço entregar o site da Vercel, sem redirecionar, para não perder rascunhos nem sessões. Precisa ser enviado uma vez ao Cloudflare Pages.
+Os registros do Supabase mostraram gente em https://drawly-agu.pages.dev, que ficou na versão antiga. `endereco-antigo/_worker.js` faz esse endereço entregar o site da Vercel, sem redirecionar, para não perder rascunhos nem sessões. Enviado aos projetos `drawly` e `excalidraw-cloud` do Cloudflare Pages e conferido no ar; só precisa de novo envio se esse arquivo mudar.
 
 Abas de versões antigas: um `/assets` que não existe mais agora entrega `recarregar.js`, que recarrega a aba uma vez. Abas abertas são avisadas quando sai versão nova. Teste: `scripts/test-atualizacao.mjs`.
