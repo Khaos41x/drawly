@@ -251,7 +251,7 @@ async function flush(entry: Entry) {
     entry.busy = false;
   }
 }
-window.addEventListener("online", () =>
+globalThis.addEventListener?.("online", () =>
   entries.forEach((entry) => void flush(entry)),
 );
 

@@ -33,7 +33,7 @@ const nonce = () => Math.floor(Math.random() * 2 ** 31);
 const pen = document.createElement("canvas").getContext("2d")!;
 const fonts = () =>
   document.fonts.load("20px Excalifont").catch(() => undefined);
-function wrap(text: string, limit: number, size: number) {
+export function measure(text: string, limit: number, size: number) {
   pen.font = `${size}px Excalifont, sans-serif`;
   const lines = [""];
   for (const word of text.split(/\s+/)) {
@@ -94,7 +94,7 @@ export async function buildDiagram(
   const parts = diagram.nodes.map((node) => {
     const size = node.strong ? 26 : 20;
     const icon = iconFor(node.text);
-    const label = wrap(node.text, 230, size);
+    const label = measure(node.text, 230, size);
     const grow =
       node.shape === "diamond" ? 2 : node.shape === "ellipse" ? 1.42 : 1;
     return {
@@ -109,7 +109,7 @@ export async function buildDiagram(
     };
   });
   const names = diagram.links.map((link) =>
-    link.text ? wrap(link.text, 170, 16) : null,
+    link.text ? measure(link.text, 170, 16) : null,
   );
   const placed = placeDiagram(
     diagram,

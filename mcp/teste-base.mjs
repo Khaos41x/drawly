@@ -73,12 +73,15 @@ const cliente = {
       await acao();
     }
     const chaves = Object.keys(argumentos);
-    return resultado(() =>
+    const saida = await resultado(() =>
       db.query(
         `select * from public.${nome}(${chaves.map((c, i) => `${c}=>$${i + 1}`).join(",")})`,
         Object.values(argumentos),
       ),
     );
+    // Como no PostgREST, função que devolve um valor só não vem dentro de uma linha.
+    if (saida.data?.length === 1 && nome in saida.data[0]) saida.data = saida.data[0][nome];
+    return saida;
   },
 };
 

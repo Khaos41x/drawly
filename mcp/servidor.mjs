@@ -13,14 +13,18 @@ import { escreverCursiva } from "./cursiva.mjs";
 import { diagramar, TIPOS_DE_NO, transcrever } from "./diagrama.mjs";
 import { compor, decompor, dimensoes, fecharEditor, fotografar, gerarPdf, medir } from "./editor.mjs";
 import { abrirNoNavegador, iniciarEntrada } from "./entrar.mjs";
+import { arquivoDoIcone, buscarIcones } from "./icones.mjs";
+import { novasColunas, prepararMudancas } from "./kanban.mjs";
 import { comEstilo, comoTexto, lerEstilo } from "./leitura.mjs";
 import { acender } from "./luz.mjs";
 import { criarCliente, gravarJson, lerJson, Nuvem } from "./nuvem.mjs";
 import { desenharPlanta, TIPOS_DE_MOVEL } from "./planta.mjs";
+import { NuvemProposta } from "./proposta.mjs";
 import { juntarPecas, resumir, revisar } from "./revisao.mjs";
 import { desenharTelas, TIPOS_DE_BLOCO } from "./wireframe.mjs";
 
 const SITE = "https://usedrawly.vercel.app/";
+export const VERSAO = "0.2.0";
 
 const INSTRUCOES = `Drawly é um quadro branco (editor Excalidraw). Estas ferramentas leem e desenham nos quadros da conta conectada.
 
@@ -119,6 +123,16 @@ const elemento = z.discriminatedUnion("tipo", [
     pontos: z.array(ponto).min(2).max(2000),
     ...comum,
   }),
+  z.object({
+    tipo: z.literal("icone").describe("Logo de tecnologia ou serviço, ou ícone simples. Ache o id com buscar_icones"),
+    icone: z.string().min(1).max(60),
+    x: numero,
+    y: numero,
+    tamanho: z.number().min(12).max(1000).optional().describe("Padrão 48"),
+    ref: comum.ref,
+    grupo: comum.grupo,
+    atras: comum.atras,
+  }),
 ]);
 const mudanca = z.object({
   id: z.string(),
@@ -145,6 +159,10 @@ const noTema = (item, escolhido) =>
 function expandir(item, indice) {
   if (item.tipo === "cursiva") return escreverCursiva(item, indice);
   if (item.tipo === "luz") return acender(item, indice);
+  if (item.tipo === "icone") {
+    const { icone, tamanho = 48, ...lugar } = item;
+    return [{ ...lugar, tipo: "imagem", arquivo: `icone-${icone}`, largura: tamanho, altura: tamanho }];
+  }
   return [item];
 }
 const membrosDe = (alvo, elementos) => {
@@ -165,10 +183,17 @@ const LIMITE_IMAGEM = 10 * 1024 * 1024;
 const linkDo = (id) => `${SITE}?quadro=${id}`;
 const copiaDe = (id) => `copias/${id}.json`;
 
-export function criarServidor({ nuvem, entrar }) {
-  const servidor = new McpServer({ name: "drawly", version: "0.1.0" }, { instructions: INSTRUCOES });
+// Num pedido feito pelo site: só o quadro do pedido, e nada de arquivos do computador.
+const EM_PROPOSTA = new Set([
+  "ler_quadro", "ver_quadro", "ler_como_texto", "desenhar", "arrumar", "diagrama", "transcrever", "planta", "wireframe", "buscar_icones",
+  "listar_kanbans", "ler_kanban", "criar_kanban", "mudar_kanban", "ler_documento", "escrever_documento", "ler_comentarios",
+]);
+
+export function criarServidor({ nuvem, entrar, proposta = false }) {
+  const servidor = new McpServer({ name: "drawly", version: VERSAO }, { instructions: INSTRUCOES });
 
   const ferramenta = (nome, descricao, entrada, anotacoes, executar) =>
+    (!proposta || EM_PROPOSTA.has(nome)) &&
     servidor.registerTool(
       nome,
       { description: descricao, inputSchema: entrada, annotations: { openWorldHint: false, ...anotacoes } },
@@ -242,7 +267,9 @@ export function criarServidor({ nuvem, entrar }) {
       return {
         ...resposta,
         link: linkDo(id),
-        aparece: quadro.colaborativo
+        aparece: proposta
+          ? "Como proposta: a pessoa vê tracejado e decide se fica."
+          : quadro.colaborativo
           ? "Ao vivo para quem está com o quadro aberto."
           : "Se o quadro estiver aberto no navegador, é preciso recarregar a página antes de continuar editando.",
         imagem,
@@ -360,7 +387,8 @@ export function criarServidor({ nuvem, entrar }) {
         throw new Error("Informe o que adicionar, editar ou apagar.");
       const itens = adicionar?.flatMap(expandir).map((item) => noTema(item, tema));
       if (itens?.length > LIMITE_ITENS) throw new Error(`O desenho viraria ${itens.length} peças; o limite é ${LIMITE_ITENS}.`);
-      return gravar(id, { simular, escuro: escuro ?? tema === "escuro" }, ({ elements }) => ({
+      const icones = new Set(adicionar?.filter((i) => i.tipo === "icone").map((i) => i.icone));
+      return gravar(id, { simular, escuro: escuro ?? tema === "escuro", arquivos: [...icones].map(arquivoDoIcone) }, ({ elements }) => ({
         adicionar: itens,
         editar: editar?.map((m) => noTema(m, tema)),
         apagar: apagar?.flatMap((alvo) => membrosDe(alvo, elements)),
@@ -859,13 +887,155 @@ export function criarServidor({ nuvem, entrar }) {
     },
   );
 
+  ferramenta(
+    "buscar_icones",
+    "Acha logos (React, Postgres, Stripe, WhatsApp...) e ícones simples do próprio Drawly, para usar em desenhar com tipo icone.",
+    { termo: z.string().trim().min(1).max(60) },
+    leitura,
+    async ({ termo }) => {
+      const icones = buscarIcones(termo);
+      return { icones, ...(icones.length ? {} : { proximo: "Nada com esse nome. Tente outro termo ou siga sem ícone." }) };
+    },
+  );
+
+  ferramenta(
+    "buscar",
+    "Procura palavras em todos os quadros, documentos, Kanbans e comentários da conta.",
+    { termo: z.string().trim().min(2).max(100) },
+    leitura,
+    async ({ termo }) => ({ resultados: await nuvem.buscar(termo) }),
+  );
+
+  const idKanban = z.uuid().describe("id de listar_kanbans");
+  const cartao = {
+    titulo: z.string().trim().min(1).max(300),
+    descricao: z.string().max(5000).optional(),
+    prazo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use aaaa-mm-dd").optional(),
+  };
+  ferramenta("listar_kanbans", "Lista os Kanbans da conta. quadro_id diz em qual quadro ele aparece.", {}, leitura, async () => ({
+    kanbans: await nuvem.kanbans(),
+  }));
+  ferramenta("ler_kanban", "Lê colunas e cartões de um Kanban, com ids.", { kanban: idKanban }, leitura, async ({ kanban }) => {
+    const { titulo, conteudo } = await nuvem.kanban(kanban);
+    return { titulo, colunas: conteudo.colunas };
+  });
+  ferramenta(
+    "criar_kanban",
+    "Cria um Kanban. Com quadro, ele aparece desenhado lá, e quem abre o quadro também abre o Kanban. Cada cartão é uma tarefa que alguém consegue terminar: verbo no começo, uma ideia só.",
+    {
+      titulo: z.string().trim().min(1).max(200),
+      quadro: idQuadro.optional(),
+      colunas: z
+        .array(z.object({ nome: z.string().trim().min(1).max(100), cartoes: z.array(z.object(cartao)).max(200).optional() }))
+        .min(1)
+        .max(12)
+        .optional()
+        .describe("Padrão: A fazer, Fazendo, Pronto"),
+    },
+    { destructiveHint: false },
+    async ({ titulo, quadro, colunas = ["A fazer", "Fazendo", "Pronto"].map((nome) => ({ nome })) }) => {
+      const criado = await nuvem.kanbanCriar(titulo, novasColunas(colunas), { quadro });
+      if (!quadro || proposta) return { id: criado.id, titulo };
+      const { link } = await gravar(quadro, { semRevisao: true }, ({ elements }) => ({
+        adicionar: [{ tipo: "kanban", kanban: criado.id, ...lugarLivre(elements), largura: 900, altura: 560 }],
+      }));
+      return { id: criado.id, titulo, link };
+    },
+  );
+  ferramenta(
+    "mudar_kanban",
+    "Cria, edita, move ou apaga cartões, e cria colunas, tudo de uma vez. Leia antes com ler_kanban. Só apague o que a pessoa pediu para apagar.",
+    {
+      kanban: idKanban,
+      mudancas: z
+        .array(
+          z.discriminatedUnion("acao", [
+            z.object({ acao: z.literal("criar"), coluna: z.string().describe("Nome ou id"), ...cartao }),
+            z.object({ acao: z.literal("editar"), cartao: z.string(), ...cartao, titulo: cartao.titulo.optional() }),
+            z.object({ acao: z.literal("mover"), cartao: z.string(), coluna: z.string().describe("Nome ou id") }),
+            z.object({ acao: z.literal("apagar"), cartao: z.string() }),
+            z.object({ acao: z.literal("criar_coluna"), nome: z.string().trim().min(1).max(100) }),
+          ]),
+        )
+        .min(1)
+        .max(200),
+    },
+    { destructiveHint: true },
+    async ({ kanban: id, mudancas }) => {
+      const kanban = await nuvem.kanban(id);
+      const prontas = prepararMudancas(kanban.conteudo.colunas, mudancas);
+      await nuvem.kanbanMudar(kanban, prontas);
+      return { gravado: true, mudancas: prontas.length };
+    },
+  );
+
+  ferramenta(
+    "ler_documento",
+    "Lê o documento escrito ao lado do quadro.",
+    { quadro: idQuadro },
+    leitura,
+    async ({ quadro }) => ({ texto: (await nuvem.documento(quadro))?.texto || "Documento vazio." }),
+  );
+  ferramenta(
+    "escrever_documento",
+    "Acrescenta texto ao fim do documento do quadro, sem mexer no que já está escrito. Aceita Markdown simples: # títulos, listas, - [ ] tarefas, > citação, ``` código, **negrito**.",
+    { quadro: idQuadro, texto: z.string().trim().min(1).max(50_000) },
+    { destructiveHint: false },
+    async ({ quadro, texto }) => {
+      await nuvem.abrir(quadro);
+      await nuvem.documentoAcrescentar(quadro, texto);
+      return { gravado: true, link: linkDo(quadro) };
+    },
+  );
+
+  ferramenta(
+    "ler_comentarios",
+    "Lê as conversas presas ao quadro e ao documento, com quem disse o quê.",
+    { quadro: idQuadro, resolvidos: z.boolean().optional() },
+    leitura,
+    async ({ quadro, resolvidos }) => {
+      const todos = await nuvem.comentarios(quadro);
+      const conversa = ({ id, autor, texto, criado_em }) => ({ id, autor, texto: texto.replace(/@\[([^\]]+)\]\([^)]+\)/g, "@$1"), criado_em });
+      return {
+        conversas: todos
+          .filter((c) => !c.pai_id && (resolvidos || !c.resolvido_em))
+          .map((c) => ({ ...conversa(c), ancora: c.ancora, resolvida: Boolean(c.resolvido_em), respostas: todos.filter((r) => r.pai_id === c.id).map(conversa) })),
+      };
+    },
+  );
+  ferramenta(
+    "comentar",
+    "Comenta no quadro em nome da pessoa: responde uma conversa ou abre outra presa a um elemento. Outras pessoas veem na hora; só use quando ela pedir.",
+    {
+      quadro: idQuadro,
+      texto: z.string().trim().min(1).max(4000),
+      conversa: z.uuid().optional().describe("id da conversa para responder"),
+      elemento: z.string().optional().describe("id do elemento comentado, para abrir uma conversa"),
+    },
+    { destructiveHint: false },
+    async ({ quadro, texto, conversa, elemento }) => {
+      if (Boolean(conversa) === Boolean(elemento)) throw new Error("Informe conversa ou elemento, só um dos dois.");
+      let ancora;
+      if (elemento) {
+        const peca = (await nuvem.abrir(quadro)).conteudo.elements.find((e) => e.id === elemento && !e.isDeleted);
+        if (!peca) throw new Error(`Não existe elemento "${elemento}" neste quadro.`);
+        const { x, y, largura } = caixaDe(peca);
+        ancora = { x: x + largura, y, elemento, dx: x + largura - peca.x, dy: y - peca.y };
+      }
+      await nuvem.comentar(quadro, texto, { conversa, ancora });
+      return { comentado: true };
+    },
+  );
+
   return servidor;
 }
 
 export async function iniciar() {
   const cliente = criarCliente();
+  const { DRAWLY_PEDIDO: pedido, DRAWLY_QUADRO: quadro } = process.env;
   const servidor = criarServidor({
-    nuvem: new Nuvem(cliente),
+    proposta: Boolean(pedido),
+    nuvem: pedido ? new NuvemProposta(cliente, quadro, pedido) : new Nuvem(cliente),
     entrar: async () => {
       const { endereco } = await iniciarEntrada(cliente);
       abrirNoNavegador(endereco);

@@ -1,8 +1,8 @@
 // Gera outputs/drawly-mcp, a pasta pronta para `npm publish`.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { empacotar } from "../mcp/editor.mjs";
+import { VERSAO } from "../mcp/servidor.mjs";
 
-const VERSAO = "0.1.0";
 const destino = "outputs/drawly-mcp";
 const sdk = "node_modules/@excalidraw/excalidraw";
 const instalada = (nome) => JSON.parse(readFileSync(`node_modules/${nome}/package.json`, "utf8")).version;
@@ -14,6 +14,7 @@ cpSync("mcp", `${destino}/mcp`, {
   filter: (arquivo) => !/(teste[\w-]*\.mjs|pagina\.js|pintura\.mjs|README\.md)$/.test(arquivo),
 });
 writeFileSync(`${destino}/mcp/pagina.pronta.js`, await empacotar());
+cpSync("src/lib/icons.json", `${destino}/mcp/icones.json`);
 // Xiaolai tem 13 MB e só serve para chinês.
 cpSync(`${sdk}/dist/prod/fonts`, `${destino}/mcp/fontes`, { recursive: true, filter: (a) => !a.includes("Xiaolai") });
 cpSync(".env.vercel", `${destino}/.env.vercel`);
@@ -33,7 +34,7 @@ writeFileSync(
       files: ["mcp", ".env.vercel", "LICENSE-EXCALIDRAW", "FONT-NOTICES.txt"],
       engines: { node: ">=22.12.0" },
       dependencies: Object.fromEntries(
-        ["@dagrejs/dagre", "@modelcontextprotocol/sdk", "@supabase/supabase-js", "playwright-core", "zod"].map((n) => [n, instalada(n)]),
+        ["@dagrejs/dagre", "@modelcontextprotocol/sdk", "@supabase/supabase-js", "playwright-core", "yjs", "zod"].map((n) => [n, instalada(n)]),
       ),
     },
     null,
@@ -48,14 +49,22 @@ A IA lê, desenha e pinta nos seus quadros do [Drawly](https://usedrawly.vercel.
 
 Requer Node 22.12 ou mais novo e Chrome ou Edge.
 
-## Claude Code
+## Sua IA dentro do Drawly
+
+\`\`\`
+npx -y drawly-mcp conectar
+\`\`\`
+
+Deixe a janela aberta. O que você pedir no botão **Pedir à IA** do site é atendido pelo Claude Code ou pelo Codex deste computador, com a sua conta. Cada pedido volta como proposta, e você decide se fica.
+
+## Como ferramenta no Claude Code
 
 \`\`\`
 npx -y drawly-mcp entrar
 claude mcp add drawly --scope user -- npx -y drawly-mcp
 \`\`\`
 
-## Claude Desktop
+## Como ferramenta no Claude Desktop
 
 Em Configurações > Desenvolvedor > Editar configuração:
 

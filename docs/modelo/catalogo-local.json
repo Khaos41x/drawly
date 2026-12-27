@@ -2,7 +2,7 @@
   "source": {
     "engine": "PostgreSQL/PGlite",
     "environment": "local: schemas auth/storage substitutos; não é validação Supabase remoto",
-    "appliedAt": "2026-12-27T03:35:29.546Z",
+    "appliedAt": "2026-12-27T04:21:40.114Z",
     "migrations": [
       {
         "name": "202611270001_cloud.sql",
@@ -34,7 +34,7 @@
       },
       {
         "name": "202612270001_drawly_2.sql",
-        "sha256": "11e93021709ac591c88ab4c15a5690a64bdc5c898bfa763716245d4dc703c7d5"
+        "sha256": "bad050b4fd92352c79ad4466452c95fcec1a79813646e00d3236d5d73ef2909d"
       }
     ]
   },

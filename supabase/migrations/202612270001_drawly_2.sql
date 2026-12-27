@@ -393,7 +393,7 @@ create table public.pedidos_ia (
   quadro_id uuid not null references public.quadros(id) on delete cascade,
   texto text not null check(char_length(texto) between 1 and 8000),
   contexto jsonb not null default '{}'::jsonb check(jsonb_typeof(contexto)='object' and octet_length(contexto::text)<=200000),
-  agente text not null check(agente in('claude','codex')),
+  agente text not null check(agente in('claude','codex','chave')),
   situacao text not null default 'fila' check(situacao in('fila','fazendo','proposta','feito','erro','cancelado')),
   passos jsonb not null default '[]'::jsonb check(jsonb_typeof(passos)='array' and octet_length(passos::text)<=100000),
   resposta text not null default '' check(char_length(resposta)<=20000),
@@ -409,7 +409,7 @@ comment on column public.pedidos_ia.perfil_id is 'Dono do pedido e do computador
 comment on column public.pedidos_ia.quadro_id is 'Quadro do pedido; FK para quadros.id.';
 comment on column public.pedidos_ia.texto is 'O que a pessoa pediu, de 1 a 8000 caracteres.';
 comment on column public.pedidos_ia.contexto is 'Peças selecionadas e se a IA pergunta antes de mudar.';
-comment on column public.pedidos_ia.agente is 'Programa escolhido: claude (Claude Code) ou codex.';
+comment on column public.pedidos_ia.agente is 'Quem atende: claude (Claude Code) ou codex, no computador da pessoa, ou chave (API chamada pelo próprio navegador).';
 comment on column public.pedidos_ia.situacao is 'fila, fazendo, proposta (aguarda decisão), feito, erro ou cancelado.';
 comment on column public.pedidos_ia.passos is 'O que a IA fez, em frases curtas.';
 comment on column public.pedidos_ia.resposta is 'Resposta final em texto.';

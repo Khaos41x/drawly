@@ -1,0 +1,156 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { exportScene, getCommonBounds } from "@excalidraw/excalidraw";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import { MousePointer2 } from "lucide-react";
+import { describe, seen, type AiRequest } from "./lib/ai";
+import { filesOf } from "./lib/aiScene";
+import { showElements } from "./lib/diagramScene";
+import { useView } from "./useView";
+import type { Ai } from "./useAi";
+import { useStudio, type Studio } from "./studioContext";
+
+type Shown = Parameters<typeof exportScene>[0]["data"]["elements"];
+const padding = 12;
+
+const nameOf = (request: AiRequest) =>
+  request.agente === "codex" ? "Codex" : "Claude";
+const piecesOf = (api: Studio["api"]) =>
+  new Map(
+    (api?.getSceneElements() ?? []).map((element) => [element.id, element]),
+  );
+
+/** The proposal floats dashed over the board; nothing is saved until it stays. */
+export function ProposalLayer({ ai }: { ai: Ai }) {
+  const request = ai.waiting;
+  return request?.proposta ? (
+    <Proposed key={request.id} request={request} />
+  ) : null;
+}
+
+function Proposed({ request }: { request: AiRequest }) {
+  const { api, theme } = useStudio();
+  const proposal = request.proposta!;
+  const view = useView(api);
+  const holder = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<number[] | null>(null);
+  const [current] = useState(() => piecesOf(api));
+  const changed = useMemo(
+    () =>
+      proposal.mudar.filter((item) =>
+        seen(item, current.get(item.elemento.id)),
+      ),
+    [proposal, current],
+  );
+  useEffect(() => {
+    if (!api) return;
+    const pieces = [
+      ...changed.map((item) => item.elemento),
+      ...proposal.adicionar,
+    ].map((element) => ({
+      ...element,
+      ...(element.type === "text" || element.type === "image"
+        ? {}
+        : { strokeColor: "#2b6cff", strokeStyle: "dashed" }),
+    })) as ExcalidrawElement[];
+    let alive = true;
+    if (pieces.length) {
+      const [left, top, right, bottom] = getCommonBounds(pieces);
+      void exportScene({
+        type: "svg",
+        data: {
+          elements: pieces as unknown as Shown,
+          files: Object.fromEntries(
+            [...Object.values(api.getFiles()), ...filesOf(pieces)].map(
+              (file) => [file.id, file],
+            ),
+          ),
+        },
+        config: { canvasBackgroundColor: false, theme, padding },
+      }).then((svg) => {
+        if (!alive) return;
+        holder.current?.replaceChildren(svg);
+        setBox([left, top, right, bottom]);
+        const { scrollX, scrollY, width, height, zoom } = api.getAppState();
+        // Clear of the toolbar on top and of the answer at the bottom.
+        const visible =
+          left > -scrollX + 20 / zoom.value &&
+          top > -scrollY + 100 / zoom.value &&
+          right < -scrollX + (width - 20) / zoom.value &&
+          bottom < -scrollY + (height - 140) / zoom.value;
+        if (!visible) showElements(api, pieces);
+      });
+    }
+    // The old version hides under the new one; what would leave steps back.
+    api.setElementRenderOverrides(
+      new Map<string, { opacity: number }>([
+        ...proposal.apagar.map((id) => [id, { opacity: 18 }] as const),
+        ...changed.map((item) => [item.elemento.id, { opacity: 0 }] as const),
+      ]),
+    );
+    return () => {
+      alive = false;
+      api.setElementRenderOverrides(null);
+    };
+  }, [api, theme, proposal, changed]);
+  return (
+    <div className="proposal-layer" aria-hidden="true">
+      <div
+        ref={holder}
+        className="proposal-drawing"
+        style={
+          box
+            ? {
+                transform: `translate(${(box[0] - padding + view.x) * view.zoom}px, ${(box[1] - padding + view.y) * view.zoom}px) scale(${view.zoom})`,
+              }
+            : { visibility: "hidden" }
+        }
+      />
+      {box && (
+        <span
+          className="proposal-cursor"
+          style={{
+            transform: `translate(${(box[2] + view.x) * view.zoom - 10}px, ${(box[3] + view.y) * view.zoom + 6}px)`,
+          }}
+        >
+          <MousePointer2 size={18} fill="currentColor" />
+          <b>{nameOf(request)}</b>
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function ProposalBar({ ai }: { ai: Ai }) {
+  const { api } = useStudio();
+  const request = ai.waiting;
+  const words = useMemo(
+    () => (request?.proposta ? describe(request.proposta, piecesOf(api)) : ""),
+    [request, api],
+  );
+  if (!request) return null;
+  return (
+    <div className="proposal-bar" role="status">
+      <p>
+        A IA{" "}
+        {words
+          .split(/(\d+ [^\s,]+)/)
+          .map((part, index) =>
+            index % 2 ? <strong key={index}>{part}</strong> : part,
+          )}
+      </p>
+      <button
+        className="secondary"
+        disabled={ai.deciding}
+        onClick={() => void ai.decide(request, false)}
+      >
+        Desfazer
+      </button>
+      <button
+        disabled={ai.deciding}
+        onClick={() => void ai.decide(request, true)}
+      >
+        Manter
+      </button>
+    </div>
+  );
+}

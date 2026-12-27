@@ -5,9 +5,9 @@ import { CommentCard, NewComment } from "./CommentCard";
 import type { Anchor, Thread } from "./lib/comments";
 import { colorOf } from "./lib/people";
 import { useStudio } from "./studioContext";
+import { useView } from "./useView";
 
 type BoardAnchor = Extract<Anchor, { x: number }>;
-type View = { x: number; y: number; zoom: number };
 
 function pieceAt(elements: readonly ExcalidrawElement[], x: number, y: number) {
   return elements
@@ -33,23 +33,11 @@ export function CommentLayer({
 }) {
   const studio = useStudio();
   const { api, commenting, openThread, people, userId } = studio;
-  const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
+  const view = useView(api);
   const [, setScene] = useState(0);
   const [draft, setDraft] = useState<BoardAnchor | null>(null);
   useEffect(() => {
     if (!api) return;
-    const read = () => {
-      const { scrollX, scrollY, zoom } = api.getAppState();
-      setView({ x: scrollX, y: scrollY, zoom: zoom.value });
-    };
-    read();
-    let frame = 0;
-    const follow = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(read);
-    };
-    const stopScroll = api.onScrollChange(follow);
-    const stopSize = api.onStateChange(["width", "height"], follow);
     let version = -1;
     const stopChange = api.onChange((elements) => {
       const next = elements.reduce((sum, element) => sum + element.version, 0);
@@ -57,12 +45,7 @@ export function CommentLayer({
       version = next;
       setScene(next);
     });
-    return () => {
-      cancelAnimationFrame(frame);
-      stopScroll();
-      stopSize();
-      stopChange();
-    };
+    return stopChange;
   }, [api]);
   if (!api) return null;
   const pieces = new Map(

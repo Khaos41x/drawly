@@ -4,6 +4,8 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
+import { acrescentar, blocosDe, textoDe } from "./documento.mjs";
+import { aplicarMudancas } from "./kanban.mjs";
 
 export const PASTA = process.env.DRAWLY_MCP_PASTA || path.join(homedir(), ".drawly-mcp");
 const LIMITE_CENA = 5 * 1024 * 1024;
@@ -144,6 +146,85 @@ export class Nuvem {
       p_operacao_id: crypto.randomUUID(),
       p_conteudo: cena,
     });
+  }
+  async buscar(termo) {
+    await this.conta();
+    return this.#pedir(this.cliente.rpc("drawly_buscar", { p_termo: termo }));
+  }
+  async kanbans() {
+    await this.conta();
+    return this.#pedir(this.cliente.from("kanbans").select("id,titulo,quadro_id,pasta_id,atualizado_em").order("atualizado_em", { ascending: false }));
+  }
+  async kanban(id) {
+    await this.conta();
+    const [kanban] = await this.#pedir(this.cliente.from("kanbans").select("*").eq("id", id));
+    if (!kanban) throw new Error("Kanban não encontrado, ou esta conta não tem acesso a ele.");
+    return kanban;
+  }
+  async kanbanCriar(titulo, colunas, { quadro, pasta } = {}) {
+    await this.conta();
+    return this.#rpc("drawly_kanban_criar", {
+      p_id: crypto.randomUUID(),
+      p_titulo: titulo,
+      p_conteudo: { colunas },
+      p_quadro: quadro ?? null,
+      p_pasta: pasta ?? null,
+    });
+  }
+  async kanbanMudar(kanban, mudancas) {
+    for (let tentativa = 1; ; tentativa++)
+      try {
+        return await this.#rpc("drawly_kanban_salvar", {
+          p_id: kanban.id,
+          p_revisao: kanban.revisao,
+          p_titulo: kanban.titulo,
+          p_conteudo: { colunas: aplicarMudancas(kanban.conteudo.colunas, mudancas) },
+        });
+      } catch (erro) {
+        if (erro.code !== "40001" || tentativa >= 5) throw erro;
+        kanban = await this.kanban(kanban.id);
+      }
+  }
+  async documento(quadro) {
+    await this.conta();
+    const [documento] = await this.#pedir(this.cliente.from("documentos").select("*").eq("quadro_id", quadro));
+    return documento;
+  }
+  async documentoAcrescentar(quadro, markdown) {
+    const novos = blocosDe(markdown);
+    for (let tentativa = 1; ; tentativa++) {
+      const atual = await this.documento(quadro);
+      const blocos = [...(atual?.blocos ?? []), ...novos];
+      try {
+        return await this.#rpc("drawly_documento_salvar", {
+          p_quadro: quadro,
+          p_revisao: atual?.revisao ?? 0,
+          p_estado: acrescentar(atual?.estado, novos),
+          p_blocos: blocos,
+          p_texto: [atual?.texto, textoDe(novos)].filter(Boolean).join("\n"),
+          p_principal: false,
+        });
+      } catch (erro) {
+        if (erro.code !== "40001" || tentativa >= 5) throw erro;
+      }
+    }
+  }
+  async comentarios(quadro) {
+    await this.conta();
+    return this.#pedir(this.cliente.rpc("drawly_comentarios", { p_quadro: quadro }));
+  }
+  async comentar(quadro, texto, { conversa, ancora }) {
+    await this.conta();
+    return this.#pedir(
+      this.cliente.rpc("drawly_comentar", {
+        p_id: crypto.randomUUID(),
+        p_quadro: quadro,
+        p_texto: texto,
+        p_pai: conversa ?? null,
+        p_ancora: ancora ?? null,
+        p_mencoes: [],
+      }),
+    );
   }
   /** Imagens usadas na cena, para a foto. Uma imagem que falha não impede as demais. */
   async arquivos(quadro) {

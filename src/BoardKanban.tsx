@@ -47,7 +47,7 @@ function EmbeddedKanban({ id }: { id: string }) {
   );
 }
 
-function placeKanban(api: ExcalidrawImperativeAPI, id: string) {
+export function placeKanban(api: ExcalidrawImperativeAPI, id: string) {
   const spot = freeSpot(api.getSceneElements());
   const size = { width: 900, height: 560 };
   const elements = convertToExcalidrawElements([

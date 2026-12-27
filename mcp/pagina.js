@@ -95,11 +95,23 @@ function esqueleto(item, id) {
   });
 }
 
-const EM_BRUTO = ["imagem", "moldura"];
+const EM_BRUTO = ["imagem", "moldura", "kanban"];
 /** Tipos que a conversão do SDK não monta sozinha. */
 function elementoBruto(item, id) {
   const base = { id, x: item.x, y: item.y, width: item.largura, height: item.altura };
   if (item.tipo === "moldura") return { ...base, type: "frame", name: item.titulo };
+  // O mesmo elemento que o site cria em BoardKanban.tsx.
+  if (item.tipo === "kanban")
+    return {
+      ...base,
+      type: "embeddable",
+      link: `https://usedrawly.vercel.app/#kanban=${item.kanban}`,
+      strokeColor: "#ced4da",
+      strokeWidth: 1,
+      roughness: 0,
+      roundness: { type: 3, value: 16 },
+      customData: { kanban: item.kanban },
+    };
   return { ...base, type: "image", fileId: item.arquivo, status: "saved", scale: [1, 1], strokeColor: "transparent" };
 }
 function emoldurar(moldura, mapa) {

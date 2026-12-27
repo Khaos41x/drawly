@@ -2,6 +2,10 @@
 //   node scripts/servidor-local.mjs   e   npx vite --mode teste-local --port 5199
 //   node scripts/test-estudio.mjs [parte...]
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { chromium } from "playwright";
 import { semear } from "./dados-locais.mjs";
 
@@ -25,6 +29,30 @@ async function abrir(pagina, id) {
   await pagina.goto(`${SITE}?quadro=${id}`);
   await pagina.waitForSelector(".excalidraw canvas", { state: "attached", timeout: 20000 });
   await pagina.waitForTimeout(600);
+}
+const lerConta = (pagina, caminho) =>
+  pagina.evaluate(async ([api, caminho]) => {
+    const { access_token } = JSON.parse(localStorage.getItem("sb-127-auth-token"));
+    const r = await fetch(`${api}/rest/v1/${caminho}`, { headers: { apikey: "local", authorization: `Bearer ${access_token}` } });
+    return r.json();
+  }, [API, caminho]);
+/** Liga o `npx drawly-mcp conectar` de verdade, com uma IA de mentira no lugar do Claude Code. */
+async function ligarComputador(nome) {
+  const pasta = mkdtempSync(path.join(tmpdir(), "drawly-teste-"));
+  const sessao = await (
+    await fetch(`${API}/auth/v1/token?grant_type=password`, { method: "POST", body: JSON.stringify({ email: `${nome}@example.com`, password: "teste1234" }) })
+  ).json();
+  writeFileSync(path.join(pasta, "sessao.json"), JSON.stringify({ "sb-127-auth-token": JSON.stringify(sessao) }));
+  const falso = path.resolve("scripts/agente-falso.mjs");
+  const programa = path.join(pasta, process.platform === "win32" ? "claude.cmd" : "claude");
+  writeFileSync(programa, process.platform === "win32" ? `@"${process.execPath}" "${falso}" %*\r\n` : `#!/bin/sh\nexec "${process.execPath}" "${falso}" "$@"\n`, { mode: 0o755 });
+  const filho = spawn(process.execPath, ["mcp/bin.mjs", "conectar"], {
+    env: { ...process.env, DRAWLY_MCP_PASTA: pasta, DRAWLY_CLAUDE: programa, PATH: process.env.SystemRoot ? `${process.env.SystemRoot}\\System32` : "/usr/bin:/bin", VITE_SUPABASE_URL: API, VITE_SUPABASE_PUBLISHABLE_KEY: "local" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let saida = "";
+  for (const fio of [filho.stdout, filho.stderr]) fio.on("data", (d) => (saida += d));
+  return { desligar: () => filho.kill(), saida: () => saida };
 }
 const botao = (p, nome) => p.getByRole("button", { name: nome, exact: true });
 
@@ -134,6 +162,122 @@ const partes = {
     await ana.waitForTimeout(1200);
     await ana.screenshot({ path: "outputs/estudio-busca-destino.png" });
   },
+  async ia(loja) {
+    const ana = await entrar("ana");
+    await abrir(ana, loja);
+    await botao(ana, "Pedir à IA").click();
+    await ana.getByText("Ligue a sua IA").waitFor();
+    const pedir = async (texto) => {
+      await ana.getByLabel("Pedido para a IA").fill(texto);
+      await ana.keyboard.press("Enter");
+    };
+    // Pedido com o computador desligado espera na fila.
+    await pedir("O site está lento. Põe um cache aí.");
+    await ana.getByText("Começa quando o seu computador ligar").waitFor();
+    const pc = await ligarComputador("ana");
+    try {
+      await ana.getByText(/A IA colocou/).waitFor({ timeout: 40000 });
+      const antes = (await lerConta(ana, `quadros?select=conteudo&id=eq.${loja}`))[0].conteudo.elements;
+      assert.ok(!antes.some((e) => e.text === "Redis"), "a proposta não pode entrar sozinha");
+      await ana.waitForTimeout(900);
+      await ana.screenshot({ path: "outputs/estudio-ia.png" });
+      assert.match(await ana.locator(".proposal-bar p").innerText(), /colocou 1 peça e 1 seta e mudou 1 peça/);
+      await botao(ana, "Manter").click();
+      await ana.locator(".proposal-bar").waitFor({ state: "detached" });
+      await ana.waitForTimeout(2500);
+      const depois = (await lerConta(ana, `quadros?select=conteudo&id=eq.${loja}`))[0].conteudo.elements.filter((e) => !e.isDeleted);
+      for (const texto of ["Redis", "Pagamento"]) assert.ok(depois.some((e) => e.text === texto), `faltou ${texto}`);
+      assert.ok(depois.some((e) => e.fileId === "icone-redis"));
+      await ana.screenshot({ path: "outputs/estudio-ia-ficou.png" });
+      await pedir("Boa. Agora vira tarefa.");
+      await ana.getByText(/colocou 1 cartão e texto no documento/).waitFor({ timeout: 30000 });
+      await botao(ana, "Manter").click();
+      await ana.locator(".doc-page").getByText("Frete", { exact: true }).waitFor();
+      await ana.waitForTimeout(2500);
+      const [kanban] = await lerConta(ana, `kanbans?select=conteudo&quadro_id=eq.${loja}`);
+      assert.ok(JSON.stringify(kanban.conteudo).includes("Ligar o Redis na API"));
+      await ana.screenshot({ path: "outputs/estudio-ia-documento.png" });
+      await pedir("Isso demora");
+      await ana.getByText("Leu o quadro").last().waitFor({ timeout: 20000 });
+      await botao(ana, "Cancelar").click();
+      await ana.getByText("Cancelado.").waitFor();
+      await ana.goto(SITE);
+      await botao(ana, /Sua IA/).click();
+      await ana.getByText(/Encontrado em/).waitFor();
+      await ana.screenshot({ path: "outputs/estudio-ia-pagina.png" });
+    } catch (erro) {
+      console.log(pc.saida());
+      throw erro;
+    } finally {
+      pc.desligar();
+    }
+  },
+  async chave(loja) {
+    const ana = await entrar("caio");
+    // caio não é do Space: tem o próprio quadro.
+    const { entrar: conta } = await import("./dados-locais.mjs");
+    const caio = await conta(API, "caio");
+    const quadro = await caio.rpc("criar_quadro", { p_id: crypto.randomUUID(), p_titulo: "Só meu", p_operacao_id: crypto.randomUUID(), p_pasta_id: null });
+    await ana.addInitScript((id) => {
+      localStorage.setItem(`drawly-ia-chave:${id}`, "sk-ant-" + "teste".repeat(6));
+      localStorage.setItem("drawly-ia-agente", "chave");
+    }, caio.id);
+    let recebido;
+    await ana.route("https://api.anthropic.com/**", async (rota) => {
+      if (rota.request().method() === "OPTIONS") return rota.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+      recebido = rota.request().postDataJSON();
+      const texto = JSON.stringify({
+        resposta: "Desenhei o caminho do pedido.",
+        diagramas: [{ id: "", texto: "Site > API: pedido\nAPI > Postgres" }],
+        notas: [{ texto: "Pix cai na hora", tamanho: "normal", perto_de: "" }],
+        textos: [], apagar: [], cartoes: [], documento: "",
+      });
+      const eventos = [
+        { type: "message_start", message: { id: "m", type: "message", role: "assistant", model: recebido.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } },
+        { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+        { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: texto } },
+        { type: "content_block_stop", index: 0 },
+        { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 9 } },
+        { type: "message_stop" },
+      ];
+      return rota.fulfill({ status: 200, contentType: "text/event-stream", headers: { "access-control-allow-origin": "*" }, body: eventos.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join("") });
+    });
+    await abrir(ana, quadro.id);
+    await botao(ana, "Pedir à IA").click();
+    await ana.getByLabel("Pedido para a IA").fill("Desenha o caminho do pedido");
+    await ana.keyboard.press("Enter");
+    await ana.getByText("A IA colocou 4 peças e 2 setas").waitFor();
+    assert.equal(recebido.model, "claude-opus-5-6");
+    assert.equal(recebido.output_config.format.type, "json_schema");
+    await ana.waitForTimeout(700);
+    await ana.screenshot({ path: "outputs/estudio-chave.png" });
+    await botao(ana.locator(".proposal-bar"), "Desfazer").click();
+    await ana.getByText("Você desfez.").waitFor();
+    assert.equal((await lerConta(ana, `quadros?select=conteudo&id=eq.${quadro.id}`))[0].conteudo.elements.length, 0);
+  },
+  async mcp(loja) {
+    // O que o MCP escreve no documento precisa abrir no editor de verdade.
+    const { acrescentar, blocosDe, textoDe } = await import("../mcp/documento.mjs");
+    const { entrar: conta } = await import("./dados-locais.mjs");
+    const conectada = await conta(API, "ana");
+    const blocos = blocosDe("# Entrega\n\nSai **toda sexta**, `sem falta`.\n\n- [x] Embalar\n- [ ] Postar\n\n1. Etiqueta\n2. Correio\n\n> Promessa é dívida\n\n```js\nconst dia = 5;\n```");
+    await conectada.rpc("drawly_documento_salvar", { p_quadro: loja, p_revisao: 0, p_estado: acrescentar("", blocos), p_blocos: blocos, p_texto: textoDe(blocos), p_principal: false });
+    const ana = await entrar("ana");
+    await abrir(ana, loja);
+    await botao(ana, "Lado a lado").click();
+    const pagina = ana.locator(".doc-page");
+    for (const texto of ["Entrega", "toda sexta", "sem falta", "Embalar", "Correio", "Promessa é dívida"]) await pagina.getByText(texto, { exact: true }).first().waitFor();
+    assert.equal(await pagina.locator("input[type=checkbox]:checked").count(), 1);
+    await ana.screenshot({ path: "outputs/estudio-mcp-documento.png" });
+    // E continua editável, sem perder o que já estava.
+    await pagina.getByText("Embalar", { exact: true }).click();
+    await ana.keyboard.press("End");
+    await ana.keyboard.type(" com carinho");
+    await ana.waitForTimeout(2500);
+    const [doc] = await lerConta(ana, `documentos?select=texto&quadro_id=eq.${loja}`);
+    assert.match(doc.texto, /Embalar com carinho/);
+    assert.match(doc.texto, /Correio/);
+  },
 };
 const pedidas = process.argv.slice(2);
 let falhas = 0;
@@ -147,7 +291,7 @@ await Promise.all(
       } catch (erro) {
         falhas++;
         console.log("FALHA", nome, String(erro.stack).slice(0, 700));
-        for (const c of navegador.contexts()) for (const p of c.pages()) if (pedidas.length === 1) await p.screenshot({ path: `outputs/falha-${nome}-${c.pages().indexOf(p)}-${navegador.contexts().indexOf(c)}.png` });
+        for (const c of navegador.contexts()) for (const p of c.pages()) if (pedidas.length) await p.screenshot({ path: `outputs/falha-${nome}-${c.pages().indexOf(p)}-${navegador.contexts().indexOf(c)}.png` });
       }
     }),
 );

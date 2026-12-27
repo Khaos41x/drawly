@@ -25,7 +25,7 @@ function read(fallback: Timer): Timer {
 }
 let view: View = { timer: read(initialTimer), now: Date.now(), notice: null };
 const listeners = new Set<() => void>();
-let ticking: ReturnType<typeof setInterval> | undefined;
+let ticking: number | undefined;
 let worker: Worker | undefined;
 // With several tabs open, the one last used rings. The others wait a moment
 // and, if it was closed, ring in its place.
@@ -41,7 +41,7 @@ function publish(next: Partial<View>) {
 function schedule() {
   const { timer } = view;
   clearInterval(ticking);
-  if (timer.startedAt !== null) ticking = setInterval(publish, 250, {});
+  if (timer.startedAt !== null) ticking = window.setInterval(publish, 250);
   const target = targetOf(timer);
   const due =
     timer.startedAt === null || target === null || timer.alerted

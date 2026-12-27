@@ -38,10 +38,11 @@
     "mcp": "node mcp/servidor.mjs",
     "mcp:entrar": "node mcp/entrar.mjs",
     "mcp:pacote": "node scripts/empacotar-mcp.mjs",
-    "test:mcp": "node --test --test-timeout=60000 --test-force-exit mcp/teste.mjs mcp/teste-funcoes.mjs",
+    "test:mcp": "node --test --test-timeout=60000 --test-force-exit mcp/teste.mjs mcp/teste-funcoes.mjs mcp/teste-novidades.mjs",
     "prebuild": "node scripts/patch-editor-reserve.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@blocknote/core": "^0.59.0",
     "@blocknote/mantine": "^0.59.0",
     "@blocknote/react": "^0.59.0",

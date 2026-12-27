@@ -17,6 +17,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Sparkles,
   SquareKanban,
   Trash2,
   UserPlus,
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 import { ActionDialog, type Action } from "./ActionDialog";
 import { ActionMenu, type MenuItem } from "./ActionMenu";
+import { AiPage } from "./AiPage";
 import { Avatar } from "./Avatar";
 import { Brand } from "./Brand";
 import { FolderPeople } from "./FolderPeople";
@@ -33,6 +35,7 @@ import { InboxPage } from "./InboxPage";
 import { KanbanPage } from "./KanbanPage";
 import { PasswordDialog } from "./PasswordDialog";
 import { SearchDialog } from "./SearchDialog";
+import { useAiLink, useAiSettings } from "./lib/ai";
 import { useInbox } from "./lib/comments";
 import { createDocument } from "./lib/document";
 import { useFriends } from "./lib/friends";
@@ -117,7 +120,10 @@ export function Workspace({
   const showInbox = selected === "comments";
   const inbox = useInbox(workspace.commentNews);
   const unread = inbox.items?.filter((item) => item.novo).length ?? 0;
-  const home = !folder && !showFriends && !showKanbans && !showInbox;
+  const showAi = selected === "ia";
+  const { computers } = useAiLink(userId);
+  const aiOn = useAiSettings(userId).hasKey || computers.length > 0;
+  const home = !folder && !showFriends && !showKanbans && !showInbox && !showAi;
   const online = (item: FolderModel) =>
     new Set((presence[item.id] || []).map((entry) => entry.user));
   const friendsIn = (board: Board) => {
@@ -411,6 +417,24 @@ export function Workspace({
                   )
                 )}
               </button>
+            </>
+          )}
+          <button
+            className={showAi ? "nav-item selected" : "nav-item"}
+            aria-current={showAi ? "page" : undefined}
+            onClick={() => selectFolder("ia")}
+          >
+            <Sparkles size={17} aria-hidden="true" />
+            Sua IA
+            {aiOn && (
+              <span className="nav-count nav-on">
+                <span className="online-dot" />
+                ligada
+              </span>
+            )}
+          </button>
+          {collaborationEnabled && (
+            <>
               <div className="sidebar-label">
                 <h2>Spaces</h2>
                 <button
@@ -480,7 +504,9 @@ export function Workspace({
                   ? "comments"
                   : showFriends
                     ? "friends"
-                    : (folderId ?? "all")
+                    : showAi
+                      ? "ia"
+                      : (folderId ?? "all")
             }
             onChange={(event) => selectFolder(event.target.value)}
           >
@@ -494,6 +520,7 @@ export function Workspace({
                 {requests ? `Amigos (${requests})` : "Amigos"}
               </option>
             )}
+            <option value="ia">Sua IA</option>
             {sharedFolders.length > 0 && (
               <optgroup label="Spaces">
                 {sharedFolders.map((item) => (
@@ -534,6 +561,8 @@ export function Workspace({
         </div>
         {showFriends ? (
           <Friends userId={userId} data={friends} themeButton={themeButton} />
+        ) : showAi ? (
+          <AiPage userId={userId} />
         ) : showInbox ? (
           <InboxPage
             inbox={inbox}

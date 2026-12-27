@@ -1,0 +1,44 @@
+// Faz o papel do Claude Code nos testes: lê o pedido, usa o MCP de verdade e escreve na saída como ele.
+import { readFileSync } from "node:fs";
+import { text } from "node:stream/consumers";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+const { command, args, env } = JSON.parse(readFileSync(process.argv[process.argv.indexOf("--mcp-config") + 1], "utf8")).mcpServers.drawly;
+const pedido = await text(process.stdin);
+const quadro = pedido.match(/^Quadro: (\S+)/)[1];
+const escrever = (evento) => console.log(JSON.stringify(evento));
+const mcp = new Client({ name: "falso", version: "1" });
+await mcp.connect(new StdioClientTransport({ command, args, env: { ...process.env, ...env }, stderr: "inherit" }));
+const usar = async (nome, input) => {
+  escrever({ type: "assistant", message: { content: [{ type: "tool_use", name: `mcp__drawly__${nome}`, input }] } });
+  const { content, isError } = await mcp.callTool({ name: nome, arguments: input });
+  if (isError) throw new Error(`${nome}: ${content[0].text}`);
+  return JSON.parse(content[0].text);
+};
+const pedir = pedido.slice(pedido.lastIndexOf("Pedido:"));
+const { elementos } = await usar("ler_quadro", { quadro });
+let result = "O quadro mostra uma loja de camisetas.";
+if (/demora/.test(pedir)) await new Promise((r) => setTimeout(r, 60_000));
+if (/cache/.test(pedir)) {
+  const api = elementos.find((e) => e.texto === "API da loja");
+  await usar("buscar_icones", { termo: "redis" });
+  await usar("desenhar", {
+    quadro,
+    adicionar: [
+      { tipo: "retangulo", ref: "r", grupo: "g", x: api.x + 280, y: api.y - 130, largura: 170, altura: 70, texto: "Redis" },
+      { tipo: "icone", icone: "redis", grupo: "g", x: api.x + 290, y: api.y - 112, tamanho: 32 },
+      { tipo: "seta", de: api.id, para: "r", curva: 0.2 },
+    ],
+    editar: [{ id: elementos.find((e) => e.texto === "Stripe").id, texto: "Pagamento" }],
+  });
+  result = "Coloquei o **Redis** ao lado da API. O resto ficou onde você deixou.";
+}
+if (/tarefa/.test(pedir)) {
+  const { kanbans } = await usar("listar_kanbans", {});
+  await usar("mudar_kanban", { kanban: kanbans.find((k) => k.quadro_id === quadro).id, mudancas: [{ acao: "criar", coluna: "A fazer", titulo: "Ligar o Redis na API" }] });
+  await usar("escrever_documento", { quadro, texto: "## Cache\n\nO Redis guarda as páginas **mais vistas**.\n\n- Catálogo\n- Frete" });
+  result = "Criei o cartão e escrevi a decisão no documento.";
+}
+escrever({ type: "result", is_error: false, result });
+await mcp.close();

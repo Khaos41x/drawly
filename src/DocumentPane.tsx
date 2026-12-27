@@ -149,6 +149,9 @@ export interface DocumentPaneProps {
   target: Target | null;
   restoring: Blocks | null;
   onRestored: () => void;
+  /** Markdown that goes after everything already written. */
+  adding: string;
+  onAdded: () => void;
   onRename?: () => void;
 }
 
@@ -184,6 +187,8 @@ function DocumentText({
   target,
   restoring,
   onRestored,
+  adding,
+  onAdded,
   onRename,
 }: DocumentPaneProps & { sync: DocumentSync }) {
   const studio = useStudio();
@@ -268,6 +273,21 @@ function DocumentText({
     );
     onRestored();
   }, [restoring, readOnly, editor, onRestored]);
+  const lastAdded = useRef("");
+  useEffect(() => {
+    if (lastAdded.current === adding || readOnly) return;
+    lastAdded.current = adding;
+    if (!adding) return;
+    const blocks = editor.tryParseMarkdownToBlocks(adding);
+    const last = editor.document.at(-1);
+    const empty =
+      last?.type === "paragraph" && !(last.content as unknown[]).length;
+    if (last && blocks.length) {
+      if (empty) editor.replaceBlocks([last], blocks);
+      else editor.insertBlocks(blocks, last, "after");
+    }
+    onAdded();
+  }, [adding, readOnly, editor, onAdded]);
 
   const blockNode = (id: string) =>
     page.current?.querySelector<HTMLElement>(

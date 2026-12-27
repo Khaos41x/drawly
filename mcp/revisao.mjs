@@ -63,6 +63,7 @@ export function resumir(elementos) {
         ...(e.backgroundColor !== "transparent" && { fundo: e.backgroundColor }),
         ...(e.startBinding && { de: e.startBinding.elementId }),
         ...(e.endBinding && { para: e.endBinding.elementId }),
+        ...(e.customData?.kanban && { tipo: "kanban", kanban: e.customData.kanban }),
         ...(e.groupIds?.length && { grupo: e.groupIds.at(-1) }),
       };
     });

@@ -8,7 +8,7 @@ import {
 import { BoardTools } from "./BoardTools";
 import { Brand } from "./Brand";
 import { ShareControls, ThemeToggle } from "./Sharing";
-import { StudioButtons } from "./Studio";
+import { AskButton, StudioButtons } from "./Studio";
 import { isKanbanLink, renderKanban } from "./BoardKanban";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import type { Collaboration } from "./lib/collaboration";
@@ -24,6 +24,7 @@ const renderSharing = () => (
     <ThemeToggle />
     <StudioButtons />
     <ShareControls />
+    <AskButton />
   </div>
 );
 const nativeUIOptions = { canvasActions: { toggleTheme: true } };

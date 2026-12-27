@@ -1,0 +1,98 @@
+import { expect, it } from "vitest";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import { describe, kanbanChange, whoAnswers, type Proposal } from "./ai";
+
+const piece = (id: string, extra = {}) =>
+  ({
+    id,
+    type: "rectangle",
+    x: 0,
+    y: 0,
+    width: 10,
+    height: 10,
+    groupIds: [],
+    ...extra,
+  }) as unknown as ExcalidrawElement;
+const empty: Proposal = {
+  adicionar: [],
+  mudar: [],
+  apagar: [],
+  kanban: [],
+  kanbans: [],
+  documento: "",
+};
+
+it("conta a proposta como a pessoa vê", () => {
+  const text = piece("t", { type: "text", containerId: "a", text: "Oi" });
+  expect(describe(empty)).toBe("");
+  expect(
+    describe(
+      {
+        ...empty,
+        // Caixa, rótulo e ícone do mesmo grupo são uma peça só.
+        adicionar: [
+          piece("a", { groupIds: ["g"] }),
+          text,
+          piece("i", { type: "image", groupIds: ["g"] }),
+          piece("s", { type: "arrow" }),
+        ],
+        mudar: [
+          { antes: piece("b"), elemento: piece("b", { boundElements: [] }) },
+          { antes: piece("c"), elemento: piece("c", { x: 40 }) },
+        ],
+        documento: "oi",
+      },
+      new Map([
+        ["b", piece("b")],
+        ["c", piece("c")],
+      ]),
+    ),
+  ).toBe("colocou 1 peça, 1 seta e texto no documento e mudou 1 peça");
+  expect(
+    describe(
+      { ...empty, apagar: ["a", "t"] },
+      new Map([
+        ["a", piece("a")],
+        ["t", text],
+      ]),
+    ),
+  ).toBe("tirou 1 peça");
+});
+
+it("aplica as mudanças da IA no Kanban", () => {
+  const state = {
+    titulo: "K",
+    colunas: [
+      { id: "x", nome: "A fazer", cartoes: [{ id: "1", titulo: "um" }] },
+      { id: "y", nome: "Pronto", cartoes: [] },
+    ],
+  };
+  const next = kanbanChange([
+    { acao: "criar", coluna: "x", id: "2", titulo: "dois" },
+    { acao: "editar", cartao: "1", titulo: "UM" },
+    { acao: "mover", cartao: "1", coluna: "y" },
+    { acao: "criar_coluna", id: "z", nome: "Depois" },
+    { acao: "apagar", cartao: "2" },
+  ])(state);
+  expect(next.colunas).toEqual([
+    { id: "x", nome: "A fazer", cartoes: [] },
+    { id: "y", nome: "Pronto", cartoes: [{ id: "1", titulo: "UM" }] },
+    { id: "z", nome: "Depois", cartoes: [] },
+  ]);
+});
+
+it("escolhe quem responde", () => {
+  const pc = [{ computador: "pc", agentes: ["codex" as const] }];
+  expect(whoAnswers("claude", false, pc)).toEqual({
+    agent: "codex",
+    online: true,
+  });
+  expect(whoAnswers("claude", true, [])).toEqual({
+    agent: "chave",
+    online: true,
+  });
+  expect(whoAnswers("codex", false, [])).toEqual({
+    agent: "codex",
+    online: false,
+  });
+});

@@ -9,11 +9,19 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { ArrowLeft, History, LoaderCircle, MessageCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  History,
+  LoaderCircle,
+  MessageCircle,
+  Sparkles,
+} from "lucide-react";
+import { AiPanel } from "./AiPanel";
 import { CommentLayer } from "./CommentLayer";
 import { CommentsPanel } from "./CommentsPanel";
 import { CloudIndicator } from "./EditorChrome";
 import { HistoryPanel } from "./HistoryPanel";
+import { ProposalBar, ProposalLayer } from "./ProposalLayer";
 import { ShareControls, ThemeToggle } from "./Sharing";
 import { ModeSwitch, ToolbarExtras } from "./ToolbarExtras";
 import type { Collaboration } from "./lib/collaboration";
@@ -34,6 +42,7 @@ import {
   type PanelName,
   type Studio as StudioValue,
 } from "./studioContext";
+import { useAi } from "./useAi";
 
 const DocumentPane = lazy(() => import("./DocumentPane"));
 const DiagramPanel = lazy(() => import("./DiagramPanel"));
@@ -99,6 +108,7 @@ export function Studio({
     target?.kind === "comment" ? target.id : null,
   );
   const [restoring, setRestoring] = useState<Blocks | null>(null);
+  const [adding, setAdding] = useState("");
   const [canvas, setCanvas] = useState<HTMLElement | null>(null);
   const [news, setNews] = useState(0);
   const { comments, error, reload } = useComments(board.id, news);
@@ -241,6 +251,16 @@ export function Studio({
     };
   }, [commenting, openThread]);
 
+  const addToDocument = useCallback(
+    (markdown: string) => {
+      setAdding(markdown);
+      if (mode === "quadro") setMode("dividido");
+    },
+    [mode, setMode],
+  );
+  const added = useCallback(() => setAdding(""), []);
+  const ai = useAi({ board, userId, api, addToDocument });
+
   const value: StudioValue = {
     board,
     userId,
@@ -288,6 +308,8 @@ export function Studio({
               target={target}
               restoring={restoring}
               onRestored={restored}
+              adding={adding}
+              onAdded={added}
               onRename={onRename}
             />
           </Suspense>
@@ -300,12 +322,15 @@ export function Studio({
         >
           {children}
           <CommentLayer threads={threads} onChanged={changed} />
+          <ProposalLayer ai={ai} />
           <ToolbarExtras canvas={canvas} />
           <Suspense fallback={null}>
             {panel === "icones" && <IconsPanel />}
             {panel === "kanban" && <KanbanPicker />}
           </Suspense>
         </div>
+        <ProposalBar ai={ai} />
+        {panel === "ia" && <AiPanel ai={ai} />}
         {panel === "historico" && <HistoryPanel canvas={canvas} />}
         {panel === "comentarios" && (
           <CommentsPanel
@@ -371,6 +396,22 @@ function PanelButton({
     </button>
   );
 }
+/** The one dark button: it asks the AI of the person. */
+export function AskButton() {
+  const { panel, setPanel, readOnly } = useStudio();
+  if (readOnly) return null;
+  return (
+    <button
+      className="ask-button"
+      aria-label="Pedir à IA"
+      aria-pressed={panel === "ia"}
+      onClick={() => setPanel(panel === "ia" ? null : "ia")}
+    >
+      <Sparkles size={16} aria-hidden="true" />
+      <span>Pedir à IA</span>
+    </button>
+  );
+}
 /** What the corner of the board and the bar of the document have in common. */
 export function StudioButtons() {
   return (
@@ -408,6 +449,7 @@ function DocumentBar({
           <span className="sr-only">{openCount} conversas</span>
         )}
         <ShareControls />
+        <AskButton />
       </div>
     </header>
   );
