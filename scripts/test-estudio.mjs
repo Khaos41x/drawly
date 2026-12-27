@@ -56,6 +56,31 @@ async function ligarComputador(nome) {
 }
 const botao = (p, nome) => p.getByRole("button", { name: nome, exact: true });
 
+/** Um celular com microfone de mentira: o teste decide o que ele ouviu. */
+async function celular() {
+    const { devices } = await import("playwright");
+    const ana = await entrar("ana", { ...devices["Pixel 7"] });
+    await ana.addInitScript(() => {
+      window.falar = (texto) => window.ouvindo.onresult({ results: [Object.assign([{ transcript: texto }], { isFinal: true })] });
+      window.SpeechRecognition = class extends EventTarget {
+        start() { window.ouvindo = this; }
+        stop() { setTimeout(() => this.onend?.(), 30); }
+        abort() {}
+      };
+    });
+    const foto = (nome) => ana.screenshot({ path: `outputs/celular-${nome}.png` });
+    const falar = async (texto, segurar) => {
+      const caixa = await segurar.boundingBox();
+      await ana.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+      await ana.mouse.down();
+      await ana.locator(".phone-listening").waitFor();
+      await ana.evaluate((t) => window.falar(t), texto);
+      await ana.waitForTimeout(500);
+      await foto("ouvindo");
+      await ana.mouse.up();
+    };
+    return { ana, foto, falar };
+}
 const partes = {
   async documento(loja) {
     const [ana, bia] = await Promise.all([entrar("ana"), entrar("bia")]);
@@ -254,6 +279,134 @@ const partes = {
     await botao(ana.locator(".proposal-bar"), "Desfazer").click();
     await ana.getByText("Você desfez.").waitFor();
     assert.equal((await lerConta(ana, `quadros?select=conteudo&id=eq.${quadro.id}`))[0].conteudo.elements.length, 0);
+  },
+  async celular(loja) {
+    const { ana, foto, falar } = await celular();
+    const titulo = ana.locator(".phone-bottom h1");
+    const vivos = async () => (await lerConta(ana, `quadros?select=conteudo&id=eq.${loja}`))[0].conteudo.elements.filter((e) => !e.isDeleted);
+    await abrir(ana, loja);
+    await ana.waitForTimeout(700);
+    assert.equal(await titulo.innerText(), "Cliente");
+    await foto("peca");
+    // Deslizar anda para a peça do lado, seguindo a seta.
+    await ana.mouse.move(320, 330);
+    await ana.mouse.down();
+    await ana.mouse.move(120, 330, { steps: 6 });
+    await ana.mouse.up();
+    await ana.waitForTimeout(700);
+    assert.equal(await titulo.innerText(), "Site");
+    // Segurar a peça e falar: sem IA, na hora, e só entra com Fica.
+    const alvo = { boundingBox: async () => ({ x: 206, y: 340, width: 0, height: 0 }) };
+    await falar("muda para vitrine", alvo);
+    await botao(ana, "Fica").waitFor();
+    await ana.waitForTimeout(700);
+    await foto("ideia");
+    assert.ok(!(await vivos()).some((e) => e.text === "Vitrine"));
+    await botao(ana, "Fica").click();
+    await ana.waitForTimeout(2600);
+    assert.ok((await vivos()).some((e) => e.text === "Vitrine"));
+    await falar("liga com o stripe", ana.locator(".phone-talk:visible"));
+    await botao(ana, "Tira").click();
+    await botao(ana, "Tira").waitFor({ state: "detached" });
+    await botao(ana, "Ver o quadro inteiro").click();
+    await ana.waitForTimeout(700);
+    await foto("mapa");
+    await botao(ana, "Ver o quadro inteiro").click();
+    // Pedido maior, com o computador desligado.
+    await falar("põe um cache antes do banco", ana.locator(".phone-talk:visible"));
+    await ana.getByText("Seu computador está dormindo").waitFor();
+    await foto("dormindo");
+    await botao(ana, "Fazer quando ele acordar").click();
+    await ana.getByText("Guardado na fila").waitFor();
+    const pc = await ligarComputador("ana");
+    try {
+      await botao(ana, "Fica").waitFor({ timeout: 40000 });
+      await ana.waitForTimeout(900);
+      await foto("ia");
+      await botao(ana, "Fica").click();
+      await ana.waitForTimeout(2500);
+      assert.ok((await vivos()).some((e) => e.text === "Redis"));
+      // Do papel: a foto chega na IA e some do banco quando o pedido termina.
+      await botao(ana, "Fotografar um papel").click();
+      await ana.locator(".paper-camera input[type=file]").setInputFiles("public/brand/og.png");
+      await ana.getByText(/Vi a foto/).waitFor({ timeout: 40000 });
+      await ana.waitForTimeout(400);
+      await foto("resposta");
+      const pedidos = await lerConta(ana, `pedidos_ia?select=contexto&quadro_id=eq.${loja}`);
+      assert.ok(pedidos.every((p) => !p.contexto.foto));
+      await botao(ana, "Certo").click();
+    } catch (erro) {
+      console.log(pc.saida());
+      throw erro;
+    } finally {
+      pc.desligar();
+    }
+    await botao(ana, "Mais").click();
+    await ana.getByRole("menuitem", { name: "Documento" }).click();
+    await ana.locator(".doc-page .bn-editor").waitFor();
+    await foto("documento");
+    await botao(ana, "Mais").click();
+    await ana.getByRole("menuitem", { name: "Comentários" }).click();
+    await foto("comentarios");
+    await ana.locator(".thread-row").first().click();
+    await ana.locator(".comment-pop").waitFor();
+    await ana.waitForTimeout(600);
+    await foto("conversa");
+    await ana.mouse.click(200, 120);
+    await ana.locator(".comment-pop").waitFor({ state: "detached" });
+    await botao(ana, "Mais").click();
+    await ana.getByRole("menuitem", { name: "Todas as ferramentas" }).click();
+    await ana.waitForTimeout(500);
+    await foto("ferramentas");
+    await botao(ana, "Modo simples").click();
+    // Deitado vira papel.
+    await ana.setViewportSize({ width: 839, height: 412 });
+    await ana.evaluate(() => {
+      Object.defineProperty(screen.orientation, "type", { get: () => "landscape-primary" });
+      window.dispatchEvent(new Event("resize"));
+    });
+    await ana.locator(".phone-inks").waitFor();
+    await botao(ana, "Azul").click();
+    await ana.mouse.move(200, 100);
+    await ana.mouse.down();
+    await ana.mouse.move(420, 180, { steps: 8 });
+    await ana.mouse.move(300, 260, { steps: 8 });
+    await ana.mouse.up();
+    await ana.waitForTimeout(2600);
+    await foto("deitado");
+    const traco = (await vivos()).find((e) => e.type === "freedraw");
+    assert.equal(traco?.strokeColor, "#2b6cff");
+    await botao(ana, "Desfazer traço").click();
+    await ana.waitForTimeout(2600);
+    assert.ok(!(await vivos()).some((e) => e.type === "freedraw"));
+  },
+  async celularInicio(loja) {
+    const { ana, foto, falar } = await celular();
+    await abrir(ana, loja);
+    await ana.locator(".phone-bottom").getByText("Cliente").waitFor();
+    await ana.locator(".phone-studio").getByRole("button", { name: /^Site/ }).dispatchEvent("click");
+    await ana.waitForTimeout(500);
+    await ana.goto(SITE);
+    await ana.getByText(/Você parou em/).waitFor();
+    await ana.waitForTimeout(900);
+    await foto("inicio");
+    await botao(ana, "Lugares").click();
+    await ana.waitForTimeout(400);
+    await foto("lugares");
+    await ana.locator(".phone-places").getByRole("button", { name: "Kanban" }).click();
+    await ana.locator(".item-open").first().click();
+    await ana.locator(".kanban-column").first().waitFor();
+    await foto("kanban");
+    await falar("nova tarefa: ligar para a gráfica", ana.locator(".phone-talk:visible"));
+    await ana.getByText("“Ligar para a gráfica” entra em A fazer").waitFor();
+    await foto("kanban-fala");
+    await botao(ana, "Fica").click();
+    await ana.locator(".kanban-card").getByText("Ligar para a gráfica").waitFor();
+    await ana.goto(SITE);
+    await falar("Fluxo de entrega", ana.locator(".phone-talk:visible"));
+    await ana.getByText("Seu computador está dormindo").waitFor({ timeout: 15000 });
+    assert.match(await ana.locator(".phone-top").innerText(), /Fluxo de entrega/);
+    await foto("novo");
   },
   async mcp(loja) {
     // O que o MCP escreve no documento precisa abrir no editor de verdade.

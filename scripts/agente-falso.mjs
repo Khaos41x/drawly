@@ -34,6 +34,13 @@ if (/cache/.test(pedir)) {
   });
   result = "Coloquei o **Redis** ao lado da API. O resto ficou onde você deixou.";
 }
+if (/ver_papel/.test(pedido) && /papel para o quadro/.test(pedir)) {
+  escrever({ type: "assistant", message: { content: [{ type: "tool_use", name: "mcp__drawly__ver_papel", input: {} }] } });
+  const { content } = await mcp.callTool({ name: "ver_papel", arguments: {} });
+  const imagem = content.find((c) => c.type === "image");
+  if (imagem?.mimeType !== "image/jpeg") throw new Error("a foto do papel não chegou");
+  result = "Vi a foto. O papel está em branco.";
+}
 if (/tarefa/.test(pedir)) {
   const { kanbans } = await usar("listar_kanbans", {});
   await usar("mudar_kanban", { kanban: kanbans.find((k) => k.quadro_id === quadro).id, mudancas: [{ acao: "criar", coluna: "A fazer", titulo: "Ligar o Redis na API" }] });

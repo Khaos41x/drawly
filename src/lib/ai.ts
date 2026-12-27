@@ -45,12 +45,16 @@ export interface AiRequest {
   passos: string[];
   resposta: string;
   proposta: Proposal | null;
-  contexto: AiContext;
+  contexto?: AiContext;
   criado_em: string;
 }
 export interface AiContext {
   selecionados?: string[];
   conversa?: { pedido: string; resposta: string }[];
+  /** JPEG in base64: a sheet of paper to turn into pieces. */
+  foto?: string;
+  /** Where to tell this phone that it is ready. */
+  aviso?: PushSubscriptionJSON;
   visivel?: { x: number; y: number; largura: number; altura: number };
 }
 
@@ -201,6 +205,8 @@ export function useAiSettings(userId: string) {
 export interface Computer {
   computador: string;
   agentes: Agent[];
+  /** Public key of the notices this computer sends. */
+  aviso?: string;
 }
 type Link = { computers: Computer[]; news: number };
 let link: Link = { computers: [], news: 0 };
@@ -281,6 +287,14 @@ export const askAi = (
     p_agente: agent,
     p_contexto: context,
   });
+export const addNotice = (request: AiRequest, aviso: PushSubscriptionJSON) =>
+  rpc<AiRequest>("drawly_ia_pedir", {
+    p_id: request.id,
+    p_quadro: request.quadro_id,
+    p_texto: request.texto,
+    p_agente: request.agente,
+    p_contexto: { aviso },
+  });
 export const setRequest = (
   id: string,
   status: AiRequest["situacao"],
@@ -306,7 +320,9 @@ export function useAiRequests(board: string, news: number) {
   const reload = useCallback(async () => {
     const { data, error: failure } = await client()
       .from("pedidos_ia")
-      .select("*")
+      .select(
+        "id,quadro_id,texto,agente,situacao,passos,resposta,proposta,criado_em",
+      )
       .eq("quadro_id", board)
       .order("criado_em", { ascending: false })
       .limit(30);

@@ -12,6 +12,7 @@ Regras:
 - Para corrigir palavras de uma peça solta, use textos. Para tirar peças, use apagar.
 - Tarefas viram cartões em um Kanban existente; título com verbo no começo.
 - Texto corrido vai em documento, em Markdown simples.
+- Se vier a foto de um papel, passe para o quadro o que está nele: caixas e setas viram um diagrama, o resto vira notas. Copie as palavras como estão e não invente.
 - Se for só uma pergunta, responda e deixe o resto vazio.
 - Não pergunte nada: escolha a leitura mais simples e siga. A pessoa decide depois se a mudança fica.
 - resposta: de uma a três frases, em português simples, dizendo o que mudou, sem ids.
@@ -102,11 +103,14 @@ export async function askWithKey(
   kanbans: OpenKanban[],
   document: string,
   signal: AbortSignal,
-  photo?: string,
 ): Promise<Draft> {
   // The key belongs to who is using this browser, and stays in it.
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
-  const { selecionados = [], conversa = [] } = request.contexto;
+  const {
+    selecionados = [],
+    conversa = [],
+    foto: photo,
+  } = request.contexto ?? {};
   const board = JSON.stringify({
     ...boardForAi(elements),
     kanbans: kanbans.map((kanban) => ({

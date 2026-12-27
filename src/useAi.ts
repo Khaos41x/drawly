@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  addNotice,
   askAi,
   describe,
   readKey,
@@ -10,10 +11,19 @@ import {
   useAiSettings,
   whoAnswers,
   type AiRequest,
+  type Computer,
+  type Proposal,
 } from "./lib/ai";
 import { applyProposal, proposalFrom, type OpenKanban } from "./lib/aiScene";
+import { askToNotify, noticeAddress } from "./lib/notice";
 import { client, friendlyError } from "./lib/supabase";
 import type { Studio } from "./studioContext";
+
+async function notice(computers: Computer[]) {
+  const key = computers.find((item) => item.aviso)?.aviso;
+  const aviso = key && (await noticeAddress(key).catch(() => null));
+  return aviso ? { aviso } : {};
+}
 
 /** Everything the board needs to talk to the AI of this person. */
 export function useAi({
@@ -99,13 +109,15 @@ export function useAi({
   useEffect(() => () => working.current?.abort(), []);
 
   const ask = useCallback(
-    async (text: string, selected: string[]) => {
+    async (text: string, selected: string[], photo?: string) => {
       setProblem("");
       const state = api?.getAppState();
       const zoom = state?.zoom.value ?? 1;
       try {
         const request = await askAi(board.id, text, who.agent, {
           selecionados: selected.slice(0, 500),
+          ...(photo && { foto: photo }),
+          ...(await notice(link.computers)),
           conversa: requests
             .filter((item) => item.situacao === "feito")
             .slice(-4)
@@ -131,7 +143,17 @@ export function useAi({
         return false;
       }
     },
-    [api, board.id, who.agent, requests, reload, work],
+    [api, board.id, who.agent, requests, reload, work, link.computers],
+  );
+  /** Turns notices on, for this request too. */
+  const tellMe = useCallback(
+    async (request: AiRequest) => {
+      if (!(await askToNotify())) return;
+      const { aviso } = await notice(link.computers);
+      if (aviso) await addNotice(request, aviso);
+      await reload();
+    },
+    [link.computers, reload],
   );
   const cancel = useCallback(
     async (request: AiRequest) => {
@@ -144,11 +166,29 @@ export function useAi({
     [reload],
   );
 
+  /** What the phone understood alone; nobody else needs to know about it. */
+  const [local, setLocal] = useState<AiRequest | null>(null);
+  const propose = useCallback(
+    (text: string, proposal: Proposal) =>
+      setLocal({
+        id: crypto.randomUUID(),
+        quadro_id: board.id,
+        texto: text,
+        agente: "claude",
+        situacao: "proposta",
+        passos: [],
+        resposta: "",
+        proposta: proposal,
+        criado_em: new Date().toISOString(),
+      }),
+    [board.id],
+  );
   const waiting = useMemo(
     () =>
+      local ??
       requests.find((item) => item.situacao === "proposta" && item.proposta) ??
       null,
-    [requests],
+    [local, requests],
   );
   const decide = useCallback(
     async (request: AiRequest, keep: boolean) => {
@@ -161,7 +201,8 @@ export function useAi({
           if (request.proposta.documento)
             addToDocument(request.proposta.documento);
         }
-        await setRequest(request.id, keep ? "feito" : "cancelado");
+        if (request.id === local?.id) setLocal(null);
+        else await setRequest(request.id, keep ? "feito" : "cancelado");
       } catch (cause) {
         setProblem(friendlyError(cause));
       } finally {
@@ -169,7 +210,7 @@ export function useAi({
         setDeciding(false);
       }
     },
-    [api, board.id, addToDocument, reload],
+    [api, board.id, addToDocument, reload, local],
   );
   // Without asking first, what was requested here enters as soon as it is ready.
   const entered = useRef("");
@@ -197,6 +238,9 @@ export function useAi({
     deciding,
     problem: problem || error,
     askFor: ask,
+    useKey: (key: string) => settings.setKey(key),
+    propose,
+    tellMe,
     cancel,
     decide,
   };

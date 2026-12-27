@@ -21,6 +21,8 @@ import { CommentLayer } from "./CommentLayer";
 import { CommentsPanel } from "./CommentsPanel";
 import { CloudIndicator } from "./EditorChrome";
 import { HistoryPanel } from "./HistoryPanel";
+import { PhoneSheet } from "./PhoneSheet";
+import { PhoneStudio } from "./PhoneStudio";
 import { ProposalBar, ProposalLayer } from "./ProposalLayer";
 import { ShareControls, ThemeToggle } from "./Sharing";
 import { ModeSwitch, ToolbarExtras } from "./ToolbarExtras";
@@ -34,6 +36,7 @@ import {
 import { showElements } from "./lib/diagramScene";
 import type { Blocks } from "./lib/document";
 import type { Board } from "./lib/model";
+import { usePhone } from "./lib/phone";
 import { fold, type Target } from "./lib/search";
 import {
   StudioContext,
@@ -97,9 +100,19 @@ export function Studio({
     () => editor?.onEvent("editor:initialize", () => setReady(editor)),
     [editor],
   );
-  const [mode, setModeState] = useState<Mode>(() =>
+  const hold = usePhone();
+  const [tools, setTools] = useState(false);
+  const phone = tools ? null : hold;
+  const [chosen, setModeState] = useState<Mode>(() =>
     target?.kind === "document" ? "dividido" : savedMode(board),
   );
+  // There is no side by side on a phone.
+  const mode =
+    phone && chosen === "dividido"
+      ? "documento"
+      : phone === "deitado"
+        ? "quadro"
+        : chosen;
   const [panel, setPanel] = useState<PanelName | null>(
     target?.kind === "comment" ? "comentarios" : null,
   );
@@ -164,7 +177,7 @@ export function Studio({
         return;
       }
       setModeState((current) =>
-        current === "documento" ? "dividido" : current,
+        current === "quadro" ? current : phone ? "quadro" : "dividido",
       );
       const piece = api
         ?.getSceneElements()
@@ -177,7 +190,7 @@ export function Studio({
         animation: true,
       });
     },
-    [api],
+    [api, phone],
   );
   useEffect(() => {
     if (!target || !api || landed.current) return;
@@ -217,7 +230,7 @@ export function Studio({
   // The board opened, or got narrower or wider: show the drawing again.
   const before = useRef<Mode | null>(target ? mode : null);
   useEffect(() => {
-    if (before.current === mode || !api) return;
+    if (before.current === mode || !api || phone) return;
     before.current = mode;
     if (mode === "documento") return;
     const timer = setTimeout(() => {
@@ -225,7 +238,7 @@ export function Studio({
       if (elements.length) showElements(api, elements);
     }, 80);
     return () => clearTimeout(timer);
-  }, [mode, api]);
+  }, [mode, api, phone]);
   useEffect(() => {
     if (!commenting && !openThread) return;
     const key = (event: KeyboardEvent) => {
@@ -291,10 +304,10 @@ export function Studio({
   const wait = <LoaderCircle className="spin doc-wait" aria-label="Abrindo" />;
   return (
     <StudioContext.Provider value={value}>
-      {mode !== "quadro" && (
+      {mode !== "quadro" && !phone && (
         <DocumentBar onBack={onBack} openCount={openCount} />
       )}
-      <div className={`studio ${mode}`}>
+      <div className={`studio ${mode} ${phone ? `phone ${phone}` : ""}`}>
         {panel === "diagrama" && (
           <Suspense fallback={null}>
             <DiagramPanel />
@@ -322,21 +335,41 @@ export function Studio({
         >
           {children}
           <CommentLayer threads={threads} onChanged={changed} />
-          <ProposalLayer ai={ai} />
+          <ProposalLayer ai={ai} still={!!phone} />
           <ToolbarExtras canvas={canvas} />
           <Suspense fallback={null}>
             {panel === "icones" && <IconsPanel />}
             {panel === "kanban" && <KanbanPicker />}
           </Suspense>
         </div>
-        <ProposalBar ai={ai} />
+        {phone === "retrato" ? (
+          <PhoneStudio
+            ai={ai}
+            onBack={onBack}
+            onTools={() => {
+              setMode("quadro");
+              setTools(true);
+            }}
+          />
+        ) : (
+          <ProposalBar ai={ai} />
+        )}
+        {phone === "deitado" && <PhoneSheet />}
+        {hold && tools && (
+          <button className="phone-simple" onClick={() => setTools(false)}>
+            Modo simples
+          </button>
+        )}
         {panel === "ia" && <AiPanel ai={ai} />}
         {panel === "historico" && <HistoryPanel canvas={canvas} />}
         {panel === "comentarios" && (
           <CommentsPanel
             threads={threads}
             error={error}
-            onOpen={showThread}
+            onOpen={(thread) => {
+              if (phone) setPanel(null);
+              showThread(thread);
+            }}
             onChanged={changed}
           />
         )}

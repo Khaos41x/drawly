@@ -392,7 +392,7 @@ create table public.pedidos_ia (
   perfil_id uuid not null references public.perfis(id) on delete cascade,
   quadro_id uuid not null references public.quadros(id) on delete cascade,
   texto text not null check(char_length(texto) between 1 and 8000),
-  contexto jsonb not null default '{}'::jsonb check(jsonb_typeof(contexto)='object' and octet_length(contexto::text)<=200000),
+  contexto jsonb not null default '{}'::jsonb check(jsonb_typeof(contexto)='object' and octet_length(contexto::text)<=2097152),
   agente text not null check(agente in('claude','codex','chave')),
   situacao text not null default 'fila' check(situacao in('fila','fazendo','proposta','feito','erro','cancelado')),
   passos jsonb not null default '[]'::jsonb check(jsonb_typeof(passos)='array' and octet_length(passos::text)<=100000),
@@ -408,7 +408,7 @@ comment on column public.pedidos_ia.id is 'Identificador do pedido; PK.';
 comment on column public.pedidos_ia.perfil_id is 'Dono do pedido e do computador que atende; FK para perfis.id.';
 comment on column public.pedidos_ia.quadro_id is 'Quadro do pedido; FK para quadros.id.';
 comment on column public.pedidos_ia.texto is 'O que a pessoa pediu, de 1 a 8000 caracteres.';
-comment on column public.pedidos_ia.contexto is 'Peças selecionadas e se a IA pergunta antes de mudar.';
+comment on column public.pedidos_ia.contexto is 'Peças selecionadas, conversa recente e, só enquanto o pedido anda, a foto do papel e o endereço do aviso no celular.';
 comment on column public.pedidos_ia.agente is 'Quem atende: claude (Claude Code) ou codex, no computador da pessoa, ou chave (API chamada pelo próprio navegador).';
 comment on column public.pedidos_ia.situacao is 'fila, fazendo, proposta (aguarda decisão), feito, erro ou cancelado.';
 comment on column public.pedidos_ia.passos is 'O que a IA fez, em frases curtas.';
@@ -429,7 +429,8 @@ begin
   if (select count(*) from public.pedidos_ia where perfil_id=auth.uid() and situacao in('fila','fazendo'))>=20 then
     raise exception 'Há 20 pedidos esperando. Cancele algum antes.' using errcode='22023'; end if;
   insert into public.pedidos_ia(id,perfil_id,quadro_id,texto,agente,contexto) values(p_id,auth.uid(),p_quadro,btrim(p_texto),p_agente,p_contexto)
-    on conflict(id) do nothing;
+    -- Pedir de novo com o mesmo id só completa o contexto, como o endereço do aviso.
+    on conflict(id) do update set contexto=pedidos_ia.contexto||excluded.contexto where pedidos_ia.perfil_id=excluded.perfil_id and pedidos_ia.situacao in('fila','fazendo');
   select * into v from public.pedidos_ia where id=p_id and perfil_id=auth.uid();
   if not found then raise exception 'Pedido não acessível' using errcode='42501'; end if;
   delete from public.pedidos_ia where id in(select id from public.pedidos_ia where perfil_id=auth.uid() and situacao in('feito','erro','cancelado') order by criado_em desc offset 300);
@@ -460,7 +461,8 @@ begin
   -- Cancelado continua cancelado: o computador descobre pela resposta e para.
   if v.situacao in('cancelado','feito','erro') then return v.situacao; end if;
   update public.pedidos_ia set situacao=p_situacao,passos=coalesce(p_passos,passos),resposta=coalesce(left(p_resposta,20000),resposta),
-    proposta=case when p_situacao in('feito','erro','cancelado') then null else coalesce(p_proposta,proposta) end,atualizado_em=now() where id=p_id;
+    proposta=case when p_situacao in('feito','erro','cancelado') then null else coalesce(p_proposta,proposta) end,
+    contexto=case when p_situacao in('fila','fazendo') then contexto else contexto-'foto'-'aviso' end,atualizado_em=now() where id=p_id;
   perform public.drawly_ia_avisar(p_id);
   return p_situacao;
 end;

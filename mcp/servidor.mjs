@@ -185,7 +185,7 @@ const copiaDe = (id) => `copias/${id}.json`;
 
 // Num pedido feito pelo site: só o quadro do pedido, e nada de arquivos do computador.
 const EM_PROPOSTA = new Set([
-  "ler_quadro", "ver_quadro", "ler_como_texto", "desenhar", "arrumar", "diagrama", "transcrever", "planta", "wireframe", "buscar_icones",
+  "ler_quadro", "ver_quadro", "ler_como_texto", "desenhar", "arrumar", "diagrama", "transcrever", "planta", "wireframe", "buscar_icones", "ver_papel",
   "listar_kanbans", "ler_kanban", "criar_kanban", "mudar_kanban", "ler_documento", "escrever_documento", "ler_comentarios",
 ]);
 
@@ -368,6 +368,11 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
       return { titulo: aberto.titulo, ...(imagem ? { imagem } : { vazio: true }) };
     },
   );
+
+  if (proposta && process.env.DRAWLY_PAPEL)
+    ferramenta("ver_papel", "Mostra a foto do papel que a pessoa quer passar para o quadro.", {}, leitura, async () => ({
+      imagens: [{ bytes: await readFile(process.env.DRAWLY_PAPEL), tipo: "image/jpeg" }],
+    }));
 
   ferramenta(
     "desenhar",

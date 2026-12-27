@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { ChevronLeft, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { ActionMenu } from "./ActionMenu";
 import { Avatar } from "./Avatar";
 import { Dialog } from "./Dialog";
 import { KanbanBoard, type BoardLink, type Person } from "./KanbanBoard";
+import { PhoneKanban } from "./PhoneKanban";
+import { usePhone } from "./lib/phone";
 import { deleteKanban, rename, useKanban } from "./lib/kanban";
 import { colorOf } from "./lib/people";
 import { friendlyError } from "./lib/supabase";
@@ -17,6 +19,7 @@ export function KanbanPage({
   highlight,
   onOpenBoard,
   onDeleted,
+  onBack,
 }: {
   id: string;
   userId: string;
@@ -26,8 +29,10 @@ export function KanbanPage({
   highlight?: string;
   onOpenBoard: (id: string) => void;
   onDeleted: () => void;
+  onBack: () => void;
 }) {
   const { kanban, apply } = useKanban(id);
+  const phone = usePhone();
   const [only, setOnly] = useState("");
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState("");
@@ -40,6 +45,10 @@ export function KanbanPage({
   const born = boards.find((item) => item.id === kanban?.quadro_id);
   return (
     <div className="kanban-page">
+      <button className="text-button phone-back" onClick={onBack}>
+        <ChevronLeft size={20} aria-hidden="true" />
+        Kanban
+      </button>
       <header className="page-heading">
         <div className="page-title">
           {naming && kanban ? (
@@ -149,6 +158,9 @@ export function KanbanPage({
         highlight={highlight}
         onOpenBoard={onOpenBoard}
       />
+      {phone && kanban && (
+        <PhoneKanban columns={kanban.conteudo.colunas} apply={apply} />
+      )}
       {removing && (
         <Dialog title="Excluir este Kanban?" onClose={() => setRemoving(false)}>
           <p>

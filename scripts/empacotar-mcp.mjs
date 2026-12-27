@@ -34,7 +34,7 @@ writeFileSync(
       files: ["mcp", ".env.vercel", "LICENSE-EXCALIDRAW", "FONT-NOTICES.txt"],
       engines: { node: ">=22.12.0" },
       dependencies: Object.fromEntries(
-        ["@dagrejs/dagre", "@modelcontextprotocol/sdk", "@supabase/supabase-js", "playwright-core", "yjs", "zod"].map((n) => [n, instalada(n)]),
+        ["@dagrejs/dagre", "@modelcontextprotocol/sdk", "@supabase/supabase-js", "playwright-core", "web-push", "yjs", "zod"].map((n) => [n, instalada(n)]),
       ),
     },
     null,

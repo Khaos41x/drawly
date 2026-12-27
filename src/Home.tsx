@@ -15,6 +15,7 @@ import { BoardPreview } from "./BoardPreview";
 import { loadKanban, type Column, type KanbanInfo } from "./lib/kanban";
 import type { Board, Folder } from "./lib/model";
 import { colorOf } from "./lib/people";
+import { lastBoard, savedSpot, usePhone } from "./lib/phone";
 import { when } from "./lib/when";
 
 type Item =
@@ -244,12 +245,19 @@ export function Home({
     );
   };
 
-  const recents = !folder && items.length > 3;
+  const phone = usePhone();
+  const last = phone && items.find((item) => key(item) === lastBoard());
+  const stopped = last && savedSpot(key(last));
+  const latest = last ? [last] : items.slice(0, 3);
+  const recents = !folder && (!!last || items.length > 3);
   return (
     <>
       {recents && (
         <section className="recents" aria-label="Recentes">
-          {items.slice(0, 3).map(cardOf)}
+          {stopped && (
+            <p className="recent-stop truncate">Você parou em {stopped.name}</p>
+          )}
+          {latest.map(cardOf)}
         </section>
       )}
       <div className="list-heading">

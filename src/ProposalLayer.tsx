@@ -20,14 +20,21 @@ const piecesOf = (api: Studio["api"]) =>
   );
 
 /** The proposal floats dashed over the board; nothing is saved until it stays. */
-export function ProposalLayer({ ai }: { ai: Ai }) {
+export function ProposalLayer({
+  ai,
+  still = false,
+}: {
+  ai: Ai;
+  /** Someone else is moving the camera. */
+  still?: boolean;
+}) {
   const request = ai.waiting;
   return request?.proposta ? (
-    <Proposed key={request.id} request={request} />
+    <Proposed key={request.id} request={request} still={still} />
   ) : null;
 }
 
-function Proposed({ request }: { request: AiRequest }) {
+function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
   const { api, theme } = useStudio();
   const proposal = request.proposta!;
   const view = useView(api);
@@ -77,7 +84,7 @@ function Proposed({ request }: { request: AiRequest }) {
           top > -scrollY + 100 / zoom.value &&
           right < -scrollX + (width - 20) / zoom.value &&
           bottom < -scrollY + (height - 140) / zoom.value;
-        if (!visible) showElements(api, pieces);
+        if (!visible && !still) showElements(api, pieces);
       });
     }
     // The old version hides under the new one; what would leave steps back.
@@ -91,7 +98,7 @@ function Proposed({ request }: { request: AiRequest }) {
       alive = false;
       api.setElementRenderOverrides(null);
     };
-  }, [api, theme, proposal, changed]);
+  }, [api, theme, proposal, changed, still]);
   return (
     <div className="proposal-layer" aria-hidden="true">
       <div

@@ -102,3 +102,6 @@ export function iconFor(text: string): Icon | undefined {
   }
   return undefined;
 }
+
+export const iconName = (fileId: string | null) =>
+  icons.find((icon) => `icone-${icon.id}` === fileId)?.nome;

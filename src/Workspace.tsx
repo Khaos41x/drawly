@@ -7,7 +7,6 @@ import {
   FileText,
   Folder,
   FolderInput,
-  FolderPlus,
   Frame,
   House,
   KeyRound,
@@ -41,7 +40,9 @@ import { createDocument } from "./lib/document";
 import { useFriends } from "./lib/friends";
 import { createKanban } from "./lib/kanban";
 import { colorOf } from "./lib/people";
+import { startWith } from "./lib/phone";
 import type { Found, Target } from "./lib/search";
+import { PhoneHome } from "./PhoneHome";
 import { when } from "./lib/when";
 import { spaceLink } from "./lib/space";
 import type { useWorkspace } from "./useWorkspace";
@@ -179,6 +180,59 @@ export function Workspace({
   };
   const newBoard = () =>
     create(async () => onOpen((await createBoard("Sem título", folderId)).id));
+  /** On the phone a board starts from a sentence or a photo. */
+  const begin = async ({ text, photo }: { text: string; photo?: string }) => {
+    const title = photo ? "Do papel" : text;
+    const { id } = await createBoard(
+      title.length > 60 ? `${title.slice(0, 57).trimEnd()}…` : title,
+      folderId,
+    ).catch((cause: unknown) => {
+      setError(friendlyError(cause));
+      throw cause;
+    });
+    startWith({ board: id, text, photo });
+    onOpen(id);
+  };
+  const places = [
+    {
+      items: [
+        { id: "all", label: "Início" },
+        { id: "kanban", label: "Kanban" },
+        {
+          id: "comments",
+          label: "Comentários",
+          note: unread ? String(unread) : undefined,
+        },
+        ...(collaborationEnabled
+          ? [
+              {
+                id: "friends",
+                label: "Amigos",
+                note: requests ? String(requests) : undefined,
+              },
+            ]
+          : []),
+        { id: "ia", label: "Sua IA", note: aiOn ? "ligada" : undefined },
+      ],
+    },
+    ...[
+      { title: "Spaces", items: sharedFolders },
+      { title: "Pastas", items: ownFolders },
+    ]
+      .filter(({ items }) => items.length)
+      .map(({ title, items }) => ({
+        title,
+        items: items.map((item) => ({ id: item.id, label: item.nome })),
+      })),
+    {
+      items: [
+        {
+          id: "novo-space",
+          label: collaborationEnabled ? "Novo Space" : "Nova pasta",
+        },
+      ],
+    },
+  ];
   const newDocument = () =>
     create(async () => onOpen(await createDocument("Sem título", folderId)));
   const newKanban = () =>
@@ -494,53 +548,8 @@ export function Workspace({
           {themeButton}
           {accountMenu("icon-button", <Avatar name={name} />)}
         </div>
-        <div className="mobile-folders">
-          <select
-            aria-label="Ir para"
-            value={
-              showKanbans
-                ? "kanban"
-                : showInbox
-                  ? "comments"
-                  : showFriends
-                    ? "friends"
-                    : showAi
-                      ? "ia"
-                      : (folderId ?? "all")
-            }
-            onChange={(event) => selectFolder(event.target.value)}
-          >
-            <option value="all">Início</option>
-            <option value="kanban">Kanban</option>
-            <option value="comments">
-              {unread ? `Comentários (${unread})` : "Comentários"}
-            </option>
-            {collaborationEnabled && (
-              <option value="friends">
-                {requests ? `Amigos (${requests})` : "Amigos"}
-              </option>
-            )}
-            <option value="ia">Sua IA</option>
-            {sharedFolders.length > 0 && (
-              <optgroup label="Spaces">
-                {sharedFolders.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.nome}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {ownFolders.length > 0 && (
-              <optgroup label="Pastas">
-                {ownFolders.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.nome}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-          {folder && (
+        {folder && (
+          <div className="mobile-folders">
             <ActionMenu
               className="secondary"
               label={`Ações de ${folder.nome}`}
@@ -548,17 +557,8 @@ export function Workspace({
             >
               <MoreHorizontal size={17} aria-hidden="true" />
             </ActionMenu>
-          )}
-          <button
-            className="secondary"
-            aria-label={collaborationEnabled ? "Novo Space" : "Nova pasta"}
-            onClick={() =>
-              setAction({ kind: "folder-new", shared: collaborationEnabled })
-            }
-          >
-            <FolderPlus size={17} />
-          </button>
-        </div>
+          </div>
+        )}
         {showFriends ? (
           <Friends userId={userId} data={friends} themeButton={themeButton} />
         ) : showAi ? (
@@ -580,6 +580,7 @@ export function Workspace({
             boards={boards.filter((board) => board.estado === "ativo")}
             highlight={found}
             onOpenBoard={onOpen}
+            onBack={() => selectFolder("kanban")}
             onDeleted={() => {
               selectFolder("kanban");
               void reload();
@@ -780,6 +781,22 @@ export function Workspace({
           </>
         )}
       </main>
+      <div className={`phone-home ${kanbanId ? "in-kanban" : ""}`}>
+        <PhoneHome
+          current={selected}
+          hint="O que vamos desenhar?"
+          places={places}
+          onGo={(id) =>
+            id === "novo-space"
+              ? setAction({ kind: "folder-new", shared: collaborationEnabled })
+              : selectFolder(id)
+          }
+          onSay={(text) => void begin({ text }).catch(() => undefined)}
+          onPhoto={(photo) =>
+            begin({ text: "Passa este papel para o quadro", photo })
+          }
+        />
+      </div>
       {searching && (
         <SearchDialog onOpen={openFound} onClose={() => setSearching(false)} />
       )}
