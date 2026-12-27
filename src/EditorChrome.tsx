@@ -1,10 +1,12 @@
 import { useContext, useState } from "react";
+import { useStudio } from "./studioContext";
 import { EditorChromeContext } from "./editorChromeContext";
 import { MainMenu } from "@excalidraw/excalidraw";
 import {
   ArrowLeft,
   Pencil,
   Cloud,
+  GitBranch,
   CloudOff,
   Check,
   LoaderCircle,
@@ -30,6 +32,7 @@ function SyncDetails() {
 
 export function CloudMenu() {
   const cloud = useContext(EditorChromeContext);
+  const { setPanel } = useStudio();
   return (
     <>
       <div className="cloud-board-name" title={cloud.title}>
@@ -43,6 +46,12 @@ export function CloudMenu() {
           Renomear quadro
         </MainMenu.Item>
       )}
+      <MainMenu.Item
+        icon={<GitBranch size={16} />}
+        onSelect={() => setPanel("github")}
+      >
+        Ligar ao GitHub
+      </MainMenu.Item>
       <details className="cloud-menu-sync">
         <summary>Sincronização</summary>
         <SyncDetails />

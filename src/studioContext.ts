@@ -39,6 +39,8 @@ export interface Studio {
   /** Old content waiting for the document to open and receive it. */
   restoreDocument: (blocks: Blocks) => void;
   onOpenBoard: (id: string) => void;
+  /** What the linked code has and the drawing lacks; null when not linked. */
+  codeNews: number | null;
 }
 export const StudioContext = createContext<Studio | null>(null);
 export function useStudio(): Studio {

@@ -21,14 +21,13 @@ const piecesOf = (api: Studio["api"]) =>
 
 /** The proposal floats dashed over the board; nothing is saved until it stays. */
 export function ProposalLayer({
-  ai,
+  waiting: request,
   still = false,
 }: {
-  ai: Ai;
+  waiting: AiRequest | null;
   /** Someone else is moving the camera. */
   still?: boolean;
 }) {
-  const request = ai.waiting;
   return request?.proposta ? (
     <Proposed key={request.id} request={request} still={still} />
   ) : null;
@@ -41,6 +40,7 @@ function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
   const holder = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<number[] | null>(null);
   const [current] = useState(() => piecesOf(api));
+  const photo = proposal.camadas && current.get(proposal.camadas.foto);
   const changed = useMemo(
     () =>
       proposal.mudar.filter((item) =>
@@ -112,6 +112,26 @@ function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
             : { visibility: "hidden" }
         }
       />
+      {photo && (
+        <svg
+          className="proposal-cut"
+          viewBox={`0 0 ${photo.width} ${photo.height}`}
+          style={{
+            width: photo.width,
+            height: photo.height,
+            transform: `translate(${(photo.x + view.x) * view.zoom}px, ${(photo.y + view.y) * view.zoom}px) scale(${view.zoom}) rotate(${photo.angle}rad)`,
+          }}
+        >
+          {proposal.camadas!.objetos.map(({ nome, contorno }) => (
+            <polygon
+              key={nome}
+              points={contorno
+                .map(([x, y]) => `${x * photo.width},${y * photo.height}`)
+                .join(" ")}
+            />
+          ))}
+        </svg>
+      )}
       {box && (
         <span
           className="proposal-cursor"

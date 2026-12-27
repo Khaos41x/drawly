@@ -408,6 +408,121 @@ const partes = {
     assert.match(await ana.locator(".phone-top").innerText(), /Fluxo de entrega/);
     await foto("novo");
   },
+  async camadas(loja) {
+    const ana = await entrar("ana");
+    await abrir(ana, loja);
+    // Uma foto de mentira colada no quadro: céu, bola e quadrado.
+    await ana.evaluate(async () => {
+      const tela = document.createElement("canvas");
+      [tela.width, tela.height] = [900, 600];
+      const c = tela.getContext("2d");
+      const ceu = c.createLinearGradient(0, 0, 0, 600);
+      ceu.addColorStop(0, "#9cc9ee");
+      ceu.addColorStop(1, "#e9dcc4");
+      c.fillStyle = ceu;
+      c.fillRect(0, 0, 900, 600);
+      c.fillStyle = "#c0392b";
+      c.beginPath();
+      c.arc(330, 310, 140, 0, 7);
+      c.fill();
+      c.fillStyle = "#2d6a4f";
+      c.fillRect(540, 260, 230, 230);
+      const png = await new Promise((r) => tela.toBlob(r, "image/png"));
+      const dados = new DataTransfer();
+      dados.items.add(new File([png], "foto.png", { type: "image/png" }));
+      const alvo = document.querySelector(".excalidraw canvas.interactive");
+      alvo.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, clientX: 700, clientY: 620, dataTransfer: dados }));
+    });
+    await botao(ana, "Separar em camadas").waitFor();
+    const pc = await ligarComputador("ana");
+    try {
+      await ana.waitForTimeout(1500);
+      await botao(ana, "Separar em camadas").click();
+      await ana.getByText(/separou a foto em 3 camadas/).waitFor({ timeout: 40000 });
+      await ana.waitForTimeout(500);
+      await ana.screenshot({ path: "outputs/estudio-camadas-proposta.png" });
+      await botao(ana, "Manter").click();
+      await ana.locator(".proposal-bar").waitFor({ state: "detached" });
+    } catch (erro) {
+      console.log(pc.saida());
+      throw erro;
+    } finally {
+      pc.desligar();
+    }
+    await botao(ana.locator(".ai-panel"), "Fechar").click();
+    await ana.waitForTimeout(3500);
+    const camadas = async () => (await lerConta(ana, `quadros?select=conteudo&id=eq.${loja}`))[0].conteudo.elements.filter((e) => !e.isDeleted && e.customData?.camada);
+    assert.deepEqual((await camadas()).map((e) => [e.customData.camada, e.locked, e.status]), [["Fundo", true, "saved"], ["Quadrado", false, "saved"], ["Bola", false, "saved"]]);
+    // Recarregar traz as imagens de volta; arrastar a bola mostra o fundo fechado.
+    await abrir(ana, loja);
+    await ana.waitForTimeout(1500);
+    const bola = (await camadas()).find((e) => e.customData.camada === "Bola");
+    const lugar = await ana.evaluate(([x, y]) => {
+      const c = document.querySelector(".studio .excalidraw");
+      return c && [x, y];
+    }, [bola.x, bola.y]);
+    assert.ok(lugar);
+    await ana.keyboard.press("Escape");
+    const foto = ana.locator(".excalidraw canvas.interactive");
+    const area = await foto.boundingBox();
+    // Acha a bola pela cor na tela.
+    const ponto = await ana.evaluate(() => {
+      const c = document.querySelector(".excalidraw canvas.static");
+      const { data, width, height } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+      let sx = 0, sy = 0, n = 0;
+      for (let y = 0; y < height; y += 3) for (let x = 0; x < width; x += 3) {
+        const i = (y * width + x) * 4;
+        if (data[i] > 180 && data[i + 1] < 80 && data[i + 2] < 70) { sx += x; sy += y; n++; }
+      }
+      return n > 20 ? [(sx / n) * (c.clientWidth / width), (sy / n) * (c.clientHeight / height)] : null;
+    });
+    assert.ok(ponto, "a bola sumiu depois de recarregar");
+    await ana.mouse.move(area.x + ponto[0], area.y + ponto[1]);
+    await ana.mouse.down();
+    await ana.mouse.move(area.x + ponto[0] - 60, area.y + ponto[1] - 150, { steps: 8 });
+    await ana.mouse.up();
+    await botao(ana, "Camadas").click();
+    await ana.locator(".layer-list li.selected").getByText("Bola").waitFor();
+    await botao(ana, "Esconder Quadrado").click();
+    await ana.waitForTimeout(600);
+    await ana.screenshot({ path: "outputs/estudio-camadas.png" });
+    await botao(ana, "Mostrar Quadrado").click();
+  },
+  async github(loja) {
+    const ana = await entrar("ana");
+    const compose = "services:\n  api:\n    build: .\n    depends_on: [postgres]\n  postgres:\n    image: postgres:16\n";
+    await ana.route("https://api.github.com/**", (rota) => {
+      const caminho = new URL(rota.request().url()).pathname.replace("/repos/loja/api", "");
+      const ref = new URL(rota.request().url()).searchParams.get("ref");
+      const json = (v) => rota.fulfill({ json: v, headers: { "access-control-allow-origin": "*" } });
+      if (rota.request().method() === "OPTIONS") return rota.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+      if (!caminho) return json({ default_branch: "main" });
+      if (caminho.startsWith("/git/trees")) return json({ tree: [{ path: "docker-compose.yml", type: "blob" }, { path: "src/a.ts", type: "blob" }] });
+      if (caminho === "/pulls") return json([{ number: 7, title: "Guardar produtos em cache", html_url: "https://github.com/loja/api/pull/7", user: { login: "caio" }, head: { sha: "abc" } }]);
+      if (caminho === "/pulls/7/files") return json([{ filename: "docker-compose.yml", status: "modified" }]);
+      return rota.fulfill({ body: ref === "abc" ? compose.replace("[postgres]", "[postgres, cache]") + "  cache:\n    image: redis:7\n" : compose, headers: { "access-control-allow-origin": "*" } });
+    });
+    await abrir(ana, loja);
+    await ana.getByTestId("main-menu-trigger").click();
+    await ana.getByText("Ligar ao GitHub").click();
+    await ana.getByLabel("Repositório").fill("https://github.com/loja/api");
+    await botao(ana, "Ligar").click();
+    await ana.getByText("O desenho ainda não.").waitFor();
+    await ana.getByText("“Guardar produtos em cache”").waitFor();
+    await ana.locator(".proposal-drawing svg").waitFor({ state: "attached" });
+    await ana.waitForTimeout(900);
+    await ana.screenshot({ path: "outputs/estudio-github.png" });
+    await botao(ana, "Colocar no quadro").click();
+    await ana.getByText("Código e desenho contam a mesma história.").waitFor();
+    await ana.waitForTimeout(2600);
+    const elementos = (await lerConta(ana, `quadros?select=conteudo&id=eq.${loja}`))[0].conteudo.elements.filter((e) => !e.isDeleted);
+    const redis = elementos.find((e) => e.text === "Redis");
+    const seta = elementos.find((e) => e.type === "arrow" && e.endBinding?.elementId === redis.containerId);
+    assert.equal(elementos.find((e) => e.containerId === seta.startBinding.elementId).text, "API da loja");
+    await ana.screenshot({ path: "outputs/estudio-github-ficou.png" });
+    await ana.reload();
+    await botao(ana, "GitHub").waitFor();
+  },
   async mcp(loja) {
     // O que o MCP escreve no documento precisa abrir no editor de verdade.
     const { acrescentar, blocosDe, textoDe } = await import("../mcp/documento.mjs");

@@ -234,7 +234,11 @@ export function PhoneStudio({
         }
       }
       if (!ai.who.online) return setAsleep({ text, photo });
-      await ai.askFor(text, inBoard && here && !photo ? here.ids : [], photo);
+      await ai.askFor(
+        text,
+        inBoard && here && !photo ? here.ids : [],
+        photo ? { foto: photo } : {},
+      );
     },
     [ai, api, here, pieces, inBoard],
   );
@@ -589,7 +593,11 @@ export function PhoneStudio({
             onClick={() => {
               const { text, photo } = asleep;
               setAsleep(null);
-              void ai.askFor(text, here && !photo ? here.ids : [], photo);
+              void ai.askFor(
+                text,
+                here && !photo ? here.ids : [],
+                photo ? { foto: photo } : {},
+              );
             }}
           >
             Fazer quando ele acordar

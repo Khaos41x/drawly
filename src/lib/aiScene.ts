@@ -10,6 +10,7 @@ import { iconFile, icons } from "./icons";
 import { createKanban, loadKanban, saveChange } from "./kanban";
 import { placeKanban } from "../BoardKanban";
 import type { Column } from "./kanban";
+import { applyCut } from "./photoLayers";
 import { centerOf, type Piece } from "./pieces";
 import type { Command } from "./voice";
 
@@ -106,6 +107,7 @@ export async function applyProposal(
     ),
   );
   api.addFiles(filesOf(proposal.adicionar));
+  if (proposal.camadas) await applyCut(api, proposal.camadas);
   const elements = mergeProposal(
     api.getSceneElementsIncludingDeleted(),
     proposal,

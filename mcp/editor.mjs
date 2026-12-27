@@ -110,6 +110,38 @@ async function chamar(funcao, dados) {
 export const decompor = (dados) => chamar("decompor", dados);
 export const dimensoes = (base64) => chamar("dimensoes", base64);
 export const medir = (textos) => chamar("medir", textos);
+/** A foto com os contornos por cima, para quem os traçou conferir. */
+export async function contornar(jpeg, objetos) {
+  const { largura: width, altura: height } = await chamar("dimensoes", jpeg);
+  const { navegador } = await aberto;
+  const pagina = await navegador.newPage({ viewport: { width, height } });
+  try {
+    await pagina.route("**/*", (rota) => rota.abort());
+    await pagina.setContent('<style>body{margin:0}img,svg{position:absolute;inset:0}</style><img><svg width="100%" height="100%"></svg>');
+    await pagina.evaluate(
+      async ({ jpeg, objetos }) => {
+        const img = document.querySelector("img");
+        img.src = `data:image/jpeg;base64,${jpeg}`;
+        await img.decode();
+        objetos.forEach(({ nome, contorno }, i) => {
+          const cor = `hsl(${(i * 137) % 360} 100% 45%)`;
+          const novo = (tipo, atributos) => {
+            const e = document.createElementNS("http://www.w3.org/2000/svg", tipo);
+            for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
+            return document.querySelector("svg").appendChild(e);
+          };
+          const pontos = contorno.map(([x, y]) => [x * innerWidth, y * innerHeight]);
+          novo("polygon", { points: pontos.join(" "), fill: "none", stroke: cor, "stroke-width": 3 });
+          novo("text", { x: pontos[0][0], y: pontos[0][1] + 20, fill: cor, "font-size": 20, "font-weight": 700, stroke: "#fff", "stroke-width": 4, "paint-order": "stroke" }).textContent = nome;
+        });
+      },
+      { jpeg, objetos },
+    );
+    return (await pagina.screenshot({ type: "png" })).toString("base64");
+  } finally {
+    await pagina.close();
+  }
+}
 /** Um PDF com uma imagem por página, sem acesso à internet. */
 export async function gerarPdf(imagens) {
   await chamar("medir", []);

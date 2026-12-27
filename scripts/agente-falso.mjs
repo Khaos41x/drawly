@@ -34,12 +34,16 @@ if (/cache/.test(pedir)) {
   });
   result = "Coloquei o **Redis** ao lado da API. O resto ficou onde você deixou.";
 }
-if (/ver_papel/.test(pedido) && /papel para o quadro/.test(pedir)) {
-  escrever({ type: "assistant", message: { content: [{ type: "tool_use", name: "mcp__drawly__ver_papel", input: {} }] } });
-  const { content } = await mcp.callTool({ name: "ver_papel", arguments: {} });
+if (/ver_foto/.test(pedido) && /papel para o quadro/.test(pedir)) {
+  escrever({ type: "assistant", message: { content: [{ type: "tool_use", name: "mcp__drawly__ver_foto", input: {} }] } });
+  const { content } = await mcp.callTool({ name: "ver_foto", arguments: {} });
   const imagem = content.find((c) => c.type === "image");
   if (imagem?.mimeType !== "image/jpeg") throw new Error("a foto do papel não chegou");
   result = "Vi a foto. O papel está em branco.";
+}
+if (/em camadas/.test(pedir)) {
+  await usar("separar_foto", { objetos: [{ nome: "Bola", contorno: Array.from({ length: 24 }, (_, i) => [0.36 + 0.16 * Math.cos((i * Math.PI) / 12), 0.52 + 0.25 * Math.sin((i * Math.PI) / 12)]) }, { nome: "Quadrado", contorno: [[0.6, 0.42], [0.86, 0.42], [0.86, 0.82], [0.6, 0.82]] }] });
+  result = "Separei a bola e o quadrado.";
 }
 if (/tarefa/.test(pedir)) {
   const { kanbans } = await usar("listar_kanbans", {});

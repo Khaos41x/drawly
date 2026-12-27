@@ -11,7 +11,7 @@ import { caixaDe, empacotar, envolver, lugarLivre, quebrar } from "./composicao.
 import { corNoTemaEscuro, inverterTemaEscuro, paraHex } from "./cores.mjs";
 import { escreverCursiva } from "./cursiva.mjs";
 import { diagramar, TIPOS_DE_NO, transcrever } from "./diagrama.mjs";
-import { compor, decompor, dimensoes, fecharEditor, fotografar, gerarPdf, medir } from "./editor.mjs";
+import { compor, contornar, decompor, dimensoes, fecharEditor, fotografar, gerarPdf, medir } from "./editor.mjs";
 import { abrirNoNavegador, iniciarEntrada } from "./entrar.mjs";
 import { arquivoDoIcone, buscarIcones } from "./icones.mjs";
 import { novasColunas, prepararMudancas } from "./kanban.mjs";
@@ -185,7 +185,7 @@ const copiaDe = (id) => `copias/${id}.json`;
 
 // Num pedido feito pelo site: só o quadro do pedido, e nada de arquivos do computador.
 const EM_PROPOSTA = new Set([
-  "ler_quadro", "ver_quadro", "ler_como_texto", "desenhar", "arrumar", "diagrama", "transcrever", "planta", "wireframe", "buscar_icones", "ver_papel",
+  "ler_quadro", "ver_quadro", "ler_como_texto", "desenhar", "arrumar", "diagrama", "transcrever", "planta", "wireframe", "buscar_icones", "ver_foto", "separar_foto",
   "listar_kanbans", "ler_kanban", "criar_kanban", "mudar_kanban", "ler_documento", "escrever_documento", "ler_comentarios",
 ]);
 
@@ -369,10 +369,33 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
     },
   );
 
-  if (proposta && process.env.DRAWLY_PAPEL)
-    ferramenta("ver_papel", "Mostra a foto do papel que a pessoa quer passar para o quadro.", {}, leitura, async () => ({
-      imagens: [{ bytes: await readFile(process.env.DRAWLY_PAPEL), tipo: "image/jpeg" }],
+  if (proposta && process.env.DRAWLY_FOTO)
+    ferramenta("ver_foto", "Mostra a foto do papel que a pessoa quer passar para o quadro.", {}, leitura, async () => ({
+      imagens: [{ bytes: await readFile(process.env.DRAWLY_FOTO), tipo: "image/jpeg" }],
     }));
+
+  if (proposta && process.env.DRAWLY_CAMADAS)
+    ferramenta(
+      "separar_foto",
+      "Separa a foto em camadas: cada objeto vira uma imagem solta e o fundo se fecha atrás. Devolve a foto com os contornos por cima; chamar de novo troca os anteriores.",
+      {
+        objetos: z
+          .array(
+            z.object({
+              nome: z.string().min(1).max(60).describe("Curto, em português, sem repetir"),
+              contorno: z.array(z.tuple([fracao, fracao])).min(3).max(300).describe("De 12 a 80 pontos [x,y] de 0 a 1 em volta do objeto inteiro, mesmo a parte coberta por outro"),
+            }),
+          )
+          .min(1)
+          .max(20)
+          .describe("Do que está mais à frente para o que está mais atrás. Parede, chão e céu são o fundo e não entram"),
+      },
+      { destructiveHint: false },
+      async ({ objetos }) => {
+        nuvem.separarFoto(process.env.DRAWLY_CAMADAS, objetos);
+        return { camadas: objetos.length + 1, imagem: await contornar((await readFile(process.env.DRAWLY_FOTO)).toString("base64"), objetos) };
+      },
+    );
 
   ferramenta(
     "desenhar",
@@ -424,11 +447,13 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
         .max(500)
         .optional()
         .describe("Contorno do que pintar, em frações de 0 a 1; o resto da foto fica de fora"),
+      nome: z.string().min(1).max(60).optional().describe("Nome do objeto pintado. Pintando cada objeto com seu recorte e nome, eles aparecem em Camadas da foto no site"),
+      foto: z.string().min(1).max(60).optional().describe("Mesmo valor nas pinturas que vieram da mesma foto; padrão o arquivo"),
       atras: z.boolean().optional(),
       simular: z.boolean().optional(),
     },
     { destructiveHint: false },
-    async ({ quadro: id, imagem, tema, x = 0, y = 0, largura = 1200, pecas = 1200, claridade, foco, recorte, atras, simular }) => {
+    async ({ quadro: id, imagem, nome, foto = path.basename(imagem).slice(0, 60), tema, x = 0, y = 0, largura = 1200, pecas = 1200, claridade, foco, recorte, atras, simular }) => {
       const pintura = await decompor({
         base64: await lerFoto(imagem),
         pecas,
@@ -444,6 +469,7 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
         return {
           tipo: "linha",
           grupo: "pintura",
+          ...(nome && { camada: { camada: nome, foto } }),
           atras,
           pontos: pontos.map(([px, py]) => [Math.round((x + px * escala) * 10) / 10, Math.round((y + py * escala) * 10) / 10]),
           cor: hex,

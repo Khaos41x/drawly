@@ -27,6 +27,11 @@ export type KanbanEdit =
   | { acao: "mover"; cartao: string; coluna: string }
   | { acao: "apagar"; cartao: string }
   | { acao: "criar_coluna"; id: string; nome: string };
+/** Outlines go from 0 to 1 across the photo, from the front object to the back. */
+export interface Cut {
+  foto: string;
+  objetos: { nome: string; contorno: [number, number][] }[];
+}
 export interface Proposal {
   adicionar: ExcalidrawElement[];
   /** `antes` is the piece as the AI saw it. */
@@ -35,6 +40,7 @@ export interface Proposal {
   kanban: { kanban: string; titulo: string; mudancas: KanbanEdit[] }[];
   kanbans: { titulo: string; colunas: Column[] }[];
   documento: string;
+  camadas?: Cut;
 }
 export interface AiRequest {
   id: string;
@@ -53,6 +59,8 @@ export interface AiContext {
   conversa?: { pedido: string; resposta: string }[];
   /** JPEG in base64: a sheet of paper to turn into pieces. */
   foto?: string;
+  /** The picture of the board that `foto` shows, to be taken apart. */
+  camadas?: string;
   /** Where to tell this phone that it is ready. */
   aviso?: PushSubscriptionJSON;
   visivel?: { x: number; y: number; largura: number; altura: number };
@@ -146,7 +154,9 @@ export function describe(
   );
   // Arrows follow the piece they hold on to; that is not news.
   const moved = changed.filter((change) => change.elemento.type !== "arrow");
+  const cuts = proposal.camadas?.objetos.length ?? 0;
   return join([
+    cuts ? `separou a foto em ${cuts + 1} camadas` : "",
     put && `colocou ${put}`,
     moved.length
       ? `mudou ${count(moved.length, "peça", "peças")}`

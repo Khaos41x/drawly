@@ -3927,6 +3927,163 @@ input[role="switch"]:focus-visible {
     flex-wrap: wrap;
   }
 }
+.photo-action {
+  position: absolute;
+  z-index: 4;
+  translate: -50% 0;
+  min-height: 36px;
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+}
+.photo-action:hover {
+  background: var(--subtle);
+}
+.proposal-cut {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  transform-origin: 0 0;
+}
+.proposal-cut polygon {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 8 6;
+  vector-effect: non-scaling-stroke;
+}
+.layer-list,
+.finding-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.layer-list li {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+}
+.layer-list li:is(.selected, :hover) {
+  background: var(--subtle);
+}
+.layer-list li.selected {
+  font-weight: 600;
+}
+.layer-list button {
+  background: none;
+  color: var(--ink);
+}
+.layer-list .icon-button {
+  color: var(--muted);
+}
+.layer-list .layer-name {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  justify-content: flex-start;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: inherit;
+}
+.layer-list .layer-name:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.code-button {
+  position: relative;
+}
+.code-button .new-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+.github-panel {
+  padding: 4px 20px 20px;
+}
+.github-panel h3 {
+  margin: 20px 0 8px;
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.github-panel p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.github-panel p a {
+  color: var(--ink);
+}
+.github-panel form {
+  display: grid;
+  gap: 10px;
+}
+.github-panel summary {
+  margin: 4px 0 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.github-panel input {
+  width: 100%;
+}
+.repo-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.repo-name:hover {
+  color: var(--ink);
+}
+.repo-name span {
+  display: flex;
+}
+:root[data-theme="dark"] .repo-name svg {
+  filter: invert(1);
+}
+.finding-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.finding-list li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.finding-list svg {
+  flex: none;
+  color: var(--accent);
+}
+.finding-list div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.finding-list span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.finding-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 20px;
+}
+.side-panel > .github-foot {
+  display: flex;
+  justify-content: space-between;
+  border-top: 0;
+}
 /* Phone: paper, voice and map. */
 .phone-studio {
   position: absolute;

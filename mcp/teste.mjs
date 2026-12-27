@@ -223,8 +223,9 @@ test("recorte limita a pintura; imagem inválida dá erro claro", async () => {
   const { id } = await usar("criar_quadro", { titulo: "Recorte" });
   const foto = path.join(process.env.DRAWLY_MCP_PASTA, "foto.png");
   const recorte = [[0.3, 0.2], [0.7, 0.2], [0.7, 0.8], [0.3, 0.8]];
-  await usar("pintar", { quadro: id, imagem: foto, tema: "claro", largura: 1000, recorte });
+  await usar("pintar", { quadro: id, imagem: foto, tema: "claro", largura: 1000, recorte, nome: "Vaso" });
   const linhas = vivos(await cena(id));
+  assert.ok(linhas.every((e) => e.customData?.camada === "Vaso" && e.customData.foto === "foto.png"));
   assert.ok(Math.min(...linhas.map((e) => e.x + Math.min(...e.points.map((p) => p[0])))) > 295);
   assert.ok(Math.max(...linhas.map((e) => e.x + Math.max(...e.points.map((p) => p[0])))) < 705);
 

@@ -10,6 +10,7 @@ export class NuvemProposta extends Nuvem {
   #kanban = [];
   #kanbans = [];
   #documento = "";
+  #camadas;
   constructor(cliente, quadro, pedido) {
     super(cliente);
     this.quadro = quadro;
@@ -42,12 +43,17 @@ export class NuvemProposta extends Nuvem {
     this.#documento += `${this.#documento && "\n\n"}${markdown}`;
     this.#guardar();
   }
+  separarFoto(foto, objetos) {
+    this.#camadas = { foto, objetos };
+    this.#guardar();
+  }
   #guardar() {
     gravarJson(arquivoDaProposta(this.pedido), {
       ...diferenca(this.#base?.conteudo.elements ?? [], this.#elementos ?? []),
       kanban: this.#kanban,
       kanbans: this.#kanbans,
       documento: this.#documento,
+      camadas: this.#camadas,
     });
   }
 }
@@ -63,4 +69,4 @@ export function diferenca(antes, depois) {
     apagar: [...base.keys()].filter((id) => !vivos.has(id)),
   };
 }
-export const temProposta = (p) => Boolean(p && (p.adicionar.length || p.mudar.length || p.apagar.length || p.kanban.length || p.kanbans.length || p.documento));
+export const temProposta = (p) => Boolean(p && (p.adicionar.length || p.mudar.length || p.apagar.length || p.kanban.length || p.kanbans.length || p.documento || p.camadas));

@@ -320,6 +320,7 @@ async function compor({ elementos, adicionar = [], editar: mudancas = [], apagar
         index: null,
         groupIds: item.grupo ? [grupos[item.grupo]] : [],
         ...(item.link && { link: item.link }),
+        ...(item.camada && { customData: item.camada }),
         ...(item.marca && !e.containerId && { customData: { drawly: item.marca } }),
       });
       (item.atras ? fundo : frente).push(e.id);

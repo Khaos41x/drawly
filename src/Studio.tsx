@@ -11,6 +11,7 @@ import {
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import {
   ArrowLeft,
+  GitBranch,
   History,
   LoaderCircle,
   MessageCircle,
@@ -20,7 +21,9 @@ import { AiPanel } from "./AiPanel";
 import { CommentLayer } from "./CommentLayer";
 import { CommentsPanel } from "./CommentsPanel";
 import { CloudIndicator } from "./EditorChrome";
+import { GitHubPanel } from "./GitHubPanel";
 import { HistoryPanel } from "./HistoryPanel";
+import { LayersPanel, PhotoAction } from "./LayersPanel";
 import { PhoneSheet } from "./PhoneSheet";
 import { PhoneStudio } from "./PhoneStudio";
 import { ProposalBar, ProposalLayer } from "./ProposalLayer";
@@ -45,7 +48,9 @@ import {
   type PanelName,
   type Studio as StudioValue,
 } from "./studioContext";
+import type { AiRequest, Proposal } from "./lib/ai";
 import { useAi } from "./useAi";
+import { useGitHub } from "./useGitHub";
 
 const DocumentPane = lazy(() => import("./DocumentPane"));
 const DiagramPanel = lazy(() => import("./DiagramPanel"));
@@ -123,6 +128,7 @@ export function Studio({
   const [restoring, setRestoring] = useState<Blocks | null>(null);
   const [adding, setAdding] = useState("");
   const [canvas, setCanvas] = useState<HTMLElement | null>(null);
+  const [preview, setPreview] = useState<AiRequest | null>(null);
   const [news, setNews] = useState(0);
   const { comments, error, reload } = useComments(board.id, news);
   const threads = useMemo(() => threadsOf(comments), [comments]);
@@ -274,7 +280,26 @@ export function Studio({
   const added = useCallback(() => setAdding(""), []);
   const ai = useAi({ board, userId, api, addToDocument });
 
+  const github = useGitHub(board, api);
+  const showIdea = useCallback(
+    (proposta: Proposal | null) =>
+      setPreview(
+        proposta && {
+          id: "github",
+          quadro_id: board.id,
+          texto: "",
+          agente: "claude",
+          situacao: "proposta",
+          passos: [],
+          resposta: "",
+          proposta,
+          criado_em: "",
+        },
+      ),
+    [board.id],
+  );
   const value: StudioValue = {
+    codeNews: github.link ? (github.findings?.length ?? 0) : null,
     board,
     userId,
     theme,
@@ -335,7 +360,8 @@ export function Studio({
         >
           {children}
           <CommentLayer threads={threads} onChanged={changed} />
-          <ProposalLayer ai={ai} still={!!phone} />
+          <ProposalLayer waiting={ai.waiting ?? preview} still={!!phone} />
+          {!phone && <PhotoAction ai={ai} />}
           <ToolbarExtras canvas={canvas} />
           <Suspense fallback={null}>
             {panel === "icones" && <IconsPanel />}
@@ -361,6 +387,10 @@ export function Studio({
           </button>
         )}
         {panel === "ia" && <AiPanel ai={ai} />}
+        {panel === "github" && (
+          <GitHubPanel github={github} onPreview={showIdea} />
+        )}
+        {panel === "camadas" && <LayersPanel />}
         {panel === "historico" && <HistoryPanel canvas={canvas} />}
         {panel === "comentarios" && (
           <CommentsPanel
@@ -447,8 +477,20 @@ export function AskButton() {
 }
 /** What the corner of the board and the bar of the document have in common. */
 export function StudioButtons() {
+  const { codeNews } = useStudio();
   return (
     <>
+      {codeNews !== null && (
+        <span className="code-button">
+          <PanelButton
+            name="github"
+            label={codeNews ? "GitHub: o código mudou" : "GitHub"}
+          >
+            <GitBranch size={16} />
+          </PanelButton>
+          {codeNews > 0 && <i className="new-dot" />}
+        </span>
+      )}
       <PanelButton name="historico" label="Histórico">
         <History size={16} />
       </PanelButton>

@@ -10,6 +10,7 @@ import {
   useAiRequests,
   useAiSettings,
   whoAnswers,
+  type AiContext,
   type AiRequest,
   type Computer,
   type Proposal,
@@ -19,6 +20,14 @@ import { askToNotify, noticeAddress } from "./lib/notice";
 import { client, friendlyError } from "./lib/supabase";
 import type { Studio } from "./studioContext";
 
+const nothing: Proposal = {
+  adicionar: [],
+  mudar: [],
+  apagar: [],
+  kanban: [],
+  kanbans: [],
+  documento: "",
+};
 async function notice(computers: Computer[]) {
   const key = computers.find((item) => item.aviso)?.aviso;
   const aviso = key && (await noticeAddress(key).catch(() => null));
@@ -52,7 +61,8 @@ export function useAi({
       for (;;) {
         const request = await takeRequest();
         if (!request?.id) return;
-        const { askWithKey, keyError } = await import("./lib/aiKey");
+        const { askWithKey, cutWithKey, keyError } =
+          await import("./lib/aiKey");
         try {
           if (request.quadro_id !== board.id)
             throw new Error("O quadro foi fechado antes da resposta.");
@@ -78,6 +88,28 @@ export function useAi({
               titulo: item.titulo,
               colunas: item.conteudo.colunas,
             }));
+          const { foto, camadas } = request.contexto ?? {};
+          if (foto && camadas) {
+            const objetos = await cutWithKey(
+              readKey(userId),
+              foto,
+              control.signal,
+            );
+            await setRequest(
+              request.id,
+              objetos.length ? "proposta" : "feito",
+              {
+                answer: objetos.length
+                  ? "Cada objeto virou uma camada."
+                  : "Não achei objetos para separar nesta foto.",
+                steps: ["Olhou a foto"],
+                proposal: objetos.length
+                  ? { ...nothing, camadas: { foto: camadas, objetos } }
+                  : null,
+              },
+            );
+            continue;
+          }
           const draft = await askWithKey(
             readKey(userId),
             request,
@@ -109,14 +141,14 @@ export function useAi({
   useEffect(() => () => working.current?.abort(), []);
 
   const ask = useCallback(
-    async (text: string, selected: string[], photo?: string) => {
+    async (text: string, selected: string[], extra?: AiContext) => {
       setProblem("");
       const state = api?.getAppState();
       const zoom = state?.zoom.value ?? 1;
       try {
         const request = await askAi(board.id, text, who.agent, {
           selecionados: selected.slice(0, 500),
-          ...(photo && { foto: photo }),
+          ...extra,
           ...(await notice(link.computers)),
           conversa: requests
             .filter((item) => item.situacao === "feito")
