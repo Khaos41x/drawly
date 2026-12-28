@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowDownUp,
   FileText,
@@ -9,10 +9,11 @@ import {
   MoreHorizontal,
   SquareKanban,
 } from "lucide-react";
-import { ActionMenu, type MenuItem } from "./ActionMenu";
+import { ActionMenu, openMenuHere, type MenuItem } from "./ActionMenu";
 import { Avatar } from "./Avatar";
 import { BoardPreview } from "./BoardPreview";
-import { loadKanban, type Column, type KanbanInfo } from "./lib/kanban";
+import { KanbanSketch } from "./KanbanList";
+import type { KanbanInfo } from "./lib/kanban";
 import type { Board, Folder } from "./lib/model";
 import { colorOf } from "./lib/people";
 import { lastBoard, savedSpot, usePhone } from "./lib/phone";
@@ -41,35 +42,6 @@ const savedLayout = (): Layout => {
   }
 };
 
-function KanbanSketch({ id, version }: { id: string; version: string }) {
-  const [columns, setColumns] = useState<Column[]>([]);
-  useEffect(() => {
-    let alive = true;
-    loadKanban(id)
-      .then((kanban) => {
-        if (alive && kanban) setColumns(kanban.conteudo.colunas.slice(0, 3));
-      })
-      .catch(() => undefined); // The card stays usable without a picture.
-    return () => {
-      alive = false;
-    };
-  }, [id, version]);
-  return (
-    <span className="kanban-sketch" aria-hidden="true">
-      {columns.map((column) => (
-        <span key={column.id}>
-          <small className="truncate">{column.nome}</small>
-          {column.cartoes.slice(0, 3).map((card) => (
-            <i key={card.id} className="truncate">
-              {card.titulo}
-            </i>
-          ))}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 export function Home({
   boards,
   kanbans,
@@ -79,6 +51,7 @@ export function Home({
   userName,
   friendsIn,
   boardItems,
+  kanbanItems,
   onOpen,
   onOpenKanban,
 }: {
@@ -90,6 +63,7 @@ export function Home({
   userName: string;
   friendsIn: (board: Board) => { id: string; nome: string }[];
   boardItems: (board: Board) => MenuItem[];
+  kanbanItems: (kanban: KanbanInfo) => MenuItem[];
   onOpen: (id: string) => void;
   onOpenKanban: (id: string) => void;
 }) {
@@ -114,12 +88,14 @@ export function Home({
       at: board.atualizado_em,
       title: board.titulo,
     })),
-    ...kanbans.map((kanban): Item => ({
-      kind: "kanban",
-      kanban,
-      at: kanban.atualizado_em,
-      title: kanban.titulo,
-    })),
+    ...kanbans
+      .filter((kanban) => !kanban.arquivado)
+      .map((kanban): Item => ({
+        kind: "kanban",
+        kanban,
+        at: kanban.atualizado_em,
+        title: kanban.titulo,
+      })),
   ]
     .filter(
       (item) =>
@@ -188,17 +164,25 @@ export function Home({
         : `${here.length} pessoas aqui agora`
       : when(item.at);
   };
-  const menu = (item: Item) =>
-    item.kind !== "kanban" &&
-    item.board.proprietario_id === userId && (
-      <ActionMenu
-        className="icon-button"
-        label={`Ações de ${item.title}`}
-        items={boardItems(item.board)}
-      >
-        <MoreHorizontal size={17} aria-hidden="true" />
-      </ActionMenu>
+  const menu = (item: Item) => {
+    const items =
+      item.kind === "kanban"
+        ? kanbanItems(item.kanban)
+        : item.board.proprietario_id === userId
+          ? boardItems(item.board)
+          : [];
+    return (
+      items.length > 0 && (
+        <ActionMenu
+          className="icon-button"
+          label={`Ações de ${item.title}`}
+          items={items}
+        >
+          <MoreHorizontal size={17} aria-hidden="true" />
+        </ActionMenu>
+      )
     );
+  };
   const picture = (item: Item) =>
     item.kind === "quadro" ? (
       <BoardPreview id={item.board.id} revision={item.board.revisao} />
@@ -218,7 +202,11 @@ export function Home({
   const cardOf = (item: Item) => {
     const here = item.kind === "kanban" ? [] : friendsIn(item.board);
     return (
-      <article key={key(item)} className="board-card">
+      <article
+        key={key(item)}
+        className="board-card"
+        onContextMenu={openMenuHere}
+      >
         <button
           className="board-open"
           disabled={item.kind !== "kanban" && item.board.estado === "excluindo"}
@@ -303,7 +291,7 @@ export function Home({
             const comments =
               item.kind === "kanban" ? 0 : (item.board.comentarios ?? 0);
             return (
-              <li key={key(item)}>
+              <li key={key(item)} onContextMenu={openMenuHere}>
                 <button
                   className="item-open"
                   disabled={

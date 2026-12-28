@@ -145,7 +145,7 @@ const partes = {
     // O mesmo Kanban na biblioteca de quem divide o quadro
     await bia.goto(SITE);
     await botao(bia, "Kanban").click();
-    await bia.locator("main").getByRole("button", { name: /Loja de camisetas/ }).first().click();
+    await bia.locator("main").locator(".board-card", { hasText: "Loja de camisetas" }).locator(".board-open").first().click();
     await bia.getByText("Fechar com a gráfica").waitFor();
   },
   async historico(loja) {
@@ -394,7 +394,7 @@ const partes = {
     await ana.waitForTimeout(400);
     await foto("lugares");
     await ana.locator(".phone-places").getByRole("button", { name: "Kanban", exact: true }).click();
-    await ana.locator(".item-open").first().click();
+    await ana.locator(".board-open").first().click();
     await ana.locator(".kanban-column").first().waitFor();
     await foto("kanban");
     await falar("nova tarefa: ligar para a gráfica", ana.locator(".phone-talk:visible"));

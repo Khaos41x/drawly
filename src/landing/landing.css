@@ -1,8 +1,3 @@
-@font-face {
-  font-family: "Drawly Mao";
-  src: url("/excalidraw-assets/fonts/Excalifont/Excalifont-Regular-a88b72a24fb54c9f94e3b5fdaa7481c9.woff2");
-  font-display: swap;
-}
 /* Always light: the dark part of the page is a choice of its own. */
 .landing {
   --bg: #ffffff;
@@ -10,6 +5,8 @@
   --muted: #6e6e73;
   --line: #e3e3e6;
   --focus: #6e6e73;
+  /* The mark's ink, whatever the theme of the app. */
+  --accent: #2b6cff;
   color-scheme: light;
   overflow: clip;
   background: var(--bg);
@@ -37,18 +34,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  padding: 0 22px;
-  border-radius: 14px;
+  min-height: 50px;
+  padding: 0 26px;
+  border-radius: 99px;
   background: #1d1d1f;
   color: #fff;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.016em;
   white-space: nowrap;
-  transition: background 0.2s;
+  transition:
+    background-color 200ms,
+    scale 160ms var(--ease-out);
 }
-.landing .cta:hover {
-  background: #3a3a3d;
+@media (hover: hover) {
+  .landing .cta:hover {
+    background: #3a3a3d;
+  }
 }
 .landing > header {
   min-height: 76px;
@@ -71,15 +73,12 @@
   padding-block: 12px;
 }
 .landing .enter .cta {
-  min-height: 44px;
-  padding-inline: 16px;
+  min-height: 40px;
+  padding-inline: 18px;
   font-size: 15px;
 }
 .landing :is(h1, h2) {
   margin: 0;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Display",
-    "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   font-size: clamp(40px, 5.2vw, 68px);
   font-weight: 600;
   line-height: 1.03;
@@ -151,45 +150,64 @@
     0 40px 90px -30px #0000002e;
 }
 .landing .notes {
-  position: relative;
-  height: 440px;
-  margin: 48px 0 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) 100px minmax(0, 1.2fr);
+  align-items: center;
+  gap: clamp(20px, 3vw, 44px);
+  margin-top: clamp(56px, 7vw, 96px);
   font-family: "Drawly Mao", cursive;
 }
-.landing .notes > * {
+.landing .notes > .stroke {
+  stroke-width: 5;
+}
+.landing .pile {
+  position: relative;
+  aspect-ratio: 1.02;
+}
+.landing .pile .note {
   position: absolute;
-  transition:
-    left 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    rotate 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.5s;
+  width: 39%;
 }
-.landing .notes b {
-  font-size: 28px;
+.landing .columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 28px);
+}
+.landing .columns section {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 0;
+}
+/* The middle one a little lower, as someone would leave it by hand. */
+.landing .columns section:nth-child(2) {
+  margin-top: 42px;
+}
+.landing .notes h3 {
+  margin: 0 0 4px;
+  font-size: clamp(18px, 2vw, 25px);
   font-weight: 400;
-  opacity: 0;
+  line-height: 1.2;
+  white-space: nowrap;
 }
-.landing .notes.tidy b {
-  opacity: 1;
-}
-.landing .notes span {
-  width: clamp(104px, 16vw, 190px);
-  height: clamp(92px, 11vw, 128px);
+.landing .note {
+  aspect-ratio: 1.42;
   display: grid;
   place-items: center;
-  padding: 10px;
+  padding: 8px 14px;
   text-align: center;
-  font-size: clamp(16px, 1.7vw, 21px);
+  font-size: clamp(15px, 1.55vw, 20px);
   line-height: 1.25;
+  text-wrap: balance;
   box-shadow: 0 4px 10px #00000014;
 }
-.landing .notes .y {
+.landing .note.y {
   background: #ffe28a;
 }
-.landing .notes .b {
+.landing .note.b {
   background: #cfe6ff;
 }
-.landing .notes .r {
+.landing .note.r {
   background: #ffd0c2;
 }
 .landing .soft {
@@ -284,9 +302,8 @@
   color: var(--muted);
   font-size: 15px;
 }
-.landing > footer a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.landing > footer nav {
+  gap: 24px;
 }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.landing) {
@@ -296,10 +313,26 @@
     stroke-dasharray: 1;
     animation: landing-draw 0.9s 0.25s cubic-bezier(0.65, 0, 0.35, 1) backwards;
   }
+  /* Each part settles in as it arrives. The page scrolls at its own pace, and
+     a browser without this feature simply shows everything. */
+  @supports (animation-timeline: view()) {
+    .landing section:not(.hero, .columns *) > * {
+      animation: landing-rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry min(100%, 260px);
+    }
+    .landing :is(.notes, .last) > .stroke path {
+      stroke-dasharray: 1;
+      animation: landing-draw linear backwards;
+      animation-timeline: view();
+      animation-range: entry 100% cover 35%;
+    }
+  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .landing .notes > * {
-    transition: none;
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    translate: 0 28px;
   }
 }
 @keyframes landing-draw {
@@ -309,7 +342,7 @@
   }
 }
 @media (max-width: 900px) {
-  .landing nav {
+  .landing > header nav {
     display: none;
   }
   .landing :is(.pair, .write, .together) {
@@ -336,13 +369,30 @@
     box-shadow: 0 0 0 1px #ffffff2e;
   }
   .landing .notes {
-    height: 380px;
-    margin-inline: -8px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 28px;
   }
-  .landing .notes b {
-    max-width: 30%;
-    font-size: 19px;
-    line-height: 1.1;
+  .landing .pile {
+    width: min(330px, 100%);
+  }
+  .landing .notes > .stroke {
+    width: 84px;
+    rotate: 90deg;
+    margin: 6px 0;
+  }
+  .landing .columns {
+    grid-template-columns: 1fr 1fr 1.24fr;
+    width: 100%;
+    gap: 10px;
+  }
+  .landing .notes h3 {
+    font-size: 16px;
+    letter-spacing: -0.02em;
+  }
+  .landing .note {
+    padding: 6px;
+    font-size: 15px;
   }
   .landing .write img {
     width: 150%;

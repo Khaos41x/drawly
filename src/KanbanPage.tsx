@@ -1,14 +1,12 @@
 import { useState } from "react";
-import { ChevronLeft, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
-import { ActionMenu } from "./ActionMenu";
+import { ChevronLeft, MoreHorizontal, Pencil } from "lucide-react";
+import { ActionMenu, type MenuItem } from "./ActionMenu";
 import { Avatar } from "./Avatar";
-import { Dialog } from "./Dialog";
 import { KanbanBoard, type BoardLink, type Person } from "./KanbanBoard";
 import { PhoneKanban } from "./PhoneKanban";
 import { usePhone } from "./lib/phone";
-import { deleteKanban, rename, useKanban } from "./lib/kanban";
+import { putAway, rename, useKanban, type KanbanInfo } from "./lib/kanban";
 import { colorOf } from "./lib/people";
-import { friendlyError } from "./lib/supabase";
 
 export function KanbanPage({
   id,
@@ -17,8 +15,9 @@ export function KanbanPage({
   people,
   boards,
   highlight,
+  fresh,
+  itemsOf,
   onOpenBoard,
-  onDeleted,
   onBack,
 }: {
   id: string;
@@ -27,16 +26,16 @@ export function KanbanPage({
   people: Person[];
   boards: BoardLink[];
   highlight?: string;
+  /** Just created: starts by its name. */
+  fresh?: boolean;
+  itemsOf: (kanban: KanbanInfo) => MenuItem[];
   onOpenBoard: (id: string) => void;
-  onDeleted: () => void;
   onBack: () => void;
 }) {
   const { kanban, apply } = useKanban(id);
   const phone = usePhone();
   const [only, setOnly] = useState("");
-  const [removing, setRemoving] = useState(false);
-  const [error, setError] = useState("");
-  const [naming, setNaming] = useState(false);
+  const [naming, setNaming] = useState(!!fresh);
   const total =
     kanban?.conteudo.colunas.reduce(
       (sum, item) => sum + item.cartoes.length,
@@ -132,16 +131,10 @@ export function KanbanPage({
                   label: "Renomear",
                   onSelect: () => setNaming(true),
                 },
-                ...(kanban.proprietario_id === userId
-                  ? [
-                      {
-                        icon: Trash2,
-                        label: "Excluir Kanban",
-                        danger: true,
-                        onSelect: () => setRemoving(true),
-                      },
-                    ]
-                  : []),
+                ...itemsOf({
+                  ...kanban,
+                  arquivado: kanban.conteudo.arquivado,
+                }).slice(1),
               ]}
             >
               <MoreHorizontal size={18} aria-hidden="true" />
@@ -149,6 +142,14 @@ export function KanbanPage({
           </div>
         )}
       </header>
+      {kanban?.conteudo.arquivado && (
+        <div className="notice">
+          Este Kanban está arquivado.
+          <button className="text-button" onClick={() => apply(putAway(false))}>
+            Trazer de volta
+          </button>
+        </div>
+      )}
       <KanbanBoard
         id={id}
         userId={userId}
@@ -160,34 +161,6 @@ export function KanbanPage({
       />
       {phone && kanban && (
         <PhoneKanban columns={kanban.conteudo.colunas} apply={apply} />
-      )}
-      {removing && (
-        <Dialog title="Excluir este Kanban?" onClose={() => setRemoving(false)}>
-          <p>
-            <strong>{kanban?.titulo}</strong> e seus cartões somem daqui e dos
-            quadros em que aparecem.
-          </p>
-          {error && (
-            <p className="notice error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="dialog-actions">
-            <button className="secondary" onClick={() => setRemoving(false)}>
-              Cancelar
-            </button>
-            <button
-              className="danger"
-              onClick={() =>
-                void deleteKanban(id)
-                  .then(onDeleted)
-                  .catch((cause: unknown) => setError(friendlyError(cause)))
-              }
-            >
-              Excluir
-            </button>
-          </div>
-        </Dialog>
       )}
     </div>
   );

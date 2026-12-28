@@ -10,7 +10,12 @@ import { FloatingPanel } from "./FloatingPanel";
 import { KanbanBoard } from "./KanbanBoard";
 import { CloudError } from "./lib/cloud";
 import { freeSpot, putElements, showElements } from "./lib/diagramScene";
-import { bringKanban, createKanban, type KanbanInfo } from "./lib/kanban";
+import {
+  bringKanban,
+  createKanban,
+  kanbanInfo,
+  type KanbanInfo,
+} from "./lib/kanban";
 import { client, friendlyError } from "./lib/supabase";
 import { useStudio } from "./studioContext";
 
@@ -70,21 +75,22 @@ export function placeKanban(api: ExcalidrawImperativeAPI, id: string) {
 /** Creates a Kanban here, or brings one from the library. */
 export default function KanbanPicker() {
   const { api, board, userId, setPanel } = useStudio();
-  const [kanbans, setKanbans] = useState<
-    (KanbanInfo & { proprietario_id: string })[] | null
-  >(null);
+  const [kanbans, setKanbans] = useState<KanbanInfo[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let alive = true;
     void client()
       .from("kanbans")
-      .select("id,titulo,proprietario_id,quadro_id,pasta_id,atualizado_em")
+      .select(kanbanInfo as "*")
       .order("atualizado_em", { ascending: false })
       .then(({ data, error: failure }) => {
         if (!alive) return;
         if (failure) setError(friendlyError(new CloudError(failure)));
-        else setKanbans(data as unknown as typeof kanbans);
+        else
+          setKanbans(
+            (data as unknown as KanbanInfo[]).filter((item) => !item.arquivado),
+          );
       });
     return () => {
       alive = false;

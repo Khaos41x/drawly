@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Brand } from "../Brand";
 import { signupEnabled } from "../lib/auth";
 import celular from "./celular.webp";
@@ -19,53 +18,52 @@ function Stroke({ d, box }: { d: string; box: string }) {
   );
 }
 
-/** x and y in % of the stage: tossed first, then in its place. */
-const notes = [
-  { text: "estampa nova", color: "y", toss: [2, 14, -7], place: [2, 20] },
-  { text: "frete?", color: "b", toss: [27, 36, 5], place: [36, 32] },
-  { text: "trocas", color: "r", toss: [58, 10, -4], place: [70, 20] },
-  {
-    text: "fotos na luz do dia",
-    color: "y",
-    toss: [38, 2, 8],
-    place: [2, 58],
-  },
-  { text: "etiqueta", color: "b", toss: [68, 48, -8], place: [36, 70] },
-  { text: "cupom", color: "r", toss: [12, 60, 6], place: [70, 58] },
+/** Where each note fell: x and y in % of the pile, and its tilt. */
+const pile: [string, string, number, number, number][] = [
+  ["estampa nova", "y", 1, 6, -8],
+  ["fotos na luz do dia", "y", 52, 0, 7],
+  ["frete?", "b", 26, 25, 4],
+  ["trocas", "r", 6, 48, -3],
+  ["etiqueta", "b", 60, 45, -9],
+  ["cupom", "r", 39, 70, 6],
 ];
-const groups: [string, number, number][] = [
-  ["Produto", 2, 6],
-  ["Entrega", 36, 18],
-  ["Depois da venda", 70, 6],
+const columns: [string, string, string[]][] = [
+  ["Produto", "y", ["estampa nova", "fotos na luz do dia"]],
+  ["Entrega", "b", ["frete?", "etiqueta"]],
+  ["Depois da venda", "r", ["trocas", "cupom"]],
 ];
+/** Shows instead of telling: the mess on one side, the result on the other. */
 function Notes() {
-  const [tidy, setTidy] = useState(false);
   return (
-    <>
-      <div className={tidy ? "notes tidy" : "notes"}>
-        {groups.map(([name, x, y]) => (
-          <b key={name} style={{ left: `${x}%`, top: `${y}%` }}>
-            {name}
-          </b>
-        ))}
-        {notes.map(({ text, color, toss, place }) => (
+    <div className="notes">
+      <div className="pile" aria-hidden="true">
+        {pile.map(([text, color, left, top, tilt]) => (
           <span
             key={text}
-            className={color}
-            style={{
-              left: `${(tidy ? place : toss)[0]}%`,
-              top: `${(tidy ? place : toss)[1]}%`,
-              rotate: tidy ? "0deg" : `${toss[2]}deg`,
-            }}
+            className={`note ${color}`}
+            style={{ left: `${left}%`, top: `${top}%`, rotate: `${tilt}deg` }}
           >
             {text}
           </span>
         ))}
       </div>
-      <button className="cta" onClick={() => setTidy(!tidy)}>
-        {tidy ? "Bagunçar de novo" : "Arrumar"}
-      </button>
-    </>
+      <Stroke
+        box="0 0 150 60"
+        d="M6 38C40 12 84 10 140 32M116 12C126 18 134 25 141 32C132 38 123 45 118 54"
+      />
+      <div className="columns">
+        {columns.map(([name, color, texts]) => (
+          <section key={name}>
+            <h3>{name}</h3>
+            {texts.map((text) => (
+              <span key={text} className={`note ${color}`}>
+                {text}
+              </span>
+            ))}
+          </section>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -239,12 +237,10 @@ export default function Landing() {
       </main>
       <footer className="wide">
         <Brand />
-        <span>
-          Feito com o editor aberto do{" "}
-          <a href="https://excalidraw.com" target="_blank" rel="noreferrer">
-            Excalidraw
-          </a>
-        </span>
+        <nav aria-label="Rodapé">
+          <a href="#entrar">Entrar</a>
+          {signupEnabled && <a href="#criar-conta">Criar conta</a>}
+        </nav>
       </footer>
     </div>
   );

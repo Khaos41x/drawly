@@ -15,8 +15,8 @@ import {
   History,
   LoaderCircle,
   MessageCircle,
-  Sparkles,
 } from "lucide-react";
+import { AiMark } from "./AiMark";
 import { AiPanel } from "./AiPanel";
 import { CommentLayer } from "./CommentLayer";
 import { CommentsPanel } from "./CommentsPanel";
@@ -475,7 +475,7 @@ export function AskButton() {
       aria-pressed={panel === "ia"}
       onClick={() => setPanel(panel === "ia" ? null : "ia")}
     >
-      <Sparkles size={16} aria-hidden="true" />
+      <AiMark />
       <span>Pedir à IA</span>
     </button>
   );

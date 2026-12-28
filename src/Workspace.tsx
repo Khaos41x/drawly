@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
+  Archive,
+  ArchiveRestore,
   ArrowDownToLine,
+  CopyPlus,
   ChevronDown,
   ChevronsUpDown,
   FileText,
@@ -16,13 +19,13 @@ import {
   Pencil,
   Plus,
   Search,
-  Sparkles,
   SquareKanban,
   Trash2,
   UserPlus,
   Users,
 } from "lucide-react";
 import { ActionDialog, type Action } from "./ActionDialog";
+import { AiMark } from "./AiMark";
 import { ActionMenu, type MenuItem } from "./ActionMenu";
 import { AiPage } from "./AiPage";
 import { Avatar } from "./Avatar";
@@ -31,6 +34,7 @@ import { FolderPeople } from "./FolderPeople";
 import { Friends } from "./Friends";
 import { Home } from "./Home";
 import { InboxPage } from "./InboxPage";
+import { KanbanList } from "./KanbanList";
 import { KanbanPage } from "./KanbanPage";
 import { PasswordDialog } from "./PasswordDialog";
 import { SearchDialog } from "./SearchDialog";
@@ -38,12 +42,20 @@ import { useAiLink, useAiSettings } from "./lib/ai";
 import { useInbox } from "./lib/comments";
 import { createDocument } from "./lib/document";
 import { useFriends } from "./lib/friends";
-import { createKanban } from "./lib/kanban";
+import {
+  changeKanban,
+  copyKanban,
+  createKanban,
+  deleteKanban,
+  moveKanban,
+  putAway,
+  rename,
+  type KanbanInfo,
+} from "./lib/kanban";
 import { colorOf } from "./lib/people";
 import { startWith } from "./lib/phone";
 import type { Found, Target } from "./lib/search";
 import { PhoneHome } from "./PhoneHome";
-import { when } from "./lib/when";
 import { spaceLink } from "./lib/space";
 import type { useWorkspace } from "./useWorkspace";
 import {
@@ -138,8 +150,11 @@ export function Workspace({
       (member) => member.id !== userId && here.has(member.id),
     );
   };
+  // The Kanban that was just created, and opens asking for its name.
+  const [fresh, setFresh] = useState("");
   const selectFolder = (id: string) => {
     onSelect(id);
+    setFresh("");
     setFound("");
   };
   const openKanban = (id: string) => selectFolder(`kanban:${id}`);
@@ -240,6 +255,7 @@ export function Workspace({
       const created = await createKanban("Novo Kanban", { pasta: folderId });
       await reload();
       openKanban(created.id);
+      setFresh(created.id);
     });
   const submit = async (value: string, destination: string | null) => {
     if (!action) return;
@@ -248,6 +264,14 @@ export function Workspace({
     if (action.kind === "move")
       await updateBoard(action.board, action.board.titulo, destination);
     if (action.kind === "delete") await deleteBoard(action.board);
+    if (action.kind === "kanban-rename")
+      await changeKanban(action.kanban.id, rename(value));
+    if (action.kind === "kanban-move")
+      await moveKanban(action.kanban, destination);
+    if (action.kind === "kanban-delete") {
+      await deleteKanban(action.kanban.id);
+      if (kanbanId) selectFolder("kanban");
+    }
     if (action.kind === "folder-rename")
       await renameFolder(action.folder.id, value);
     if (action.kind === "folder-delete") {
@@ -337,6 +361,57 @@ export function Workspace({
         onSelect: () => setAction({ kind: "move", board }),
       },
       remove,
+    ];
+  };
+  const kanbanItems = (item: KanbanInfo): MenuItem[] => {
+    const owner = item.proprietario_id === userId;
+    const away = !!item.arquivado;
+    return [
+      {
+        icon: Pencil,
+        label: "Renomear",
+        onSelect: () => setAction({ kind: "kanban-rename", kanban: item }),
+      },
+      {
+        icon: CopyPlus,
+        label: "Duplicar",
+        onSelect: () =>
+          void create(async () => {
+            await copyKanban(item);
+            await reload();
+            if (kanbanId) selectFolder("kanban");
+          }),
+      },
+      ...(owner
+        ? [
+            {
+              icon: FolderInput,
+              label: "Mover para pasta",
+              onSelect: () => setAction({ kind: "kanban-move", kanban: item }),
+            },
+          ]
+        : []),
+      {
+        icon: away ? ArchiveRestore : Archive,
+        label: away ? "Trazer de volta" : "Arquivar",
+        onSelect: () =>
+          void create(async () => {
+            await changeKanban(item.id, putAway(!away));
+            await reload();
+            if (kanbanId && !away) selectFolder("kanban");
+          }),
+      },
+      ...(owner
+        ? [
+            {
+              icon: Trash2,
+              label: "Excluir",
+              danger: true,
+              onSelect: () =>
+                setAction({ kind: "kanban-delete", kanban: item }),
+            },
+          ]
+        : []),
     ];
   };
   const folderRow = (item: FolderModel) => {
@@ -478,7 +553,7 @@ export function Workspace({
             aria-current={showAi ? "page" : undefined}
             onClick={() => selectFolder("ia")}
           >
-            <Sparkles size={17} aria-hidden="true" />
+            <AiMark size={17} />
             Sua IA
             {aiOn && (
               <span className="nav-count nav-on">
@@ -559,6 +634,11 @@ export function Workspace({
             </ActionMenu>
           </div>
         )}
+        {kanbanId && error && (
+          <div className="notice error" role="alert">
+            {error}
+          </div>
+        )}
         {showFriends ? (
           <Friends userId={userId} data={friends} themeButton={themeButton} />
         ) : showAi ? (
@@ -581,10 +661,8 @@ export function Workspace({
             highlight={found}
             onOpenBoard={onOpen}
             onBack={() => selectFolder("kanban")}
-            onDeleted={() => {
-              selectFolder("kanban");
-              void reload();
-            }}
+            fresh={fresh === kanbanId}
+            itemsOf={kanbanItems}
           />
         ) : (
           <>
@@ -634,15 +712,17 @@ export function Workspace({
               </div>
               <div className="page-actions">
                 <span className="desktop-theme">{themeButton}</span>
-                <button
-                  className="text-button import-button"
-                  title="Importar arquivo do Excalidraw"
-                  disabled={busy}
-                  onClick={() => importInput.current?.click()}
-                >
-                  <ArrowDownToLine size={17} aria-hidden="true" />
-                  Importar
-                </button>
+                {!showKanbans && (
+                  <button
+                    className="text-button import-button"
+                    title="Importar arquivo do Excalidraw"
+                    disabled={busy}
+                    onClick={() => importInput.current?.click()}
+                  >
+                    <ArrowDownToLine size={17} aria-hidden="true" />
+                    Importar
+                  </button>
+                )}
                 <input
                   ref={importInput}
                   type="file"
@@ -706,28 +786,16 @@ export function Workspace({
               </div>
             ) : showKanbans ? (
               kanbans.length ? (
-                <ul className="item-list">
-                  {kanbans.map((item) => (
-                    <li key={item.id}>
-                      <button
-                        className="item-open"
-                        onClick={() => openKanban(item.id)}
-                      >
-                        <SquareKanban size={17} aria-hidden="true" />
-                        <strong className="truncate">{item.titulo}</strong>
-                        <span className="truncate item-place">
-                          {
-                            boards.find((board) => board.id === item.quadro_id)
-                              ?.titulo
-                          }
-                        </span>
-                        <span className="item-when">
-                          {when(item.atualizado_em)}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <KanbanList
+                  kanbans={kanbans}
+                  placeOf={(item) =>
+                    boards.find((board) => board.id === item.quadro_id)
+                      ?.titulo ??
+                    folders.find((value) => value.id === item.pasta_id)?.nome
+                  }
+                  itemsOf={kanbanItems}
+                  onOpen={openKanban}
+                />
               ) : (
                 <div className="empty-state">
                   <h2>O que falta fazer?</h2>
@@ -756,6 +824,7 @@ export function Workspace({
                 userName={name}
                 friendsIn={friendsIn}
                 boardItems={boardItems}
+                kanbanItems={kanbanItems}
                 onOpen={onOpen}
                 onOpenKanban={openKanban}
               />

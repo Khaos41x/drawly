@@ -1,3 +1,16 @@
+/* San Francisco on Apple devices; Inter, its closest open sibling, elsewhere. */
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+/* What a person would write by hand: names of columns, notes. */
+@font-face {
+  font-family: "Drawly Mao";
+  src: url("/excalidraw-assets/fonts/Excalifont/Excalifont-Regular-a88b72a24fb54c9f94e3b5fdaa7481c9.woff2");
+  font-display: swap;
+}
 /* One neutral palette for every screen, with one blue for small details. */
 :root {
   --bg: #ffffff;
@@ -16,10 +29,12 @@
   /* Only in details: selection, links, the AI, the underline. */
   --accent: #2b6cff;
   --accent-soft: #2b6cff26;
-  --shadow: 0 12px 40px #00000024;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
-    "Segoe UI", system-ui, sans-serif;
+  --shadow: 0 0 0 1px #0000000d, 0 12px 40px #00000024;
+  --scroll: #c7c7cc;
+  --scroll-hover: #8e8e93;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  font-family: var(--font);
   font-size: 14px;
   color: var(--ink);
   background: var(--bg);
@@ -44,7 +59,36 @@
   --focus: #98989d;
   --accent: #6c9bff;
   --accent-soft: #6c9bff3d;
-  --shadow: 0 12px 40px #000000a6;
+  --shadow: 0 0 0 1px #ffffff14, 0 12px 40px #000000a6;
+  --scroll: #48484a;
+  --scroll-hover: #7c7c80;
+}
+/* One scrollbar everywhere: a thin pill, with no track and no arrows. */
+*::-webkit-scrollbar,
+:root .excalidraw *::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb,
+:root .excalidraw *::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background: var(--scroll) content-box;
+}
+*::-webkit-scrollbar-thumb:hover,
+:root .excalidraw *::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-hover) content-box;
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll) transparent;
+  }
 }
 * {
   box-sizing: border-box;
@@ -75,11 +119,16 @@ button:where(:not(.excalidraw *), .canvas-kanban *) {
   cursor: pointer;
   font-size: 14px;
   font-weight: 500;
+  letter-spacing: -0.006em;
   white-space: nowrap;
   transition:
     background-color 150ms,
     border-color 150ms,
-    opacity 150ms;
+    opacity 150ms,
+    scale 160ms var(--ease-out);
+}
+:is(button, .cta):active:not(:disabled, .excalidraw .layer-ui__wrapper *) {
+  scale: 0.97;
 }
 button:where(:not(.excalidraw *), .canvas-kanban *):hover {
   background: var(--primary-hover);
@@ -230,7 +279,8 @@ small:where(:not(.excalidraw *), .canvas-kanban *) {
   flex-shrink: 0;
   object-fit: contain;
 }
-[data-theme="dark"] .brand-wordmark {
+/* The landing page is always light. */
+[data-theme="dark"] .brand-wordmark:not(.landing *) {
   filter: brightness(0) invert(1);
 }
 .avatar {
@@ -380,8 +430,6 @@ small:where(:not(.excalidraw *), .canvas-kanban *) {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -496,14 +544,30 @@ small:where(:not(.excalidraw *), .canvas-kanban *) {
   position: fixed;
   inset: auto;
   margin: 0;
-  width: 220px;
-  max-width: calc(100vw - 16px);
+  width: max-content;
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: min(420px, calc(100dvh - 16px));
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 5px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--panel);
   color: var(--ink);
+  font: 400 13.5px/1.4 var(--font);
   box-shadow: var(--shadow);
+}
+.action-menu:popover-open {
+  transition:
+    opacity 130ms var(--ease-out),
+    scale 160ms var(--ease-out);
+}
+@starting-style {
+  .action-menu:popover-open {
+    opacity: 0;
+    scale: 0.97;
+  }
 }
 [data-theme="dark"] .action-menu {
   background: #2c2c2f;
@@ -511,23 +575,98 @@ small:where(:not(.excalidraw *), .canvas-kanban *) {
 .action-menu button {
   width: 100%;
   justify-content: flex-start;
-  min-height: 38px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  font-size: 13px;
+  gap: 10px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 13.5px;
   font-weight: 400;
 }
 .action-menu button:not(.danger-text) {
   color: var(--ink);
 }
-.action-menu button:hover {
-  background: var(--subtle);
+.action-menu button:active {
+  scale: none;
 }
-[data-theme="dark"] .action-menu button:hover {
-  background: #3a3a3d;
+.action-menu button > svg:not(.menu-check) {
+  opacity: 0.72;
 }
-.action-menu button:focus-visible {
-  outline-offset: -2px;
+.action-menu button:is(:hover, :focus-visible) {
+  outline: 0;
+  background: var(--tint);
+}
+[data-theme="dark"] .action-menu button:is(:hover, :focus-visible) {
+  background: #3f3f43;
+}
+.action-menu hr {
+  height: 1px;
+  margin: 5px 10px;
+  border: 0;
+  background: var(--line);
+}
+[data-theme="dark"] .action-menu hr {
+  background: #48484a;
+}
+.menu-check {
+  margin-left: auto;
+}
+.select {
+  justify-content: flex-start;
+  min-height: 40px;
+  padding: 0 10px 0 13px;
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 400;
+}
+.select:hover {
+  border-color: var(--scroll);
+  background: var(--panel);
+}
+.select > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.field {
+  display: grid;
+  gap: 7px;
+}
+.field > span {
+  font-size: 13px;
+  font-weight: 500;
+}
+/* Says what happened, and offers the way back. */
+.snack {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 32px);
+  padding: 5px 5px 5px 18px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 14px;
+  box-shadow: 0 10px 34px #0000003d;
+  transition:
+    opacity 200ms var(--ease-out),
+    translate 240ms var(--ease-out);
+}
+.snack button {
+  min-height: 34px;
+  border-radius: 99px;
+  color: inherit;
+  font-weight: 600;
+}
+@starting-style {
+  .snack {
+    opacity: 0;
+    translate: -50% 12px;
+  }
 }
 .menu-header {
   display: grid;
@@ -571,6 +710,17 @@ small:where(:not(.excalidraw *), .canvas-kanban *) {
   font-weight: 600;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
+}
+/* The stroke of the brand, once per screen. */
+.page-heading h1::after {
+  content: "";
+  display: block;
+  width: 112px;
+  height: 17px;
+  margin-top: 3px;
+  background: var(--accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 46' fill='none' stroke='%23000' stroke-width='9' stroke-linecap='round'%3E%3Cpath d='M6 24C50 8 100 6 130 20C156 34 118 46 116 31C116 14 200 10 292 20'/%3E%3C/svg%3E")
+    no-repeat 0 / contain;
 }
 .folder-people {
   margin: 8px 0 0 -8px;
@@ -777,6 +927,9 @@ strong.nav-count {
   font-variant-numeric: tabular-nums;
 }
 .inline-link {
+  display: inline;
+  white-space: normal;
+  text-align: left;
   min-height: 0;
   padding: 0;
   background: none;
@@ -843,24 +996,6 @@ strong.nav-count {
   font-size: 13px;
   line-height: 1.65;
   white-space: pre-line;
-}
-.kanban-sketch {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.kanban-sketch > span {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.kanban-sketch i {
-  padding: 5px 8px;
-  border-radius: 7px;
-  background: var(--subtle);
-  font-size: 11px;
-  font-style: normal;
-  line-height: 1.5;
 }
 .list-heading {
   display: flex;
@@ -1126,238 +1261,6 @@ mark {
   background: var(--accent);
 }
 
-/* Kanban */
-.kanban-page {
-  min-width: 0;
-}
-.people-filter {
-  display: flex;
-  gap: 2px;
-  margin-right: 8px;
-}
-.people-filter button {
-  min-height: 36px;
-  padding: 3px;
-  border-radius: 50%;
-  background: none;
-}
-.people-filter button[aria-pressed="true"] {
-  box-shadow: 0 0 0 2px var(--ink);
-}
-.people-filter .avatar {
-  width: 28px;
-  height: 28px;
-}
-.kanban {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  font-size: 14px;
-  color: var(--ink);
-}
-.kanban-page .kanban {
-  margin: 0 -48px;
-  padding: 0 48px 24px;
-  overflow-x: auto;
-}
-.kanban > .notice {
-  position: absolute;
-  z-index: 2;
-}
-.kanban-column {
-  flex: 1 0 236px;
-  max-width: 300px;
-  min-width: 0;
-}
-.kanban-column > header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  margin-bottom: 8px;
-  padding-left: 4px;
-}
-.kanban-column h3 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
-.kanban-column > header > span {
-  flex: 1;
-  color: var(--muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.kanban-column > header input {
-  flex: 4;
-  min-width: 0;
-  min-height: 30px;
-  margin-left: -6px;
-  padding: 2px 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.kanban-column > header .icon-button {
-  min-width: 30px;
-  min-height: 30px;
-  padding: 5px;
-}
-.kanban-cards {
-  display: grid;
-  gap: 8px;
-}
-.kanban-slot {
-  position: relative;
-  display: grid;
-  gap: 8px;
-}
-.kanban-card {
-  display: grid;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--panel);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 1px 2px #0000000a;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  transition: box-shadow 150ms;
-}
-.kanban-card:hover {
-  box-shadow:
-    0 0 0 1px var(--muted),
-    0 1px 2px #0000000a;
-}
-.kanban-card:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.kanban-card.found {
-  box-shadow: 0 0 0 2px var(--accent);
-}
-.kanban-card.lifted {
-  display: none;
-}
-.kanban-card.ghost {
-  position: fixed;
-  z-index: 1000;
-  margin: 0;
-  transform-origin: 0 0;
-  rotate: 2deg;
-  pointer-events: none;
-  cursor: grabbing;
-  box-shadow: var(--shadow);
-  transition: none;
-}
-.kanban-card p {
-  margin: 0;
-  font-weight: 500;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-.kanban-card footer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 24px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.kanban-card footer .avatar {
-  width: 24px;
-  height: 24px;
-  margin-left: auto;
-}
-.kanban-link {
-  min-width: 0;
-  min-height: 24px;
-  gap: 5px;
-  padding: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
-}
-.kanban-link:hover {
-  background: none;
-  color: var(--ink);
-}
-.kanban-link:disabled {
-  opacity: 1;
-}
-.kanban-gap {
-  border-radius: 12px;
-  background: var(--tint);
-}
-.kanban-insert {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  bottom: -15px;
-  min-width: 22px;
-  min-height: 22px;
-  padding: 0;
-  translate: -50% 0;
-  border-radius: 50%;
-  opacity: 0;
-}
-.kanban-slot:hover > .kanban-insert,
-.kanban-insert:focus-visible {
-  opacity: 1;
-}
-.kanban-slot:has(.kanban-field) > .kanban-insert {
-  display: none;
-}
-@media (hover: none) {
-  .kanban-insert {
-    display: none;
-  }
-}
-.kanban-add {
-  justify-content: flex-start;
-  min-height: 36px;
-  padding: 6px 10px;
-  font-size: 13px;
-  font-weight: 400;
-}
-.kanban-field {
-  width: 100%;
-  resize: none;
-  padding: 12px 14px;
-  border: 0;
-  border-radius: 12px;
-  outline: 2px solid var(--accent);
-  background: var(--panel);
-  color: var(--ink);
-  caret-color: var(--accent);
-  font: inherit;
-  line-height: 1.45;
-}
-.kanban-new-column {
-  flex-shrink: 0;
-  min-width: 34px;
-  min-height: 34px;
-  padding: 6px;
-}
-.kanban-empty {
-  display: grid;
-  place-items: center;
-  min-height: 140px;
-  color: var(--muted);
-  font-size: 14px;
-}
-.card-form fieldset {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.card-form textarea,
 .text-area {
   width: 100%;
   resize: vertical;
@@ -1370,36 +1273,34 @@ mark {
   font-size: 15px;
   line-height: 1.5;
 }
-.card-form textarea:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.card-form :is(input, select) {
-  width: 100%;
-  min-width: 0;
-}
-.card-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-.card-form .dialog-actions > .danger-text {
-  margin-right: auto;
-}
-
 /* Dialogs */
 .action-dialog,
 .share-dialog {
   width: min(440px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
   overflow: auto;
+  overscroll-behavior: contain;
   margin: auto;
-  padding: 22px 24px 24px;
+  padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--panel);
   color: var(--ink);
   box-shadow: var(--shadow);
+}
+.dialog-body {
+  padding: 20px 24px 24px;
+}
+.action-dialog[open] {
+  transition:
+    opacity 180ms var(--ease-out),
+    scale 220ms var(--ease-out);
+}
+@starting-style {
+  .action-dialog[open] {
+    opacity: 0;
+    scale: 0.975;
+  }
 }
 .action-dialog::backdrop,
 .share-dialog::backdrop {
@@ -1432,6 +1333,11 @@ mark {
 .action-dialog form {
   display: grid;
   gap: 14px;
+}
+.page-actions > button,
+.dialog-actions > button {
+  padding-inline: 18px;
+  border-radius: 99px;
 }
 .dialog-actions {
   display: flex;
@@ -1588,6 +1494,7 @@ mark {
 /* Editor: the native interface with the violet accent replaced by neutrals.
    Drawing colors, canvas and tools stay native. */
 :root .excalidraw {
+  --ui-font: var(--font);
   --color-primary: #1d1d1f;
   --color-primary-darker: #3a3a3d;
   --color-primary-darkest: #48484a;
@@ -2393,20 +2300,32 @@ mark {
   gap: 7px;
   height: 36px;
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 15px 0 11px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 99px;
   background: var(--primary);
   color: var(--on-primary);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font: 500 13.5px/1 var(--font);
+  letter-spacing: -0.012em;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s;
+  transition:
+    background-color 150ms,
+    scale 160ms var(--ease-out);
 }
 .ask-button:hover {
   background: var(--primary-hover);
+}
+.ai-mark {
+  flex: none;
+  stroke: var(--accent);
+}
+/* On the dark button the lighter blue; on the light one, the deeper. */
+.ask-button .ai-mark {
+  stroke: #6c9bff;
+}
+:root[data-theme="dark"] .ask-button .ai-mark {
+  stroke: #2b6cff;
 }
 .ask-button:focus-visible {
   outline: 2px solid var(--focus);
@@ -2988,20 +2907,6 @@ input[role="switch"]:focus-visible {
   background: var(--tint);
 }
 
-/* Kanban on the board */
-.excalidraw-hyperlinkContainer:has([href*="#kanban="]) {
-  display: none;
-}
-.canvas-kanban {
-  width: 100%;
-  height: 100%;
-  overflow: auto;
-  padding: 18px;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 14px;
-}
-
 /* Document */
 .doc-scroll {
   flex: 1;
@@ -3205,11 +3110,6 @@ input[role="switch"]:focus-visible {
 }
 .doc-figure figcaption button:hover {
   color: var(--ink);
-}
-.doc-kanban {
-  width: 100%;
-  overflow-x: auto;
-  padding: 4px 0;
 }
 .doc-comments {
   position: absolute;
@@ -4712,27 +4612,6 @@ input[role="switch"]:focus-visible {
   .side-panel input,
   .side-panel textarea {
     font-size: 16px;
-  }
-  .kanban-page .kanban {
-    margin: 0 -20px;
-    padding: 0 20px 24px;
-    scroll-snap-type: x mandatory;
-    scroll-padding-left: 20px;
-  }
-  .kanban-page .kanban-column {
-    flex: 0 0 84%;
-    max-width: none;
-    scroll-snap-align: start;
-  }
-  .kanban-page .kanban-column h3 {
-    font-size: 24px;
-    letter-spacing: -0.02em;
-  }
-  .kanban-page .kanban-column > header > span {
-    font-size: 20px;
-  }
-  .kanban-page .kanban-card {
-    font-size: 17px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -178,7 +178,7 @@ export class Nuvem {
           p_id: kanban.id,
           p_revisao: kanban.revisao,
           p_titulo: kanban.titulo,
-          p_conteudo: { colunas: aplicarMudancas(kanban.conteudo.colunas, mudancas) },
+          p_conteudo: { ...kanban.conteudo, colunas: aplicarMudancas(kanban.conteudo.colunas, mudancas) },
         });
       } catch (erro) {
         if (erro.code !== "40001" || tentativa >= 5) throw erro;

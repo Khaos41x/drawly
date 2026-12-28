@@ -3,7 +3,7 @@ import { client } from "./supabase";
 import { collaborationEnabled } from "./features";
 import { blobToDataURL, fileToBlob, MAX_IMAGE_BYTES, sha256 } from "./binary";
 import { validateSnapshot } from "./validation";
-import type { KanbanInfo } from "./kanban";
+import { kanbanInfo, type KanbanInfo } from "./kanban";
 import type {
   Board,
   DocumentInfo,
@@ -49,7 +49,7 @@ export async function listWorkspace() {
       client().from("documentos").select("quadro_id,resumo,principal"),
       client()
         .from("kanbans")
-        .select("id,titulo,proprietario_id,quadro_id,pasta_id,atualizado_em")
+        .select(kanbanInfo as "*")
         .order("atualizado_em", { ascending: false }),
       client().rpc("drawly_contagem_comentarios"),
     ]);

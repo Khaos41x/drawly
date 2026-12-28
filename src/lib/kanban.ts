@@ -12,7 +12,16 @@ export interface Card {
   prazo?: string;
   /** Board that explains this card. */
   quadro?: string;
+  /** Color of the note. Without it, a plain card. */
+  cor?: NoteColor;
 }
+export const noteColors = {
+  amarelo: "Amarelo",
+  azul: "Azul",
+  rosa: "Rosa",
+  verde: "Verde",
+};
+export type NoteColor = keyof typeof noteColors;
 export interface Column {
   id: string;
   nome: string;
@@ -25,12 +34,20 @@ export interface KanbanInfo {
   quadro_id: string | null;
   pasta_id: string | null;
   atualizado_em: string;
+  /** Put away: out of the lists, with everything in it. */
+  arquivado?: boolean | null;
 }
+export const kanbanInfo =
+  "id,titulo,proprietario_id,quadro_id,pasta_id,atualizado_em,arquivado:conteudo->arquivado";
 export interface Kanban extends KanbanInfo {
-  conteudo: { colunas: Column[] };
+  conteudo: { colunas: Column[]; arquivado?: boolean };
   revisao: number;
 }
-export type State = { titulo: string; colunas: Column[] };
+export type State = {
+  titulo: string;
+  colunas: Column[];
+  arquivado?: boolean;
+};
 /** A pure change, so it can be replayed on top of someone else's. */
 export type Change = (state: State) => State;
 
@@ -47,6 +64,9 @@ const columnsOf = (
 export const rename =
   (titulo: string): Change =>
   (state) => ({ ...state, titulo });
+export const putAway =
+  (arquivado: boolean): Change =>
+  (state) => ({ ...state, arquivado: arquivado || undefined });
 export const addCard =
   (column: string, card: Card, at?: number): Change =>
   (state) =>
@@ -120,16 +140,15 @@ export const removeColumn =
     colunas: state.colunas.filter((column) => column.id !== id),
   });
 export const moveColumn =
-  (id: string, step: -1 | 1): Change =>
+  (id: string, to: number): Change =>
   (state) => {
-    const from = state.colunas.findIndex((column) => column.id === id);
-    const to = from + step;
-    if (from < 0 || to < 0 || to >= state.colunas.length) return state;
+    const column = state.colunas.find((item) => item.id === id);
+    if (!column) return state;
     return {
       ...state,
       colunas: state.colunas
-        .toSpliced(from, 1)
-        .toSpliced(to, 0, state.colunas[from]),
+        .filter((item) => item !== column)
+        .toSpliced(Math.max(0, to), 0, column),
     };
   };
 
@@ -154,6 +173,28 @@ export const createKanban = (
 /** Whoever opens the board opens the Kanban too. */
 export const bringKanban = (id: string, board: string) =>
   rpc<void>("drawly_kanban_levar", { p_id: id, p_quadro: board });
+export const copyKanban = async (info: KanbanInfo) => {
+  const kanban = await loadKanban(info.id);
+  if (!kanban) throw new Error("Este Kanban não existe mais.");
+  return createKanban(
+    `${kanban.titulo.slice(0, 190)} (cópia)`,
+    { quadro: info.quadro_id ?? undefined, pasta: info.pasta_id },
+    kanban.conteudo.colunas.map((column) => ({
+      ...column,
+      id: crypto.randomUUID(),
+      cartoes: column.cartoes.map((card) => ({
+        ...card,
+        id: crypto.randomUUID(),
+      })),
+    })),
+  );
+};
+export const moveKanban = (info: KanbanInfo, folder: string | null) =>
+  rpc<void>("drawly_kanban_levar", {
+    p_id: info.id,
+    p_quadro: info.quadro_id,
+    p_pasta: folder,
+  });
 export const deleteKanban = (id: string) =>
   rpc<void>("drawly_kanban_excluir", { p_id: id });
 export async function loadKanban(id: string): Promise<Kanban | null> {
@@ -166,6 +207,10 @@ export async function loadKanban(id: string): Promise<Kanban | null> {
   return data as Kanban | null;
 }
 
+const stateOf = (kanban: Kanban): State => ({
+  titulo: kanban.titulo,
+  ...kanban.conteudo,
+});
 /** Saves a change, replaying it when someone else saved first. */
 export async function saveChange(
   base: Kanban,
@@ -173,16 +218,13 @@ export async function saveChange(
 ): Promise<Kanban> {
   let kanban = base;
   for (let attempt = 0; ; attempt++) {
-    const next = change({
-      titulo: kanban.titulo,
-      colunas: kanban.conteudo.colunas,
-    });
+    const { titulo, ...conteudo } = change(stateOf(kanban));
     try {
       return await rpc<Kanban>("drawly_kanban_salvar", {
         p_id: kanban.id,
         p_revisao: kanban.revisao,
-        p_titulo: next.titulo.trim() || "Sem título",
-        p_conteudo: { colunas: next.colunas },
+        p_titulo: titulo.trim() || "Sem título",
+        p_conteudo: conteudo,
       });
     } catch (error) {
       if ((error as CloudError).code !== "40001" || attempt >= 5) throw error;
@@ -209,16 +251,15 @@ function publish(
   patch: { loading?: boolean; error?: string } = {},
 ) {
   const { confirmed } = entry;
-  const shown = confirmed && {
-    ...confirmed,
-    ...(() => {
-      const state = entry.waiting.reduce((value, change) => change(value), {
-        titulo: confirmed.titulo,
-        colunas: confirmed.conteudo.colunas,
-      });
-      return { titulo: state.titulo, conteudo: { colunas: state.colunas } };
-    })(),
-  };
+  const shown =
+    confirmed &&
+    (() => {
+      const { titulo, ...conteudo } = entry.waiting.reduce(
+        (value, change) => change(value),
+        stateOf(confirmed),
+      );
+      return { ...confirmed, titulo, conteudo };
+    })();
   entry.state = { ...entry.state, loading: false, ...patch, kanban: shown };
   entry.listeners.forEach((listener) => listener());
 }
@@ -254,6 +295,17 @@ async function flush(entry: Entry) {
 globalThis.addEventListener?.("online", () =>
   entries.forEach((entry) => void flush(entry)),
 );
+
+/** Changes a Kanban from a list, whether or not it is also open. */
+export async function changeKanban(id: string, change: Change) {
+  const kanban = await loadKanban(id);
+  if (!kanban) throw new Error("Este Kanban não existe mais.");
+  const saved = await saveChange(kanban, change);
+  const entry = entries.get(id);
+  if (!entry) return;
+  entry.confirmed = saved;
+  publish(entry);
+}
 
 export function useKanban(id: string) {
   const [, redraw] = useState(0);

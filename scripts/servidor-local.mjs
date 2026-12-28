@@ -83,7 +83,12 @@ async function consultar(tabela, busca, usuario) {
       } else onde.push(`${nomeSeguro(campo)}::text ${{ eq: "=", neq: "<>", gt: ">", lt: "<" }[op]} $${valores.push(valor)}`);
     }
   }
-  const colunas = (busca.get("select") || "*").split(",").map((c) => (c === "*" ? c : nomeSeguro(c.trim()))).join(",");
+  const colunas = (busca.get("select") || "*").split(",").map((c) => {
+    // Também o formato do PostgREST "apelido:coluna->chave".
+    const [, apelido, coluna, chave] = c.match(/^(\w+):(\w+)->(\w+)$/) ?? [];
+    if (chave) return `${nomeSeguro(coluna)}->'${nomeSeguro(chave).slice(1, -1)}' as ${nomeSeguro(apelido)}`;
+    return c === "*" ? c : nomeSeguro(c.trim());
+  }).join(",");
   return como(usuario, (tx) => tx.query(`select ${colunas} from public.${nomeSeguro(tabela)}${onde.length ? ` where ${onde.join(" and ")}` : ""}${ordem}${limite}`, valores)).then((r) => r.rows);
 }
 async function chamar(nome, corpo, usuario) {

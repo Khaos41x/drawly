@@ -1,21 +1,24 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
+  AlignLeft,
   ArrowLeft,
   ArrowRight,
+  CopyPlus,
   Frame,
   LoaderCircle,
   MoreHorizontal,
+  PanelTop,
   Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
-import { ActionMenu } from "./ActionMenu";
+import { ActionMenu, openMenuHere } from "./ActionMenu";
 import { Avatar } from "./Avatar";
-import { Dialog } from "./Dialog";
+import { CardDialog } from "./CardDialog";
 import {
   addCard,
   addColumn,
-  editCard,
   moveCard,
   moveColumn,
   removeCard,
@@ -27,18 +30,125 @@ import {
   type Column,
 } from "./lib/kanban";
 import { colorOf } from "./lib/people";
+import { fold } from "./lib/search";
 
 export type Person = { id: string; nome: string };
 export type BoardLink = { id: string; titulo: string };
 
+const daysTo = (date: string) =>
+  Math.round(
+    (new Date(`${date}T00:00`).getTime() - new Date().setHours(0, 0, 0, 0)) /
+      86_400_000,
+  );
 function dueLabel(date: string) {
-  const due = new Date(`${date}T00:00`);
-  const today = new Date().setHours(0, 0, 0, 0);
-  const days = Math.round((due.getTime() - today) / 86_400_000);
+  const days = daysTo(date);
   if (days === 0) return "hoje";
   if (days === 1) return "amanhã";
   if (days === -1) return "ontem";
-  return due.toLocaleDateString("pt-BR", { day: "numeric", month: "short" });
+  return new Date(`${date}T00:00`).toLocaleDateString("pt-BR", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+/**
+ * Carries a copy of `source` under the pointer. Near an edge the board rolls,
+ * and `over` hears where the pointer is, even when only the board moved.
+ */
+function carry(
+  event: React.PointerEvent<HTMLElement>,
+  source: HTMLElement,
+  board: HTMLElement,
+  over: (x: number, y: number) => void,
+  end: (dropped: boolean, moved: boolean) => void,
+) {
+  const bounds = source.getBoundingClientRect();
+  const start = { x: event.clientX, y: event.clientY };
+  const at = { ...start };
+  const touch = event.pointerType !== "mouse";
+  let ghost: HTMLElement | null = null;
+  let frame = 0;
+  const roll = () => {
+    const box = board.getBoundingClientRect();
+    const push = (point: number, from: number, to: number) =>
+      point < from + 48
+        ? -Math.min(14, (from + 48 - point) / 4)
+        : point > to - 48
+          ? Math.min(14, (point - to + 48) / 4)
+          : 0;
+    const list = document
+      .elementFromPoint(at.x, at.y)
+      ?.closest("[data-column]")
+      ?.querySelector(".kanban-cards");
+    const before = board.scrollLeft + (list?.scrollTop ?? 0);
+    board.scrollLeft += push(at.x, box.left, box.right);
+    if (list) {
+      const area = list.getBoundingClientRect();
+      list.scrollTop += push(at.y, area.top, area.bottom);
+    }
+    if (before !== board.scrollLeft + (list?.scrollTop ?? 0)) over(at.x, at.y);
+    frame = requestAnimationFrame(roll);
+  };
+  const lift = () => {
+    ghost = source.cloneNode(true) as HTMLElement;
+    ghost.classList.add("ghost");
+    // The board may be drawn at another scale inside a canvas.
+    Object.assign(ghost.style, {
+      width: `${source.offsetWidth}px`,
+      height: `${source.offsetHeight}px`,
+      left: `${bounds.left}px`,
+      top: `${bounds.top}px`,
+      scale: String(bounds.width / source.offsetWidth),
+    });
+    document.body.append(ghost);
+    board.classList.add("carrying");
+    if (touch) navigator.vibrate?.(8);
+    over(at.x, at.y);
+    frame = requestAnimationFrame(roll);
+  };
+  const hold = touch ? setTimeout(lift, 260) : undefined;
+  const move = (next: PointerEvent) => {
+    at.x = next.clientX;
+    at.y = next.clientY;
+    const dx = at.x - start.x;
+    const dy = at.y - start.y;
+    if (!ghost) {
+      if (Math.hypot(dx, dy) < 5) return;
+      if (touch) return stop(false);
+      lift();
+    }
+    next.preventDefault();
+    ghost!.style.translate = `${dx}px ${dy}px`;
+    over(at.x, at.y);
+  };
+  const stop = (dropped: boolean) => {
+    clearTimeout(hold);
+    cancelAnimationFrame(frame);
+    ghost?.remove();
+    board.classList.remove("carrying");
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", drop);
+    window.removeEventListener("pointercancel", cancel);
+    window.removeEventListener("keydown", escape, true);
+    source.removeEventListener("touchmove", still);
+    end(dropped && !!ghost, !!ghost);
+  };
+  const drop = () => stop(true);
+  const cancel = () => stop(false);
+  const escape = (key: KeyboardEvent) => {
+    if (key.key !== "Escape" || !ghost) return;
+    key.stopPropagation();
+    stop(false);
+  };
+  // Once lifted, the finger moves the card and not the page.
+  const still = (touchEvent: TouchEvent) => {
+    if (ghost) touchEvent.preventDefault();
+  };
+  window.addEventListener("pointermove", move, { passive: false });
+  window.addEventListener("pointerup", drop);
+  window.addEventListener("pointercancel", cancel);
+  window.addEventListener("keydown", escape, true);
+  source.addEventListener("touchmove", still, { passive: false });
 }
 
 /** The same Kanban in its page, in a drawing and in a document. */
@@ -65,19 +175,25 @@ export function KanbanBoard({
 }) {
   const { kanban, loading, error, apply } = useKanban(id);
   const [editing, setEditing] = useState<string | null>(null);
-  const [adding, setAdding] = useState<{ column: string; at?: number } | null>(
+  const [adding, setAdding] = useState<{ column: string; at: number } | null>(
     null,
   );
   const [naming, setNaming] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<Column | null>(null);
+  const [gone, setGone] = useState<{ text: string; back: Change } | null>(null);
   const [target, setTarget] = useState<{
     column: string;
     before: string | null;
     height: number;
     card: string;
   } | null>(null);
+  const [lifted, setLifted] = useState<{ id: string; to: number } | null>(null);
   const board = useRef<HTMLDivElement>(null);
   const dragged = useRef(false);
+  useEffect(() => {
+    if (!gone) return;
+    const timer = setTimeout(() => setGone(null), 7000);
+    return () => clearTimeout(timer);
+  }, [gone]);
 
   if (loading)
     return (
@@ -91,12 +207,37 @@ export function KanbanBoard({
         {error || "Este Kanban não existe mais, ou você não tem acesso a ele."}
       </div>
     );
-  const columns = kanban.conteudo.colunas;
+  const saved = kanban.conteudo.colunas;
+  const lift = lifted && saved.find((column) => column.id === lifted.id);
+  const columns = lift
+    ? saved.filter((column) => column !== lift).toSpliced(lifted.to, 0, lift)
+    : saved;
   const card = columns
     .flatMap((column) => column.cartoes)
     .find((item) => item.id === editing);
+  const room = people.map((person) => person.id);
+  const faceOf = (person: Person) =>
+    person.id === userId ? undefined : colorOf(person.id, room);
+  const needle = highlight && fold(highlight);
 
-  const drag = (event: React.PointerEvent<HTMLElement>, item: Card) => {
+  const remove = (item: Card, column: Column) => {
+    apply(removeCard(item.id));
+    setEditing(null);
+    setGone({
+      text: "Cartão excluído",
+      back: addCard(column.id, item, column.cartoes.indexOf(item)),
+    });
+  };
+  const removeWhole = (column: Column, index: number) => {
+    apply(removeColumn(column.id));
+    if (column.cartoes.length)
+      setGone({
+        text: `Coluna “${column.nome}” excluída`,
+        back: addColumn(column, index),
+      });
+  };
+  const dragCard = (event: React.PointerEvent<HTMLElement>, item: Card) => {
+    dragged.current = false;
     if (
       readOnly ||
       event.button ||
@@ -104,80 +245,98 @@ export function KanbanBoard({
     )
       return;
     const source = event.currentTarget;
-    const bounds = source.getBoundingClientRect();
-    const start = { x: event.clientX, y: event.clientY };
-    const touch = event.pointerType !== "mouse";
-    let ghost: HTMLElement | null = null;
+    const height = source.offsetHeight;
     let place: { column: string; before: string | null } | null = null;
-    dragged.current = false;
-    const lift = () => {
-      dragged.current = true;
-      ghost = source.cloneNode(true) as HTMLElement;
-      ghost.className += " ghost";
-      // The board may be drawn at another scale inside a canvas.
-      const scale = bounds.width / source.offsetWidth;
-      Object.assign(ghost.style, {
-        width: `${source.offsetWidth}px`,
-        left: `${bounds.left}px`,
-        top: `${bounds.top}px`,
-        scale: String(scale),
-      });
-      document.body.append(ghost);
-      navigator.vibrate?.(8);
-    };
-    const hold = touch ? setTimeout(lift, 260) : undefined;
-    const move = (next: PointerEvent) => {
-      const dx = next.clientX - start.x;
-      const dy = next.clientY - start.y;
-      if (!ghost) {
-        if (Math.hypot(dx, dy) < 5) return;
-        if (touch) return end();
-        lift();
-      }
-      next.preventDefault();
-      ghost!.style.translate = `${dx}px ${dy}px`;
-      const under = document
-        .elementFromPoint(next.clientX, next.clientY)
-        ?.closest<HTMLElement>("[data-column]");
-      if (!under || !board.current?.contains(under)) return;
-      const cards = [...under.querySelectorAll<HTMLElement>("[data-card]")];
-      const after = cards.find((element) => {
-        const box = element.getBoundingClientRect();
-        return (
-          element.dataset.card !== item.id &&
-          next.clientY < box.top + box.height / 2
-        );
-      });
-      place = {
-        column: under.dataset.column!,
-        before: after?.dataset.card ?? null,
-      };
-      setTarget({ ...place, height: source.offsetHeight, card: item.id });
-    };
-    const end = () => {
-      clearTimeout(hold);
-      ghost?.remove();
-      setTarget(null);
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", drop);
-      window.removeEventListener("pointercancel", end);
-      source.removeEventListener("touchmove", still);
-    };
-    const drop = () => {
-      if (ghost && place) apply(moveCard(item.id, place.column, place.before));
-      end();
-    };
-    // Once lifted, the finger moves the card and not the page.
-    const still = (touchEvent: TouchEvent) => {
-      if (ghost) touchEvent.preventDefault();
-    };
-    window.addEventListener("pointermove", move, { passive: false });
-    window.addEventListener("pointerup", drop);
-    window.addEventListener("pointercancel", end);
-    source.addEventListener("touchmove", still, { passive: false });
+    carry(
+      event,
+      source,
+      board.current!,
+      (x, y) => {
+        const under = document
+          .elementFromPoint(x, y)
+          ?.closest<HTMLElement>("[data-column]");
+        if (!under || !board.current?.contains(under)) return;
+        const after = [
+          ...under.querySelectorAll<HTMLElement>("[data-card]"),
+        ].find((element) => {
+          const box = element.getBoundingClientRect();
+          return (
+            element.dataset.card !== item.id && y < box.top + box.height / 2
+          );
+        });
+        const next = {
+          column: under.dataset.column!,
+          before: after?.dataset.card ?? null,
+        };
+        if (next.column === place?.column && next.before === place.before)
+          return;
+        place = next;
+        setTarget({ ...next, height, card: item.id });
+      },
+      (dropped, moved) => {
+        dragged.current = moved;
+        if (dropped && place)
+          apply(moveCard(item.id, place.column, place.before));
+        setTarget(null);
+      },
+    );
   };
-  const room = people.map((person) => person.id);
-  const needle = highlight?.toLocaleLowerCase("pt-BR");
+  const dragColumn = (
+    event: React.PointerEvent<HTMLElement>,
+    column: Column,
+  ) => {
+    if (
+      readOnly ||
+      event.button ||
+      (event.target as Element).closest("button, input")
+    )
+      return;
+    let to = saved.indexOf(column);
+    carry(
+      event,
+      event.currentTarget.closest<HTMLElement>("[data-column]")!,
+      board.current!,
+      (x) => {
+        const others = [
+          ...board.current!.querySelectorAll<HTMLElement>("[data-column]"),
+        ].filter((element) => element.dataset.column !== column.id);
+        const next = others.filter((element) => {
+          const box = element.getBoundingClientRect();
+          return x > box.left + box.width / 2;
+        }).length;
+        to = next;
+        setLifted((now) =>
+          now?.to === next && now.id === column.id
+            ? now
+            : { id: column.id, to: next },
+        );
+      },
+      (dropped) => {
+        if (dropped) apply(moveColumn(column.id, to));
+        setLifted(null);
+      },
+    );
+  };
+  const field = (column: Column) => (
+    <NewCard
+      onAdd={(titulo) => {
+        const at = Math.min(adding!.at, column.cartoes.length);
+        apply(
+          addCard(
+            column.id,
+            {
+              id: crypto.randomUUID(),
+              titulo,
+              ...(only ? { pessoa: only } : {}),
+            },
+            at,
+          ),
+        );
+        setAdding({ column: column.id, at: at + 1 });
+      }}
+      onClose={() => setAdding(null)}
+    />
+  );
 
   return (
     <div className="kanban" ref={board}>
@@ -190,14 +349,22 @@ export function KanbanBoard({
         const cards = only
           ? column.cartoes.filter((item) => item.pessoa === only)
           : column.cartoes;
+        const here = adding?.column === column.id ? adding.at : -1;
         return (
           <section
             key={column.id}
-            className="kanban-column"
+            className={
+              lifted?.id === column.id
+                ? "kanban-column lifted"
+                : "kanban-column"
+            }
             data-column={column.id}
             aria-label={column.nome}
           >
-            <header>
+            <header
+              onPointerDown={(event) => dragColumn(event, column)}
+              onContextMenu={openMenuHere}
+            >
               {naming === column.id ? (
                 <input
                   autoFocus
@@ -219,61 +386,76 @@ export function KanbanBoard({
               ) : (
                 <h3
                   className="truncate"
+                  title={column.nome}
                   onDoubleClick={() => !readOnly && setNaming(column.id)}
                 >
                   {column.nome}
                 </h3>
               )}
-              <span>{column.cartoes.length}</span>
+              <span>{cards.length}</span>
               {!readOnly && (
-                <ActionMenu
-                  className="icon-button"
-                  label={`Ações da coluna ${column.nome}`}
-                  items={[
-                    {
-                      icon: Pencil,
-                      label: "Renomear",
-                      onSelect: () => setNaming(column.id),
-                    },
-                    ...(index
-                      ? [
-                          {
-                            icon: ArrowLeft,
-                            label: "Mover para a esquerda",
-                            onSelect: () => apply(moveColumn(column.id, -1)),
-                          },
-                        ]
-                      : []),
-                    ...(index < columns.length - 1
-                      ? [
-                          {
-                            icon: ArrowRight,
-                            label: "Mover para a direita",
-                            onSelect: () => apply(moveColumn(column.id, 1)),
-                          },
-                        ]
-                      : []),
-                    {
-                      icon: Trash2,
-                      label: "Excluir coluna",
-                      danger: true,
-                      onSelect: () =>
-                        column.cartoes.length
-                          ? setRemoving(column)
-                          : apply(removeColumn(column.id)),
-                    },
-                  ]}
-                >
-                  <MoreHorizontal size={16} aria-hidden="true" />
-                </ActionMenu>
+                <>
+                  <ActionMenu
+                    className="icon-button"
+                    label={`Ações da coluna ${column.nome}`}
+                    items={[
+                      {
+                        icon: Pencil,
+                        label: "Renomear",
+                        onSelect: () => setNaming(column.id),
+                      },
+                      ...(index
+                        ? [
+                            {
+                              icon: ArrowLeft,
+                              label: "Mover para a esquerda",
+                              onSelect: () =>
+                                apply(moveColumn(column.id, index - 1)),
+                            },
+                          ]
+                        : []),
+                      ...(index < columns.length - 1
+                        ? [
+                            {
+                              icon: ArrowRight,
+                              label: "Mover para a direita",
+                              onSelect: () =>
+                                apply(moveColumn(column.id, index + 1)),
+                            },
+                          ]
+                        : []),
+                      {
+                        icon: Trash2,
+                        label: "Excluir coluna",
+                        danger: true,
+                        onSelect: () => removeWhole(column, index),
+                      },
+                    ]}
+                  >
+                    <MoreHorizontal size={16} aria-hidden="true" />
+                  </ActionMenu>
+                  <button
+                    className="icon-button"
+                    aria-label={`Novo item no topo de ${column.nome}`}
+                    title="Novo no topo"
+                    onClick={() => setAdding({ column: column.id, at: 0 })}
+                  >
+                    <Plus size={16} aria-hidden="true" />
+                  </button>
+                </>
               )}
             </header>
             <div className="kanban-cards">
+              {here === 0 && cards.length > 0 && field(column)}
               {cards.map((item, position) => {
                 const person = people.find((one) => one.id === item.pessoa);
                 const link = boards.find((one) => one.id === item.quadro);
                 return (
-                  <div key={item.id} className="kanban-slot">
+                  <div
+                    key={item.id}
+                    className="kanban-slot"
+                    onContextMenu={openMenuHere}
+                  >
                     {target?.column === column.id &&
                       target.before === item.id && (
                         <div
@@ -282,36 +464,49 @@ export function KanbanBoard({
                         />
                       )}
                     <article
-                      className={
-                        target?.card === item.id
-                          ? "kanban-card lifted"
-                          : needle &&
-                              item.titulo
-                                .toLocaleLowerCase("pt-BR")
-                                .includes(needle)
-                            ? "kanban-card found"
-                            : "kanban-card"
-                      }
+                      className={[
+                        "kanban-card",
+                        item.cor,
+                        target?.card === item.id && "lifted",
+                        needle && fold(item.titulo).includes(needle) && "found",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
                       data-card={item.id}
                       tabIndex={0}
                       role="button"
                       aria-label={`Abrir cartão ${item.titulo}`}
-                      onPointerDown={(event) => drag(event, item)}
+                      onPointerDown={(event) => dragCard(event, item)}
                       onClick={() => !dragged.current && setEditing(item.id)}
                       onKeyDown={(event) => {
-                        if (
-                          event.key !== "Enter" ||
-                          event.target !== event.currentTarget
-                        )
-                          return;
-                        event.preventDefault();
-                        setEditing(item.id);
+                        if (event.target !== event.currentTarget) return;
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          setEditing(item.id);
+                        }
+                        if (event.key === "Delete" && !readOnly)
+                          remove(item, column);
                       }}
                     >
                       <p>{item.titulo}</p>
                       {(item.prazo || link || person || item.descricao) && (
                         <footer>
-                          {item.prazo && <span>{dueLabel(item.prazo)}</span>}
+                          {item.prazo && (
+                            <span
+                              className={
+                                daysTo(item.prazo) <= 0 ? "due now" : "due"
+                              }
+                            >
+                              {dueLabel(item.prazo)}
+                            </span>
+                          )}
+                          {item.descricao && (
+                            <AlignLeft
+                              size={14}
+                              role="img"
+                              aria-label="Tem detalhes"
+                            />
+                          )}
                           {link && (
                             <button
                               className="kanban-link"
@@ -326,82 +521,95 @@ export function KanbanBoard({
                             </button>
                           )}
                           {person && (
-                            <Avatar
-                              name={person.nome}
-                              color={
-                                person.id === userId
-                                  ? undefined
-                                  : colorOf(person.id, room)
-                              }
-                            />
+                            <Avatar name={person.nome} color={faceOf(person)} />
                           )}
                         </footer>
                       )}
                     </article>
-                    {!readOnly && !only && (
-                      <button
-                        className="kanban-insert"
-                        aria-label={`Novo cartão abaixo de ${item.titulo}`}
-                        onClick={() =>
-                          setAdding({ column: column.id, at: position + 1 })
-                        }
-                      >
-                        <Plus size={13} />
-                      </button>
+                    {!readOnly && (
+                      <span className="kanban-more">
+                        <ActionMenu
+                          className="icon-button"
+                          label={`Ações do cartão ${item.titulo}`}
+                          items={[
+                            {
+                              icon: PanelTop,
+                              label: "Abrir",
+                              onSelect: () => setEditing(item.id),
+                            },
+                            ...columns
+                              .filter((other) => other !== column)
+                              .slice(0, 6)
+                              .map((other) => ({
+                                icon: ArrowRight,
+                                label: `Mover para ${other.nome}`,
+                                onSelect: () =>
+                                  apply(moveCard(item.id, other.id, null)),
+                              })),
+                            ...(only
+                              ? []
+                              : [
+                                  {
+                                    icon: Plus,
+                                    label: "Novo abaixo",
+                                    onSelect: () =>
+                                      setAdding({
+                                        column: column.id,
+                                        at: position + 1,
+                                      }),
+                                  },
+                                ]),
+                            {
+                              icon: CopyPlus,
+                              label: "Duplicar",
+                              onSelect: () =>
+                                apply(
+                                  addCard(
+                                    column.id,
+                                    { ...item, id: crypto.randomUUID() },
+                                    column.cartoes.indexOf(item) + 1,
+                                  ),
+                                ),
+                            },
+                            {
+                              icon: Trash2,
+                              label: "Excluir",
+                              danger: true,
+                              onSelect: () => remove(item, column),
+                            },
+                          ]}
+                        >
+                          <MoreHorizontal size={16} aria-hidden="true" />
+                        </ActionMenu>
+                      </span>
                     )}
-                    {adding?.column === column.id &&
-                      adding.at === position + 1 && (
-                        <NewCard
-                          onAdd={(titulo) =>
-                            apply(
-                              addCard(
-                                column.id,
-                                { id: crypto.randomUUID(), titulo },
-                                position + 1,
-                              ),
-                            )
-                          }
-                          onClose={() => setAdding(null)}
-                        />
-                      )}
+                    {here === position + 1 &&
+                      position + 1 < cards.length &&
+                      field(column)}
                   </div>
                 );
               })}
               {target?.column === column.id && !target.before && (
                 <div className="kanban-gap" style={{ height: target.height }} />
               )}
-              {adding?.column === column.id && adding.at === undefined ? (
-                <NewCard
-                  onAdd={(titulo) =>
-                    apply(
-                      addCard(column.id, {
-                        id: crypto.randomUUID(),
-                        titulo,
-                        ...(only ? { pessoa: only } : {}),
-                      }),
-                    )
-                  }
-                  onClose={() => setAdding(null)}
-                />
-              ) : (
-                !readOnly && (
-                  <button
-                    className="text-button kanban-add"
-                    onClick={() => setAdding({ column: column.id })}
-                  >
-                    <Plus size={15} aria-hidden="true" /> Cartão
-                  </button>
-                )
-              )}
+              {here >= cards.length && field(column)}
             </div>
+            {!readOnly && (
+              <button
+                className="text-button kanban-add"
+                onClick={() =>
+                  setAdding({ column: column.id, at: column.cartoes.length })
+                }
+              >
+                <Plus size={16} aria-hidden="true" /> Cartão
+              </button>
+            )}
           </section>
         );
       })}
       {!readOnly && (
         <button
-          className="secondary kanban-new-column"
-          aria-label="Nova coluna"
-          title="Nova coluna"
+          className="text-button kanban-new-column"
           onClick={() => {
             const column = {
               id: crypto.randomUUID(),
@@ -412,7 +620,8 @@ export function KanbanBoard({
             setNaming(column.id);
           }}
         >
-          <Plus size={17} />
+          <Plus size={16} aria-hidden="true" />
+          Coluna
         </button>
       )}
       {card && (
@@ -423,33 +632,32 @@ export function KanbanBoard({
           people={people}
           boards={boards}
           readOnly={readOnly}
+          faceOf={faceOf}
           onChange={apply}
+          onDelete={() =>
+            remove(
+              card,
+              columns.find((column) => column.cartoes.includes(card))!,
+            )
+          }
           onClose={() => setEditing(null)}
         />
       )}
-      {removing && (
-        <Dialog title="Excluir esta coluna?" onClose={() => setRemoving(null)}>
-          <p>
-            <strong>{removing.nome}</strong> tem {removing.cartoes.length}{" "}
-            {removing.cartoes.length === 1 ? "cartão" : "cartões"}. Eles serão
-            apagados junto.
-          </p>
-          <div className="dialog-actions">
-            <button className="secondary" onClick={() => setRemoving(null)}>
-              Cancelar
-            </button>
+      {gone &&
+        createPortal(
+          <div className="snack" role="status">
+            {gone.text}
             <button
-              className="danger"
               onClick={() => {
-                apply(removeColumn(removing.id));
-                setRemoving(null);
+                apply(gone.back);
+                setGone(null);
               }}
             >
-              Excluir
+              Desfazer
             </button>
-          </div>
-        </Dialog>
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -470,7 +678,7 @@ function NewCard({
   return (
     <textarea
       autoFocus
-      rows={2}
+      rows={1}
       className="kanban-field"
       placeholder="O que precisa ser feito?"
       aria-label="Título do novo cartão"
@@ -486,155 +694,5 @@ function NewCard({
         onClose();
       }}
     />
-  );
-}
-
-function CardDialog({
-  card,
-  columns,
-  people,
-  boards,
-  readOnly,
-  onChange,
-  onClose,
-}: {
-  card: Card;
-  columns: Column[];
-  people: Person[];
-  boards: BoardLink[];
-  readOnly?: boolean;
-  onChange: (change: Change) => void;
-  onClose: () => void;
-}) {
-  const [title, setTitle] = useState(card.titulo);
-  const [text, setText] = useState(card.descricao ?? "");
-  const column = columns.find((item) => item.cartoes.includes(card));
-  const save = () => {
-    const titulo = title.trim().slice(0, 300) || card.titulo;
-    if (titulo !== card.titulo || text !== (card.descricao ?? ""))
-      onChange(editCard(card.id, { titulo, descricao: text || undefined }));
-  };
-  const close = () => {
-    save();
-    onClose();
-  };
-  return (
-    <Dialog title="Cartão" onClose={close}>
-      <form
-        className="card-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          close();
-        }}
-      >
-        <fieldset disabled={readOnly}>
-          <label>
-            Título
-            <input
-              value={title}
-              maxLength={300}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </label>
-          <label>
-            Detalhes
-            <textarea
-              rows={4}
-              maxLength={4000}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-            />
-          </label>
-          <div className="card-fields">
-            <label>
-              Coluna
-              <select
-                value={column?.id}
-                onChange={(event) =>
-                  onChange(moveCard(card.id, event.target.value, null))
-                }
-              >
-                {columns.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Prazo
-              <input
-                type="date"
-                value={card.prazo ?? ""}
-                onChange={(event) =>
-                  onChange(
-                    editCard(card.id, {
-                      prazo: event.target.value || undefined,
-                    }),
-                  )
-                }
-              />
-            </label>
-            <label>
-              Pessoa
-              <select
-                value={card.pessoa ?? ""}
-                onChange={(event) =>
-                  onChange(
-                    editCard(card.id, {
-                      pessoa: event.target.value || undefined,
-                    }),
-                  )
-                }
-              >
-                <option value="">Ninguém</option>
-                {people.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {boards.length > 0 && (
-              <label>
-                Quadro
-                <select
-                  value={card.quadro ?? ""}
-                  onChange={(event) =>
-                    onChange(
-                      editCard(card.id, {
-                        quadro: event.target.value || undefined,
-                      }),
-                    )
-                  }
-                >
-                  <option value="">Nenhum</option>
-                  {boards.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.titulo}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
-          <div className="dialog-actions">
-            {!readOnly && (
-              <button
-                type="button"
-                className="text-button danger-text"
-                onClick={() => {
-                  onChange(removeCard(card.id));
-                  onClose();
-                }}
-              >
-                Excluir
-              </button>
-            )}
-            <button>Pronto</button>
-          </div>
-        </fieldset>
-      </form>
-    </Dialog>
   );
 }
