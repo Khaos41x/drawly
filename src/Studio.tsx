@@ -16,6 +16,7 @@ import {
   LoaderCircle,
   MessageCircle,
 } from "lucide-react";
+import { IconCommand } from "./IconCommand";
 import { AiMark } from "./AiMark";
 import { AiPanel } from "./AiPanel";
 import { CommentLayer } from "./CommentLayer";
@@ -368,6 +369,7 @@ export function Studio({
           <ProposalLayer waiting={ai.waiting ?? preview} still={!!phone} />
           {!phone && <PhotoAction ai={ai} />}
           <ToolbarExtras canvas={canvas} />
+          {api && <IconCommand api={api} />}
           <Suspense fallback={null}>
             {panel === "icones" && <IconsPanel />}
             {panel === "kanban" && <KanbanPicker />}

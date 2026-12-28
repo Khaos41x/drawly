@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 
-// No repositório a lista é a mesma do site; no pacote do npm ela vai junto.
-const lista = [new URL("./icones.json", import.meta.url), new URL("../src/lib/icons.json", import.meta.url)].find((u) => existsSync(u));
-const icones = JSON.parse(readFileSync(lista, "utf8"));
+// No repositório as listas são as mesmas do site; no pacote do npm elas vão junto.
+const ler = (nome) => JSON.parse(readFileSync([new URL(`./${nome}`, import.meta.url), new URL(`../src/lib/${nome}`, import.meta.url)].find((u) => existsSync(u)), "utf8"));
+const icones = [...ler("icons.json"), ...ler("icons-mais.json")];
 const porId = new Map(icones.map((i) => [i.id, i]));
 const simples = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 

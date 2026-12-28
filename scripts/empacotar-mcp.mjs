@@ -14,7 +14,7 @@ cpSync("mcp", `${destino}/mcp`, {
   filter: (arquivo) => !/(teste[\w-]*\.mjs|pagina\.js|pintura\.mjs|README\.md)$/.test(arquivo),
 });
 writeFileSync(`${destino}/mcp/pagina.pronta.js`, await empacotar());
-cpSync("src/lib/icons.json", `${destino}/mcp/icones.json`);
+for (const lista of ["icons.json", "icons-mais.json"]) cpSync(`src/lib/${lista}`, `${destino}/mcp/${lista}`);
 // Xiaolai tem 13 MB e só serve para chinês.
 cpSync(`${sdk}/dist/prod/fonts`, `${destino}/mcp/fontes`, { recursive: true, filter: (a) => !a.includes("Xiaolai") });
 cpSync(".env.vercel", `${destino}/.env.vercel`);

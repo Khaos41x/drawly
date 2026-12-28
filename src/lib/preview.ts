@@ -21,7 +21,7 @@ async function render(id: string, revision: number): Promise<Preview> {
           typeof exportScene
         >[0]["data"]["elements"],
         files: Object.fromEntries(
-          filesOf(elements).map((file) => [file.id, file]),
+          (await filesOf(elements)).map((file) => [file.id, file]),
         ),
       },
       config: {

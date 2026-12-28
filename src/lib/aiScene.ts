@@ -97,7 +97,7 @@ export async function applyProposal(
       createKanban(kanban.titulo, { quadro: board }, kanban.colunas),
     ),
   );
-  api.addFiles(filesOf(proposal.adicionar));
+  api.addFiles(await filesOf(proposal.adicionar));
   if (proposal.camadas) await applyCut(api, proposal.camadas);
   const elements = mergeProposal(
     api.getSceneElementsIncludingDeleted(),

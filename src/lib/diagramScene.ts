@@ -10,8 +10,9 @@ import type {
   ExcalidrawImperativeAPI,
 } from "@excalidraw/excalidraw/types";
 import { parseDiagram, placeDiagram, type Box, type Size } from "./diagram";
-import { iconFile, iconFor } from "./icons";
+import { askedIcon, iconFile, iconFor, loadIcons, type Icon } from "./icons";
 
+const opposite = { left: "right", right: "left" } as const;
 type Skeleton = NonNullable<
   Parameters<typeof convertToExcalidrawElements>[0]
 >[number];
@@ -76,8 +77,9 @@ export async function buildDiagram(
   existing: readonly ExcalidrawElement[] = [],
   origin?: { x: number; y: number },
 ): Promise<{ elements: ExcalidrawElement[]; files: BinaryFileData[] }> {
-  await fonts();
   const diagram = parseDiagram(source);
+  // Without the whole library, the most used icons still work.
+  await Promise.all([fonts(), loadIcons().catch(() => undefined)]);
   const mine = existing.filter(
     (element) => !element.isDeleted && markOf(element).diagrama === id,
   );
@@ -93,18 +95,36 @@ export async function buildDiagram(
     };
   const parts = diagram.nodes.map((node) => {
     const size = node.strong ? 26 : 20;
-    const icon = iconFor(node.text);
+    const icon =
+      node.icon === "none"
+        ? undefined
+        : node.icon
+          ? askedIcon(node.text)
+          : iconFor(node.text);
+    const place = node.icon ?? "left";
+    const beside = place === "left" || place === "right";
     const label = measure(node.text, 230, size);
     const grow =
       node.shape === "diamond" ? 2 : node.shape === "ellipse" ? 1.42 : 1;
+    const side = icon ? (beside ? size + 8 : size * 2) : 0;
+    const gap = icon ? (beside ? 12 : 10) : 0;
+    // The icon and the name are one block, in the middle of the piece.
+    const block = {
+      width: beside ? label.width + side + gap : Math.max(label.width, side),
+      height: beside ? Math.max(label.height, side) : label.height + side + gap,
+    };
     return {
       node,
       icon,
+      place,
+      side,
+      gap,
+      block,
       size,
-      label: label.text,
+      label,
       box: {
-        width: Math.round((label.width + (icon ? 92 : 44)) * grow),
-        height: Math.round((label.height + 36) * grow),
+        width: Math.round((block.width + 44) * grow),
+        height: Math.round((block.height + 36) * grow),
       } satisfies Size,
     };
   });
@@ -157,7 +177,9 @@ export async function buildDiagram(
     chave,
     ...extra,
   });
-  parts.forEach(({ node, icon, size, label }, index) => {
+  const texts = new Map<string, { x: number; y: number }>();
+  parts.forEach((part, index) => {
+    const { node, icon, size, label, place, side, gap, block } = part;
     const box = spot.get(node.key)!;
     const old = before.get(node.key);
     const groupIds = icon ? [`${shapeId(node.key)}-g`] : [];
@@ -184,7 +206,21 @@ export async function buildDiagram(
         ...(index ? {} : { texto: source }),
       }),
       label: {
-        text: label,
+        text: label.text,
+        ...(icon
+          ? {
+              textAlign:
+                place === "left" || place === "right"
+                  ? opposite[place]
+                  : "center",
+              verticalAlign:
+                place === "top"
+                  ? "bottom"
+                  : place === "bottom"
+                    ? "top"
+                    : "middle",
+            }
+          : {}),
         fontSize: size,
         fontFamily: FONT_FAMILY.Excalifont,
         groupIds,
@@ -194,15 +230,41 @@ export async function buildDiagram(
     if (!icon) return;
     const file = iconFile(icon);
     files.set(file.id, file);
+    const left = box.x + (box.width - block.width) / 2;
+    const top = box.y + (box.height - block.height) / 2;
+    const middle = {
+      x: box.x + (box.width - side) / 2,
+      y: box.y + (box.height - side) / 2,
+    };
+    const at = {
+      left: { x: left, y: middle.y },
+      right: { x: left + block.width - side, y: middle.y },
+      top: { x: middle.x, y: top },
+      bottom: { x: middle.x, y: top + block.height - side },
+      none: middle,
+    }[place];
+    texts.set(shapeId(node.key), {
+      x:
+        place === "left"
+          ? left + side + gap
+          : place === "right"
+            ? left
+            : box.x + box.width / 2,
+      y:
+        place === "top"
+          ? top + side + gap
+          : place === "bottom"
+            ? top
+            : box.y + box.height / 2,
+    });
     skeleton.push({
       type: "image",
       id: `${shapeId(node.key)}-i`,
       fileId: file.id,
       status: "saved",
-      x: box.x + (node.shape === "rectangle" ? 14 : box.width * 0.16),
-      y: box.y + box.height / 2 - 12,
-      width: 24,
-      height: 24,
+      ...at,
+      width: side,
+      height: side,
       groupIds,
       customData: mark(`${node.key}:icone`),
     } as unknown as Skeleton);
@@ -325,8 +387,24 @@ export async function buildDiagram(
   const elements = made.map((element) => {
     const name = rename.get(element.id) ?? element.id;
     const old = versions.get(name);
+    const text =
+      element.type === "text" &&
+      element.containerId &&
+      texts.get(element.containerId);
     return {
       ...element,
+      ...(text
+        ? {
+            x:
+              element.textAlign === "center"
+                ? text.x - element.width / 2
+                : text.x,
+            y:
+              element.verticalAlign === "middle"
+                ? text.y - element.height / 2
+                : text.y,
+          }
+        : {}),
       id: name,
       boundElements: [
         ...(element.boundElements ?? []).map((bound) => ({
@@ -379,6 +457,32 @@ export const showElements = (
       offsets: { top: 90, bottom: 70, left: 40, right: 40 },
     });
 };
+
+/** Puts an icon with its middle at this point of the board. */
+export function putIcon(
+  api: ExcalidrawImperativeAPI,
+  icon: Icon,
+  middle: { x: number; y: number },
+  size = 56,
+  instead?: ExcalidrawElement,
+) {
+  const file = iconFile(icon);
+  api.addFiles([file]);
+  const made = convertToExcalidrawElements([
+    {
+      type: "image",
+      fileId: file.id,
+      status: "saved",
+      x: middle.x - size / 2,
+      y: middle.y - size / 2,
+      width: size,
+      height: size,
+    } as unknown as Skeleton,
+  ]) as ExcalidrawElement[];
+  putElements(api, [...(instead ? [erased(instead)] : []), ...made], {
+    select: true,
+  });
+}
 
 /** Replaces what has the same id and appends the rest, as one undoable step. */
 export function putElements(

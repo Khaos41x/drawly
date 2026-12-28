@@ -46,7 +46,8 @@ export default function DiagramPanel() {
     }, 350);
     return () => clearTimeout(timer);
   }, [api, text, initial.id]);
-  const lines = Math.max(6, text.split("\n").length);
+  const lines = text.split("\n");
+  while (lines.length < 6) lines.push("");
   return (
     <SidePanel
       title="Diagrama por texto"
@@ -54,15 +55,13 @@ export default function DiagramPanel() {
       onClose={() => setPanel(null)}
     >
       <div className="diagram-editor">
-        <div className="diagram-numbers" aria-hidden="true">
-          {Array.from({ length: lines }, (_, index) => (
-            <span key={index}>{index + 1}</span>
+        <div className="diagram-lines" aria-hidden="true">
+          {lines.map((line, index) => (
+            <div key={index}>{line || " "}</div>
           ))}
         </div>
         <textarea
           autoFocus
-          rows={lines}
-          wrap="off"
           spellCheck={false}
           aria-label="Texto do diagrama"
           placeholder={example}
@@ -93,6 +92,10 @@ export default function DiagramPanel() {
           <dt>Dados {"{ }"}</dt>
           <dd>grupo</dd>
         </dl>
+        <p>
+          Peça o ícone por escrito: <code>Site com ícone em cima</code>. Vale
+          também embaixo, à esquerda, à direita ou sem ícone.
+        </p>
         {!text && (
           <button className="secondary" onClick={() => setText(example)}>
             Usar um exemplo

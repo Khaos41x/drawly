@@ -506,7 +506,7 @@ const partes = {
     await ana.getByTestId("main-menu-trigger").click();
     await ana.getByText("Ligar ao GitHub").click();
     await ana.getByLabel("Repositório").fill("https://github.com/loja/api");
-    await botao(ana, "Ligar").click();
+    await botao(ana, "Ligar repositório").click();
     await ana.getByText("O desenho ainda não.").waitFor();
     await ana.getByText("“Guardar produtos em cache”").waitFor();
     await ana.locator(".proposal-drawing svg").waitFor({ state: "attached" });

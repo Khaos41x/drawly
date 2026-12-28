@@ -1,14 +1,12 @@
-import { useState } from "react";
-import { convertToExcalidrawElements } from "@excalidraw/excalidraw";
-import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { FloatingPanel } from "./FloatingPanel";
-import { putElements } from "./lib/diagramScene";
+import { putIcon } from "./lib/diagramScene";
 import {
   findIcons,
-  iconFile,
   iconGroups,
   iconSvg,
+  loadIcons,
   type Icon,
 } from "./lib/icons";
 import { useStudio } from "./studioContext";
@@ -21,7 +19,16 @@ export default function IconsPanel() {
   const { api, setPanel } = useStudio();
   const [term, setTerm] = useState("");
   const [group, setGroup] = useState("tecnologia");
-  const found = findIcons(term, term ? "" : group).slice(0, 160);
+  const [, setReady] = useState(false);
+  const [error, setError] = useState("");
+  const [shown, setShown] = useState(120);
+  useEffect(() => {
+    loadIcons()
+      .then(() => setReady(true))
+      .catch(() => setError("Sem conexão: só os ícones mais usados aparecem."));
+  }, []);
+  const all = findIcons(term, term ? "" : group);
+  const found = all.slice(0, shown);
   const place = (icon: Icon, at?: { x: number; y: number }) => {
     if (!api) return;
     const state = api.getAppState();
@@ -29,34 +36,10 @@ export default function IconsPanel() {
       x: state.offsetLeft + state.width / 2,
       y: state.offsetTop + state.height / 2,
     };
-    const size = 56;
-    const file = iconFile(icon);
-    api.addFiles([file]);
-    putElements(
-      api,
-      convertToExcalidrawElements([
-        {
-          type: "image",
-          fileId: file.id,
-          status: "saved",
-          x:
-            (client.x - state.offsetLeft) / state.zoom.value -
-            state.scrollX -
-            size / 2,
-          y:
-            (client.y - state.offsetTop) / state.zoom.value -
-            state.scrollY -
-            size / 2,
-          width: size,
-          height: size,
-        } as unknown as Parameters<
-          typeof convertToExcalidrawElements
-        >[0] extends (infer S)[] | null
-          ? S
-          : never,
-      ]) as ExcalidrawElement[],
-      { select: true },
-    );
+    putIcon(api, icon, {
+      x: (client.x - state.offsetLeft) / state.zoom.value - state.scrollX,
+      y: (client.y - state.offsetTop) / state.zoom.value - state.scrollY,
+    });
   };
   const drag = (event: React.PointerEvent<HTMLButtonElement>, icon: Icon) => {
     if (event.button) return;
@@ -104,7 +87,10 @@ export default function IconsPanel() {
           placeholder="Buscar ícone"
           aria-label="Buscar ícone"
           value={term}
-          onChange={(event) => setTerm(event.target.value)}
+          onChange={(event) => {
+            setTerm(event.target.value);
+            setShown(120);
+          }}
         />
       </label>
       {!term && (
@@ -113,14 +99,26 @@ export default function IconsPanel() {
             <button
               key={key}
               aria-pressed={group === key}
-              onClick={() => setGroup(key)}
+              onClick={() => {
+                setGroup(key);
+                setShown(120);
+              }}
             >
               {label}
             </button>
           ))}
         </div>
       )}
-      <ul>
+      <ul
+        onScroll={(event) => {
+          const list = event.currentTarget;
+          if (
+            shown < all.length &&
+            list.scrollTop + list.clientHeight > list.scrollHeight - 300
+          )
+            setShown(shown + 120);
+        }}
+      >
         {found.map((icon) => (
           <li key={icon.id}>
             <button
@@ -142,6 +140,7 @@ export default function IconsPanel() {
           </li>
         ))}
       </ul>
+      {error && <p className="panel-hint">{error}</p>}
       {!found.length && (
         <p className="panel-hint">Nenhum ícone com esse nome.</p>
       )}

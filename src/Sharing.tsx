@@ -1,13 +1,22 @@
-import {
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { SharingContext } from "./sharingContext";
 import { EditorChromeContext } from "./editorChromeContext";
-import { Copy, Moon, Share2, Sun, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  Link2,
+  Moon,
+  Share2,
+  Sun,
+  UserMinus,
+} from "lucide-react";
+import { ActionMenu } from "./ActionMenu";
+import { Avatar } from "./Avatar";
+import { Dialog } from "./Dialog";
+import { Select } from "./Select";
+import { colorOf } from "./lib/people";
+import { friendlyError } from "./lib/supabase";
 import {
   collaborationEnabled,
   collaborationRpc,
@@ -79,7 +88,6 @@ function ShareDialog({
   config: React.ContextType<typeof SharingContext>;
   onClose: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [room, setRoom] = useState<Room | null>(null);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [permission, setPermission] = useState<"editor" | "visualizador">(
@@ -108,7 +116,6 @@ function ShareDialog({
     }
   }
   useEffect(() => {
-    ref.current?.showModal();
     let alive = true;
     void Promise.resolve()
       .then(load)
@@ -131,11 +138,7 @@ function ShareDialog({
       await load();
       await config.controller?.refresh();
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível alterar o compartilhamento. Verifique sua conexão e tente novamente.",
-      );
+      setError(friendlyError(cause));
     } finally {
       setBusy(false);
     }
@@ -159,59 +162,68 @@ function ShareDialog({
         const url = new URL(import.meta.env.BASE_URL, location.origin);
         url.hash = `invite=${token}`;
         setLink(url.href);
-        setCopied(false);
+        // Some browsers only copy from a click: the button stays there.
+        setCopied(
+          await navigator.clipboard.writeText(url.href).then(
+            () => true,
+            () => false,
+          ),
+        );
         config.onEnabled();
       } finally {
         config.onSettled();
       }
     });
   }
+  const setAccess = (id: string, value: Permission | null) =>
+    void action(() =>
+      collaborationRpc("drawly_alterar_acesso", {
+        p_id: config.id,
+        p_perfil: id,
+        p_permissao: value,
+      }),
+    );
+  const pending = invites.filter(
+    (item) =>
+      !item.revogado &&
+      !item.aceito_por &&
+      new Date(item.expira_em) > new Date(),
+  );
+  const ids = room?.participantes.map((person) => person.id) ?? [];
   return (
-    <dialog
-      ref={ref}
+    <Dialog
+      title="Compartilhar quadro"
       className="share-dialog"
-      aria-labelledby="share-title"
-      onCancel={onClose}
       onClose={onClose}
     >
-      <div className="share-dialog-heading">
-        <h2 id="share-title">Compartilhar quadro</h2>
-        <button
-          className="icon-button"
-          aria-label="Fechar compartilhamento"
-          onClick={onClose}
-        >
-          <X size={18} />
-        </button>
-      </div>
-      <p>Somente pessoas autenticadas com acesso poderão abrir este quadro.</p>
       {owner && (
         <section>
-          <label htmlFor="invite-permission">Permissão do convite</label>
-          <div className="share-invite-row">
-            <select
-              id="invite-permission"
+          <div className="share-invite">
+            <Link2 size={18} aria-hidden="true" />
+            <Select
+              label="Quem receber"
               value={permission}
-              onChange={(e) =>
-                setPermission(e.target.value as typeof permission)
-              }
               disabled={busy}
-            >
-              <option value="editor">Pode editar</option>
-              <option value="visualizador">Pode visualizar</option>
-            </select>
+              options={[
+                { value: "editor", label: "Pode editar" },
+                { value: "visualizador", label: "Pode ver" },
+              ]}
+              onChange={setPermission}
+            />
             <button disabled={busy} onClick={() => void invite()}>
               Gerar convite
             </button>
           </div>
-          <small>
-            Uso único. Expira em 24 horas. Envie apenas à pessoa desejada.
-          </small>
-          {link && (
+          {link ? (
             <div className="share-link">
-              <input aria-label="Link do convite" readOnly value={link} />
+              <input
+                aria-label="Link do convite"
+                readOnly
+                value={link}
+                onFocus={(event) => event.target.select()}
+              />
               <button
-                className="secondary"
+                className="text-button"
                 aria-label="Copiar convite"
                 onClick={() =>
                   void navigator.clipboard
@@ -222,110 +234,118 @@ function ShareDialog({
                     )
                 }
               >
-                <Copy size={16} />
+                {copied ? <Check size={16} /> : <Copy size={16} />}
                 {copied ? "Copiado" : "Copiar"}
               </button>
             </div>
+          ) : (
+            <small>O link serve para uma pessoa e vale por 24 horas.</small>
           )}
         </section>
       )}
-      <section>
-        <h3>Pessoas com acesso</h3>
-        {!room && !error && <p>Carregando…</p>}
-        {room?.participantes.map((p) => (
-          <div key={p.id} className="share-member">
-            <span>{p.nome}</span>
-            {owner && p.id !== config.ownerId && !p.pela_pasta ? (
-              <>
-                <select
-                  aria-label={`Permissão de ${p.nome}`}
-                  value={p.permissao}
-                  disabled={busy}
-                  onChange={(e) =>
-                    void action(async () => {
-                      await collaborationRpc("drawly_alterar_acesso", {
-                        p_id: config.id,
-                        p_perfil: p.id,
-                        p_permissao: e.target.value as Permission,
-                      });
-                    })
-                  }
-                >
-                  <option value="editor">Editor</option>
-                  <option value="visualizador">Visualizador</option>
-                </select>
-                <button
-                  className="text-button danger-text"
-                  disabled={busy}
-                  onClick={() =>
-                    void action(async () => {
-                      await collaborationRpc("drawly_alterar_acesso", {
-                        p_id: config.id,
-                        p_perfil: p.id,
-                        p_permissao: null,
-                      });
-                    })
-                  }
-                >
-                  Revogar
-                </button>
-              </>
-            ) : (
-              <small>
-                {p.permissao === "proprietario"
-                  ? "Proprietário"
-                  : p.pela_pasta
-                    ? "Pelo Space"
-                    : p.permissao === "editor"
-                      ? "Editor"
-                      : "Visualizador"}
-              </small>
-            )}
-          </div>
-        ))}
-      </section>
-      {owner &&
-        invites.some(
-          (i) =>
-            !i.revogado && !i.aceito_por && new Date(i.expira_em) > new Date(),
-        ) && (
-          <section>
-            <h3>Convites pendentes</h3>
-            {invites
-              .filter(
-                (i) =>
-                  !i.revogado &&
-                  !i.aceito_por &&
-                  new Date(i.expira_em) > new Date(),
-              )
-              .map((i) => (
-                <div className="share-member" key={i.id}>
-                  <small>
-                    {i.permissao === "editor" ? "Editor" : "Visualizador"} · até{" "}
-                    {new Date(i.expira_em).toLocaleString("pt-BR")}
-                  </small>
-                  <button
-                    className="text-button danger-text"
-                    disabled={busy}
-                    onClick={() =>
-                      void action(async () => {
-                        await collaborationRpc("drawly_revogar_convite", {
-                          p_id: i.id,
-                        });
-                      })
-                    }
-                  >
-                    Revogar convite
-                  </button>
-                </div>
-              ))}
-          </section>
-        )}
       {error && (
         <p role="alert" className="notice error">
           {error}
         </p>
       )}
-    </dialog>
+      <section>
+        <h3>Quem tem acesso</h3>
+        {!room && !error && <small role="status">Carregando…</small>}
+        {room?.participantes.map((person) => {
+          const role =
+            person.permissao === "proprietario"
+              ? "Dono"
+              : person.pela_pasta
+                ? "Pelo Space"
+                : person.permissao === "editor"
+                  ? "Pode editar"
+                  : "Pode ver";
+          return (
+            <div key={person.id} className="share-member">
+              <Avatar
+                name={person.nome}
+                color={
+                  person.id === config.userId
+                    ? undefined
+                    : colorOf(person.id, ids)
+                }
+              />
+              <span>
+                {person.nome}
+                {person.id === config.userId && <small> (você)</small>}
+              </span>
+              {owner && person.id !== config.ownerId && !person.pela_pasta ? (
+                <ActionMenu
+                  className="text-button"
+                  label={`Acesso de ${person.nome}: ${role}`}
+                  disabled={busy}
+                  items={[
+                    {
+                      label: "Pode editar",
+                      checked: person.permissao === "editor",
+                      onSelect: () => setAccess(person.id, "editor"),
+                    },
+                    {
+                      label: "Pode ver",
+                      checked: person.permissao === "visualizador",
+                      onSelect: () => setAccess(person.id, "visualizador"),
+                    },
+                    {
+                      icon: UserMinus,
+                      label: "Tirar acesso",
+                      danger: true,
+                      onSelect: () => setAccess(person.id, null),
+                    },
+                  ]}
+                >
+                  {role}
+                  <ChevronDown size={14} aria-hidden="true" />
+                </ActionMenu>
+              ) : (
+                <small>{role}</small>
+              )}
+            </div>
+          );
+        })}
+      </section>
+      {owner && pending.length > 0 && (
+        <section>
+          <h3>Convites esperando</h3>
+          {pending.map((item) => (
+            <div className="share-member" key={item.id}>
+              <span className="share-waiting" aria-hidden="true">
+                <Link2 size={14} />
+              </span>
+              <span>
+                {item.permissao === "editor" ? "Para editar" : "Para ver"}
+                <small>
+                  {" "}
+                  até{" "}
+                  {new Date(item.expira_em).toLocaleString("pt-BR", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </small>
+              </span>
+              <button
+                className="text-button"
+                disabled={busy}
+                onClick={() =>
+                  void action(() =>
+                    collaborationRpc("drawly_revogar_convite", {
+                      p_id: item.id,
+                    }),
+                  )
+                }
+              >
+                Cancelar
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+    </Dialog>
   );
 }

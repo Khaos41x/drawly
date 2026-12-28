@@ -1274,8 +1274,7 @@ mark {
   line-height: 1.5;
 }
 /* Dialogs */
-.action-dialog,
-.share-dialog {
+.action-dialog {
   width: min(440px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
   overflow: auto;
@@ -1302,27 +1301,24 @@ mark {
     scale: 0.975;
   }
 }
-.action-dialog::backdrop,
-.share-dialog::backdrop {
+.action-dialog::backdrop {
   background: #00000059;
 }
-.dialog-heading,
-.share-dialog-heading {
+.dialog-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin: -4px -8px 14px 0;
 }
-:is(.action-dialog, .share-dialog) h2 {
+.action-dialog h2 {
   min-width: 0;
   font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
-.action-dialog p,
-.share-dialog > p:not(.notice) {
+.action-dialog p:not(.notice) {
   color: var(--muted);
   line-height: 1.6;
 }
@@ -1602,8 +1598,7 @@ mark {
 .chrome-button:hover {
   background: var(--color-surface-high);
 }
-.chrome-button:focus-visible,
-.share-dialog :is(button, input, select):focus-visible {
+.chrome-button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -1732,97 +1727,88 @@ mark {
   color: inherit;
 }
 
-/* Rendered inside the editor, where the shared control styles do not reach. */
 .share-dialog {
-  width: min(520px, calc(100vw - 32px));
-  font-size: 14px;
+  width: min(460px, calc(100vw - 32px));
 }
-.share-dialog section {
-  margin-top: 22px;
+.share-dialog section + section,
+.share-dialog .notice {
+  margin-top: 24px;
 }
 .share-dialog h3 {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 500;
-}
-.share-dialog :is(h2, p) {
-  margin: 0;
-}
-.share-dialog label {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 8px;
 }
 .share-dialog small {
   color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 13px;
 }
-.share-invite-row,
-.share-link,
-.share-member {
+.share-invite {
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 99px;
+  background: var(--tint);
 }
-.share-invite-row {
-  margin-bottom: 8px;
+.share-invite > svg {
+  flex: none;
+  color: var(--accent);
 }
-:is(.share-invite-row select, .share-link input) {
-  flex: 1;
-  min-width: 0;
+.share-invite .select {
+  padding-inline: 10px;
+  border: 0;
+  background: none;
+}
+.share-invite .select > svg {
+  margin-left: 0;
+}
+.share-invite > button:last-child {
+  margin-left: auto;
+  padding-inline: 18px;
+  border-radius: 99px;
 }
 .share-link {
-  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.share-link input {
+  flex: 1;
+  min-width: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+  text-overflow: ellipsis;
 }
 .share-member {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-height: 48px;
 }
-.share-member > :first-child {
+.share-member > span:nth-child(2) {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.share-dialog button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 8px 14px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--primary);
-  color: var(--on-primary);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
+.share-member > .text-button {
+  gap: 5px;
+  margin-right: -12px;
+  padding-inline: 12px;
+  font-weight: 400;
 }
-.share-dialog button.secondary {
-  background: var(--panel);
-  color: var(--ink);
-  border-color: var(--line);
-}
-.share-dialog button:is(.text-button, .icon-button) {
-  background: transparent;
+.share-waiting {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px dashed var(--scroll);
+  border-radius: 50%;
   color: var(--muted);
-}
-.share-dialog button.danger-text {
-  color: var(--danger);
-}
-.share-dialog button:disabled {
-  opacity: 0.5;
-}
-.share-dialog :is(input, select) {
-  min-height: 40px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
 }
 
 /* Studio: document, board and panels side by side */
@@ -2222,8 +2208,46 @@ mark {
 .icons-panel li span {
   max-width: 100%;
 }
+.icon-command {
+  position: fixed;
+  z-index: 50;
+  width: 260px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13.5px;
+  box-shadow: var(--shadow);
+}
+.icon-command button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 400;
+}
+.icon-command button:is(:hover, [aria-selected="true"]) {
+  background: var(--tint);
+}
+.icon-command kbd {
+  margin-left: auto;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+}
+.icon-command p {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--muted);
+}
 /* Same inversion the board applies to an image of this kind. */
 :root[data-theme="dark"] .icons-panel img,
+:root[data-theme="dark"] .icon-command img,
 :root[data-theme="dark"] .icon-ghost {
   filter: invert(93%) hue-rotate(180deg);
 }
@@ -2241,34 +2265,49 @@ mark {
   min-height: 0;
   overflow: auto;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
   font:
     14px/1.75 ui-monospace,
     "Cascadia Code",
     Consolas,
     monospace;
 }
-.diagram-numbers {
-  display: grid;
-  align-content: start;
-  padding: 8px 12px 8px 20px;
-  text-align: right;
-  color: var(--muted);
-  opacity: 0.6;
+/* Numbers of the lines: the same text underneath, wrapping at the same place. */
+.diagram-lines,
+.diagram-editor textarea {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 8px 16px 8px 48px;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.diagram-lines {
+  counter-reset: line;
+  color: transparent;
   user-select: none;
 }
+.diagram-lines div {
+  counter-increment: line;
+  position: relative;
+}
+.diagram-lines div::before {
+  content: counter(line);
+  position: absolute;
+  right: calc(100% + 12px);
+  color: var(--muted);
+  opacity: 0.6;
+}
 .diagram-editor textarea {
-  align-self: start;
-  min-height: 100%;
-  padding: 8px 16px 8px 0;
+  width: 100%;
+  height: 100%;
   border: 0;
   border-radius: 0;
   outline: 0;
   resize: none;
-  overflow: auto hidden;
+  overflow: hidden;
   background: transparent;
   color: var(--ink);
-  font: inherit;
 }
 .diagram-help {
   font-size: 13px;
@@ -2276,6 +2315,7 @@ mark {
 }
 .diagram-help p {
   margin: 0;
+  text-wrap: pretty;
   color: var(--muted);
 }
 .diagram-help dl {
@@ -3861,9 +3901,6 @@ input[role="switch"]:focus-visible {
     grid-template-columns: 1fr;
     gap: 24px;
   }
-  .share-member {
-    flex-wrap: wrap;
-  }
 }
 .photo-action {
   position: absolute;
@@ -3959,17 +3996,74 @@ input[role="switch"]:focus-visible {
 .github-panel p a {
   color: var(--ink);
 }
+.github-story {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 24px;
+}
+.github-story > svg {
+  flex: none;
+  width: 72px;
+  color: var(--accent);
+}
+.github-story > span:first-child {
+  flex: none;
+  display: flex;
+}
+.github-story > span:last-child {
+  padding: 6px 16px 5px;
+  border: 2px solid var(--ink);
+  border-radius: 16px 11px 18px 10px / 11px 17px 10px 15px;
+  font-family: "Drawly Mao", cursive;
+  font-size: 18px;
+  rotate: -2deg;
+}
 .github-panel form {
   display: grid;
-  gap: 10px;
+  gap: 16px;
+  margin-top: 22px;
+}
+.github-panel form p {
+  margin: 0;
+  font-size: 13px;
+}
+.github-panel details {
+  border-radius: 12px;
+  background: var(--tint);
 }
 .github-panel summary {
-  margin: 4px 0 8px;
-  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
   cursor: pointer;
+  list-style: none;
+}
+.github-panel summary::-webkit-details-marker {
+  display: none;
+}
+.github-panel summary > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  transition: rotate 160ms var(--ease-out);
+}
+.github-panel details[open] summary > svg:last-child {
+  rotate: 180deg;
+}
+.github-panel details > div {
+  display: grid;
+  gap: 12px;
+  padding: 0 14px 14px;
 }
 .github-panel input {
   width: 100%;
+  min-height: 44px;
+}
+.github-panel form > button {
+  min-height: 44px;
+  border-radius: 99px;
 }
 .repo-name {
   display: flex;
@@ -3985,7 +4079,10 @@ input[role="switch"]:focus-visible {
 .repo-name span {
   display: flex;
 }
-:root[data-theme="dark"] .repo-name svg {
+.repo-name span:last-child {
+  display: inline;
+}
+:root[data-theme="dark"] :is(.repo-name, .github-story > :first-child) svg {
   filter: invert(1);
 }
 .finding-list li {

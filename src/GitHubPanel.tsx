@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, LoaderCircle, Plus } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  LoaderCircle,
+  LockKeyhole,
+  Plus,
+} from "lucide-react";
 import { SidePanel } from "./SidePanel";
 import { applyProposal } from "./lib/aiScene";
 import { proposalOfFindings } from "./lib/findings";
@@ -11,7 +17,13 @@ import { useStudio } from "./studioContext";
 import type { Proposal } from "./lib/ai";
 import type { GitHub } from "./useGitHub";
 
-const octocat = iconFor("GitHub");
+const octocat = iconFor("GitHub")!;
+const Octocat = ({ size }: { size: number }) => (
+  <span
+    aria-hidden="true"
+    dangerouslySetInnerHTML={{ __html: iconSvg(octocat, size) }}
+  />
+);
 
 export function GitHubPanel({
   github,
@@ -57,6 +69,29 @@ export function GitHubPanel({
             {error}
           </p>
         )}
+        {link === null && (
+          <>
+            <div className="github-story" aria-hidden="true">
+              <Octocat size={34} />
+              <svg
+                viewBox="0 0 90 26"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M3 15C16 5 30 4 37 11C43 18 33 23 32 16C32 8 56 8 85 13M77 6L86 13L77 20" />
+              </svg>
+              <span>Redis</span>
+            </div>
+            <h3>O desenho acompanha o código.</h3>
+            <p>
+              Quando o código usar um serviço que não está no quadro, ele
+              aparece aqui para você colocar com um clique.
+            </p>
+          </>
+        )}
         {link === null && !readOnly && (
           <form
             onSubmit={(event) => {
@@ -73,34 +108,48 @@ export function GitHubPanel({
               });
             }}
           >
-            <h3>O desenho acompanha o código.</h3>
-            <p>
-              Ligue um repositório. Quando o código usar um serviço que não está
-              aqui, você fica sabendo.
-            </p>
-            <input
-              name="repo"
-              required
-              autoFocus
-              aria-label="Repositório"
-              placeholder="dono/repositório"
-            />
-            <details>
-              <summary>É privado?</summary>
-              <p>
-                Crie no GitHub uma chave que só lê esse repositório. Ela fica só
-                neste navegador.
-              </p>
+            <label className="field">
+              <span>Repositório</span>
               <input
-                name="chave"
-                type="password"
+                name="repo"
+                required
+                autoFocus
+                spellCheck={false}
                 autoComplete="off"
-                defaultValue={readToken()}
-                aria-label="Chave do GitHub"
-                placeholder="github_pat_…"
+                placeholder="dono/nome ou o endereço"
               />
+            </label>
+            <details open={!!readToken()}>
+              <summary>
+                <LockKeyhole size={16} aria-hidden="true" />É privado?
+                <ChevronDown size={16} aria-hidden="true" />
+              </summary>
+              <div>
+                <p>
+                  <a
+                    href="https://github.com/settings/personal-access-tokens/new"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Crie uma chave no GitHub
+                  </a>{" "}
+                  só para esse repositório, com “Contents” e “Pull requests” em
+                  modo leitura. Ela fica só neste navegador.
+                </p>
+                <input
+                  name="chave"
+                  type="password"
+                  autoComplete="off"
+                  defaultValue={readToken()}
+                  aria-label="Chave do GitHub"
+                  placeholder="github_pat_…"
+                />
+              </div>
             </details>
-            <button disabled={busy}>Ligar</button>
+            <button disabled={busy}>
+              {busy && <LoaderCircle className="spin" size={16} />}
+              {busy ? "Lendo o código…" : "Ligar repositório"}
+            </button>
           </form>
         )}
         {link === null && readOnly && (
@@ -114,13 +163,8 @@ export function GitHubPanel({
               target="_blank"
               rel="noreferrer"
             >
-              {octocat && (
-                <span
-                  aria-hidden="true"
-                  dangerouslySetInnerHTML={{ __html: iconSvg(octocat, 18) }}
-                />
-              )}
-              {link.repositorio}
+              <Octocat size={18} />
+              <span>{link.repositorio}</span>
             </a>
             {!findings && !error && (
               <LoaderCircle className="spin panel-wait" aria-label="Olhando" />

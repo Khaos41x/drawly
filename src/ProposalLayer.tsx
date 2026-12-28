@@ -79,30 +79,35 @@ function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
     let alive = true;
     if (pieces.length) {
       const [left, top, right, bottom] = getCommonBounds(pieces);
-      void exportScene({
-        type: "svg",
-        data: {
-          elements: pieces as unknown as Shown,
-          files: Object.fromEntries(
-            [...Object.values(api.getFiles()), ...filesOf(pieces)].map(
-              (file) => [file.id, file],
-            ),
-          ),
-        },
-        config: { canvasBackgroundColor: false, theme, padding },
-      }).then((svg) => {
-        if (!alive) return;
-        holder.current?.replaceChildren(svg);
-        setBox([left, top, right, bottom]);
-        const { scrollX, scrollY, width, height, zoom } = api.getAppState();
-        // Clear of the toolbar on top and of the answer at the bottom.
-        const visible =
-          left > -scrollX + 20 / zoom.value &&
-          top > -scrollY + 100 / zoom.value &&
-          right < -scrollX + (width - 20) / zoom.value &&
-          bottom < -scrollY + (height - 140) / zoom.value;
-        if (!visible && !still) showElements(api, pieces);
-      });
+      void filesOf(pieces)
+        .then((icons) =>
+          exportScene({
+            type: "svg",
+            data: {
+              elements: pieces as unknown as Shown,
+              files: Object.fromEntries(
+                [...Object.values(api.getFiles()), ...icons].map((file) => [
+                  file.id,
+                  file,
+                ]),
+              ),
+            },
+            config: { canvasBackgroundColor: false, theme, padding },
+          }),
+        )
+        .then((svg) => {
+          if (!alive) return;
+          holder.current?.replaceChildren(svg);
+          setBox([left, top, right, bottom]);
+          const { scrollX, scrollY, width, height, zoom } = api.getAppState();
+          // Clear of the toolbar on top and of the answer at the bottom.
+          const visible =
+            left > -scrollX + 20 / zoom.value &&
+            top > -scrollY + 100 / zoom.value &&
+            right < -scrollX + (width - 20) / zoom.value &&
+            bottom < -scrollY + (height - 140) / zoom.value;
+          if (!visible && !still) showElements(api, pieces);
+        });
     }
     // The old version hides under the new one; what would leave steps back.
     api.setElementRenderOverrides(

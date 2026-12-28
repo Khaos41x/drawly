@@ -7,7 +7,10 @@ export interface DiagramNode {
   /** Written as *name*: the piece that matters most. */
   strong: boolean;
   group?: string;
+  /** Where the icon was asked for, in words. */
+  icon?: IconPlace;
 }
+export type IconPlace = "left" | "right" | "top" | "bottom" | "none";
 export interface DiagramLink {
   from: string;
   to: string;
@@ -22,6 +25,32 @@ export interface Diagram {
 }
 
 const arrow = /\s*(<-->|<->|<>|-->|->|=>|→|<--|<-|(?<!\S)<(?=\s)|>)\s*/;
+const side =
+  "(?:(?:d[oea]|n[oa]|[àa]o?|em|pel[oa])\\s+)?(?:lado\\s+)?(esquerd[oa]|direit[oa]|e[mn]\\s*cima|acima|topo|e[mn]\\s*baixo|abaixo|baixo|cima)(?:\\s+(?:del[ea]s?|d[oa]\\s+nome))?";
+const own =
+  "(?:(?:com|tendo|p[oõ]e|coloca|bota)\\s+)?(?:(?:[oa]s?|uma?)\\s+)?(?:(?:seu|sua)s?\\s+)?(?:respectiv[oa]s?\\s+)?([ií]cones?|icons?|logos?)(?:\\s+(?:del[ea]s?|de\\s+cada\\s+um[a]?))?";
+/** "Postgres e do lado esquerdo seu ícone", "Site com ícone embaixo". */
+const iconWords = new RegExp(
+  `[\\s,;(–-]*(?<=^|[\\s,;(–-])(?:e\\s+)?(?:(sem)\\s+${own}|${side}\\s*,?\\s*(?:fica\\s+|vai\\s+)?${own}|${own}\\s*,?\\s*(?:fica\\s+|vai\\s+)?${side})(?=$|[\\s,;:.)>])\\)?`,
+  "giu",
+);
+const placeOf = (word: string): IconPlace =>
+  /^esq/i.test(word)
+    ? "left"
+    : /^dir/i.test(word)
+      ? "right"
+      : /baixo$/i.test(word)
+        ? "bottom"
+        : "top";
+/** Each request becomes a mark after the name it was written next to. */
+const markIcons = (line: string) =>
+  line.replace(iconWords, (_, ...found: (string | undefined)[]) => {
+    const [without, plural, sideA, iconA, iconB, sideB] = found;
+    const icon = plural ?? iconA ?? iconB ?? "";
+    const place = without ? "none" : placeOf(sideA ?? sideB ?? "");
+    return `\u0001${/s$/i.test(icon) ? "all-" : ""}${place}\u0002`;
+  });
+const mark = /\u0001(all-)?(\w+)\u0002/g;
 const keyOf = (text: string) =>
   text.toLocaleLowerCase("pt-BR").replace(/\s+/g, " ");
 
@@ -31,6 +60,7 @@ const keyOf = (text: string) =>
  *   API --> Discord                dashed arrow
  *   (Cliente)   Pago?   *API*      ellipse, decision, highlight
  *   Pagamentos { ... }             group
+ *   Site com ícone em cima         icon of that piece; "ícones" means all
  *   # Como o pedido anda           title
  */
 export function parseDiagram(source: string): Diagram {
@@ -38,31 +68,50 @@ export function parseDiagram(source: string): Diagram {
   const links: DiagramLink[] = [];
   let title = "";
   let group: string | undefined;
+  let everyone: IconPlace | undefined;
+  let last: DiagramNode | undefined;
   const node = (raw: string): string | null => {
-    let text = raw.trim().replace(/^[-•*]\s+/, "");
+    let icon: IconPlace | undefined;
+    let text = raw
+      .replace(mark, (_, all?: string, place?: string) => {
+        if (all) everyone = place as IconPlace;
+        else icon = place as IconPlace;
+        return "";
+      })
+      .trim()
+      .replace(/^[-•*]\s+/, "");
     const strong = /^\*(.+)\*$/.test(text);
     if (strong) text = text.slice(1, -1).trim();
     const round = /^\((.+)\)$/.test(text);
     if (round) text = text.slice(1, -1).trim();
-    if (!text) return null;
+    if (!text) {
+      // A line with only the request is about the piece before it.
+      if (last && icon) last.icon = icon;
+      return null;
+    }
     const key = keyOf(text);
     const known = nodes.get(key);
     if (known) {
       known.strong ||= strong;
       if (round) known.shape = "ellipse";
       known.group ??= group;
-    } else
-      nodes.set(key, {
+      known.icon = icon ?? known.icon;
+      last = known;
+    } else {
+      last = {
         key,
         text: text.slice(0, 120),
         shape: round ? "ellipse" : text.endsWith("?") ? "diamond" : "rectangle",
         strong,
         group,
-      });
+        icon,
+      };
+      nodes.set(key, last);
+    }
     return key;
   };
   for (const raw of source.split(/\r?\n/).slice(0, 400)) {
-    const line = raw.trim();
+    const line = markIcons(raw.trim());
     if (!line || line.startsWith("//")) continue;
     if (line.startsWith("#")) {
       title ||= line.replace(/^#+\s*/, "");
@@ -83,10 +132,18 @@ export function parseDiagram(source: string): Diagram {
       continue;
     }
     // The name of the arrow comes after the last colon.
-    const last = parts.at(-1)!;
-    const colon = last.indexOf(":");
-    const label = colon < 0 ? "" : last.slice(colon + 1).trim();
-    if (colon >= 0) parts[parts.length - 1] = last.slice(0, colon);
+    const end = parts.at(-1)!;
+    const colon = end.indexOf(":");
+    const label =
+      colon < 0
+        ? ""
+        : end
+            .slice(colon + 1)
+            .replace(mark, "")
+            .trim();
+    if (colon >= 0)
+      parts[parts.length - 1] =
+        end.slice(0, colon) + (end.slice(colon).match(mark)?.join("") ?? "");
     const steps = parts
       .filter((_, index) => index % 2 === 0)
       .map((part) =>
@@ -116,6 +173,7 @@ export function parseDiagram(source: string): Diagram {
         }
     }
   }
+  if (everyone) for (const item of nodes.values()) item.icon ??= everyone;
   return {
     title,
     nodes: [...nodes.values()].slice(0, 200),
