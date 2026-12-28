@@ -6,51 +6,43 @@ import {
   useSyncExternalStore,
 } from "react";
 import "@blocknote/mantine/style.css";
-import { filterSuggestionItems } from "@blocknote/core/extensions";
+import "./document.css";
+import {
+  insertOrUpdateBlockForSlashMenu,
+  type SuggestionMenuOptions,
+} from "@blocknote/core/extensions";
 import { pt } from "@blocknote/core/locales";
 import { withCollaboration } from "@blocknote/core/yjs";
 import { BlockNoteView } from "@blocknote/mantine";
 import {
-  FormattingToolbar,
   FormattingToolbarController,
-  getDefaultReactSlashMenuItems,
-  getFormattingToolbarItems,
+  SideMenuController,
   SuggestionMenuController,
-  useComponentsContext,
   useCreateBlockNote,
 } from "@blocknote/react";
-import {
-  Frame,
-  LoaderCircle,
-  MessageCircle,
-  SquareKanban,
-  Workflow,
-} from "lucide-react";
-import {
-  applyAwarenessUpdate,
-  Awareness,
-  encodeAwarenessUpdate,
-  removeAwarenessStates,
-} from "y-protocols/awareness";
+import { Frame, LoaderCircle, SquareKanban, Workflow } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { CommentCard, NewComment } from "./CommentCard";
 import { documentSchema, type DocumentEditor } from "./documentBlocks";
-import { documentImageUrl, storeDocumentImage } from "./lib/cloud";
-import type { Anchor, Thread } from "./lib/comments";
-import { diagramFromText } from "./lib/diagram";
-import { putDiagram, showElements } from "./lib/diagramScene";
 import {
-  DocumentSync,
-  fromBase64,
-  toBase64,
-  type Blocks,
-} from "./lib/document";
+  BlockHandle,
+  CommentContext,
+  handlePosition,
+  SlashMenu,
+  TextToolbar,
+  textItems,
+  type NewBlock,
+  type SlashItem,
+  type TextAnchor,
+} from "./DocumentMenus";
+import { documentImageUrl, storeDocumentImage } from "./lib/cloud";
+import type { Thread } from "./lib/comments";
+import { DocumentSync, matchItems, type Blocks } from "./lib/document";
 import { colorOf } from "./lib/people";
 import { fold, type Target } from "./lib/search";
 import { when } from "./lib/when";
 import { useStudio } from "./studioContext";
 
-type TextAnchor = Extract<Anchor, { bloco: string }>;
 const paint = (name: string, ranges: Range[]) => {
   // Marks text without touching the document. Older browsers go without.
   if (typeof Highlight === "undefined") return;
@@ -96,52 +88,60 @@ function rangesOf(root: Element, text: string, first = false): Range[] {
   return ranges;
 }
 
-function useAwareness(sync: DocumentSync) {
-  const { room } = useStudio();
-  const awareness = useMemo(() => new Awareness(sync.doc), [sync]);
-  useEffect(() => {
-    if (!room) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const announce = () => {
-      timer ??= setTimeout(() => {
-        timer = undefined;
-        void room
-          .send("doc-cursor", {
-            cursor: toBase64(
-              encodeAwarenessUpdate(awareness, [awareness.clientID]),
-            ),
-          })
-          .catch(() => undefined);
-      }, 150);
-    };
-    const changed = (_: unknown, origin: unknown) => {
-      if (origin !== "remote") announce();
-    };
-    awareness.on("update", changed);
-    const leave = room.listen("doc-cursor", (payload) => {
-      if (typeof payload?.cursor !== "string") return;
-      try {
-        applyAwarenessUpdate(awareness, fromBase64(payload.cursor), "remote");
-      } catch {
-        /* A broken cursor is not worth interrupting the text. */
-      }
-    });
-    return () => {
-      clearTimeout(timer);
-      awareness.off("update", changed);
-      leave();
-      removeAwarenessStates(
-        awareness,
-        [...awareness.getStates().keys()].filter(
-          (id) => id !== awareness.clientID,
-        ),
-        "remote",
-      );
-    };
-  }, [room, awareness]);
-  useEffect(() => () => awareness.destroy(), [awareness]);
-  return awareness;
-}
+const words = {
+  ...pt,
+  placeholders: {
+    ...pt.placeholders,
+    emptyDocument: "Comece a escrever, ou digite / para escolher um bloco",
+    default: "Escreva, ou digite / para escolher",
+    heading: "Título",
+    bulletListItem: "Item",
+    numberedListItem: "Item",
+    checkListItem: "Tarefa",
+    toggleListItem: "Título do dobrável",
+    quote: "Citação",
+  },
+  side_menu: {
+    add_block_label: "Adicionar bloco",
+    drag_handle_label: "Arraste para mover, clique para abrir o menu",
+  },
+  link_toolbar: {
+    ...pt.link_toolbar,
+    edit: { text: "Editar", tooltip: "Editar link" },
+    form: { title_placeholder: "Texto", url_placeholder: "Cole o endereço" },
+  },
+  file_panel: {
+    ...pt.file_panel,
+    upload: {
+      ...pt.file_panel.upload,
+      title: "Do computador",
+      file_placeholder: {
+        ...pt.file_panel.upload.file_placeholder,
+        image: "Escolher imagem",
+      },
+      upload_error: "A imagem não foi enviada. Tente de novo.",
+    },
+    embed: {
+      ...pt.file_panel.embed,
+      title: "Da internet",
+      embed_button: {
+        ...pt.file_panel.embed.embed_button,
+        image: "Usar esta imagem",
+      },
+      url_placeholder: "Cole o endereço da imagem",
+    },
+  },
+  toggle_blocks: {
+    ...pt.toggle_blocks,
+    add_block_button: "Vazio. Clique para escrever aqui dentro.",
+  },
+};
+/** "e/ou", "km/h" and 24/12 are text: the menu needs a space before it. */
+const slashOpens: SuggestionMenuOptions["shouldOpen"] = ({
+  selection: { $from },
+}) =>
+  !$from.parent.type.isInGroup("tableContent") &&
+  /(^|\s)$/.test($from.parent.textBetween(0, $from.parentOffset, "", "x"));
 
 export interface DocumentPaneProps {
   threads: Thread[];
@@ -174,7 +174,11 @@ export default function DocumentPane(props: DocumentPaneProps) {
   if (!sync)
     return (
       <div className="doc-wait">
-        <LoaderCircle className="spin" aria-label="Abrindo documento" />
+        <LoaderCircle
+          className="spin"
+          size={20}
+          aria-label="Abrindo documento"
+        />
       </div>
     );
   return <DocumentText sync={sync} {...props} />;
@@ -195,7 +199,6 @@ function DocumentText({
   const { board, userId, people, readOnly, api, theme, mode, openThread } =
     studio;
   const state = useSyncExternalStore(sync.subscribe, sync.getState);
-  const awareness = useAwareness(sync);
   const room = people.map((person) => person.id);
   const scroller = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -204,28 +207,33 @@ function DocumentText({
   >([]);
   const [layout, setLayout] = useState(0);
   const [draft, setDraft] = useState<TextAnchor | null>(null);
-  const failed = state.status === "error" && !sync.ready;
+  const [blank, setBlank] = useState(false);
+  const failed = !sync.ready;
+  const me = useMemo(
+    () => ({
+      id: userId,
+      name: people.find((person) => person.id === userId)?.nome ?? "Alguém",
+      color: colorOf(
+        userId,
+        people.map((person) => person.id),
+      ),
+    }),
+    [people, userId],
+  );
   const editor: DocumentEditor = useCreateBlockNote(
     withCollaboration({
       schema: documentSchema,
-      dictionary: {
-        ...pt,
-        placeholders: {
-          ...pt.placeholders,
-          default: "Escreva, ou digite / para escolher",
-          emptyDocument: "Escreva, ou digite / para escolher",
-        },
-      },
+      dictionary: words,
+      // It animates every change of block, and the caret slides along.
+      disableExtensions: ["previousBlockType"],
+      dropCursor: { width: 3, color: false },
       tables: { headers: true, cellBackgroundColor: true },
       uploadFile: (file: File) => storeDocumentImage(board, file),
       resolveFileUrl: (url: string) => documentImageUrl(board, url),
       collaboration: {
         fragment: sync.fragment,
-        provider: { awareness },
-        user: {
-          name: people.find((person) => person.id === userId)?.nome ?? "Alguém",
-          color: colorOf(userId, room),
-        },
+        provider: { awareness: sync.awareness },
+        user: me,
         showCursorLabels: "activity" as const,
       },
     }),
@@ -234,6 +242,10 @@ function DocumentText({
   useEffect(() => {
     sync.readWith(() => editor.document as unknown as Blocks);
   }, [sync, editor]);
+  // The names arrive after the page opens.
+  useEffect(() => {
+    sync.awareness.setLocalStateField("user", me);
+  }, [sync, me]);
   // Headings on the left, and where each conversation goes.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -250,6 +262,7 @@ function DocumentText({
         return true;
       });
       setOutline(found);
+      setBlank(editor.isEmpty);
       setLayout((value) => value + 1);
     };
     read();
@@ -345,61 +358,116 @@ function DocumentText({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when another conversation opens
   }, [opened?.id]);
 
-  const insert = (block: Parameters<typeof editor.insertBlocks>[0][number]) => {
-    const { block: here } = editor.getTextCursorPosition();
-    const empty = Array.isArray(here.content) && !here.content.length;
-    if (empty) editor.replaceBlocks([here], [block, { type: "paragraph" }]);
-    else editor.insertBlocks([block], here, "after");
-  };
-  const excerpt = () => {
-    const elements = api?.getSceneElements() ?? [];
-    const selected = api?.getAppState().selectedElementIds ?? {};
-    const ids = elements
-      .filter((element) => selected[element.id])
-      .map((element) => element.id);
-    const frame = elements.find(
-      (element) => element.type === "frame" && ids.includes(element.id),
-    );
-    insert({
-      type: "trecho",
-      props: {
-        pecas: ids.join(","),
-        titulo:
-          (frame?.type === "frame" && frame.name) ||
-          (ids.length ? "Trecho do quadro" : board.titulo),
+  const slashItems = useMemo(() => {
+    const drawly = (
+      title: string,
+      hint: string,
+      icon: SlashItem["icon"],
+      aliases: string[],
+      block: () => NewBlock,
+    ): SlashItem => ({
+      title,
+      hint,
+      icon,
+      aliases,
+      group: "Drawly",
+      onItemClick: () => {
+        insertOrUpdateBlockForSlashMenu(editor, block());
       },
     });
+    const excerpt = (): NewBlock => {
+      const elements = api?.getSceneElements() ?? [];
+      const selected = api?.getAppState().selectedElementIds ?? {};
+      const ids = elements
+        .filter((element) => selected[element.id])
+        .map((element) => element.id);
+      const frame = elements.find(
+        (element) => element.type === "frame" && ids.includes(element.id),
+      );
+      return {
+        type: "trecho",
+        props: {
+          pecas: ids.join(","),
+          titulo:
+            (frame?.type === "frame" && frame.name) ||
+            (ids.length ? "Trecho do quadro" : board.titulo),
+        },
+      };
+    };
+    const items = [
+      drawly(
+        "Kanban",
+        "Ao vivo com o quadro",
+        SquareKanban,
+        ["tarefas", "cartões"],
+        () => ({ type: "kanban" }),
+      ),
+      drawly(
+        "Diagrama por texto",
+        "Escreva, ele desenha",
+        Workflow,
+        ["fluxo", "desenho"],
+        () => ({ type: "diagrama" }),
+      ),
+      drawly(
+        "Trecho do quadro",
+        "Seleção ou tudo",
+        Frame,
+        ["desenho"],
+        excerpt,
+      ),
+      ...textItems(editor),
+    ];
+    return async (query: string) =>
+      query.trim()
+        ? matchItems(items, query).map((item) => ({ ...item, group: "" }))
+        : items.filter((item) => !item.rare);
+  }, [editor, api, board.titulo]);
+  // An empty page opens ready to write.
+  useEffect(() => {
+    if (
+      mode !== "documento" ||
+      readOnly ||
+      !editor.isEmpty ||
+      !matchMedia("(pointer: fine)").matches
+    )
+      return;
+    const timer = setTimeout(() => editor.focus());
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the document opens
+  }, [editor]);
+  /** The empty space under the text is also a place to write. */
+  const writeBelow = (event: React.MouseEvent) => {
+    const text = editor.domElement;
+    if (
+      readOnly ||
+      !text ||
+      event.button ||
+      (event.target !== page.current && event.target !== scroller.current) ||
+      event.clientX >
+        scroller.current!.getBoundingClientRect().left +
+          scroller.current!.clientWidth ||
+      event.clientY < text.getBoundingClientRect().bottom
+    )
+      return;
+    event.preventDefault();
+    const last = editor.document.at(-1)!;
+    const written =
+      last.type !== "paragraph" || (last.content as unknown[]).length;
+    const here = written
+      ? editor.insertBlocks([{ type: "paragraph" }], last, "after")[0]
+      : last;
+    editor.setTextCursorPosition(here, "end");
+    editor.focus();
   };
-  const ours = [
-    {
-      title: "Kanban",
-      subtext: "O mesmo do quadro, ao vivo",
-      aliases: ["kanban", "tarefas", "cartões"],
-      group: "Drawly",
-      icon: <SquareKanban size={18} strokeWidth={1.6} />,
-      onItemClick: () => insert({ type: "kanban" }),
-    },
-    {
-      title: "Diagrama por texto",
-      subtext: "Escreva, ele desenha",
-      aliases: ["diagrama", "fluxo", "desenho"],
-      group: "Drawly",
-      icon: <Workflow size={18} strokeWidth={1.6} />,
-      onItemClick: () => insert({ type: "diagrama" }),
-    },
-    {
-      title: "Trecho do quadro",
-      subtext: "O que está selecionado, ou o quadro todo",
-      aliases: ["trecho", "quadro", "desenho"],
-      group: "Drawly",
-      icon: <Frame size={18} strokeWidth={1.6} />,
-      onItemClick: excerpt,
-    },
-  ];
   const faces = people.filter((person) => person.id !== userId);
   const spotOf = (id: string) => ({ top: spots.get(id) ?? 0 });
   return (
-    <div className={`doc-scroll ${mode}`} ref={scroller}>
+    <div
+      className={`doc-scroll ${mode}`}
+      ref={scroller}
+      onMouseDown={writeBelow}
+    >
       {outline.length > 1 && (
         <nav className="doc-outline" aria-label="Neste documento">
           {outline.map((item) => (
@@ -437,7 +505,7 @@ function DocumentText({
           ))}
           <span role="status">
             {state.status === "saving"
-              ? "Salvando"
+              ? "Salvando…"
               : state.status === "offline"
                 ? "Sem internet. O texto está guardado neste navegador."
                 : state.status === "error"
@@ -446,62 +514,41 @@ function DocumentText({
           </span>
         </p>
         {failed ? (
-          <button onClick={() => location.reload()}>Tentar de novo</button>
-        ) : (
-          <BlockNoteView
-            editor={editor}
-            theme={theme}
-            editable={!readOnly}
-            slashMenu={false}
-            formattingToolbar={false}
+          <button
+            className="secondary"
+            disabled={state.status === "loading"}
+            onClick={() => void sync.load()}
           >
-            <SuggestionMenuController
-              triggerCharacter="/"
-              getItems={async (query) =>
-                filterSuggestionItems(
-                  [
-                    ...ours,
-                    ...getDefaultReactSlashMenuItems(editor).filter(
-                      (item) => item.title !== "Emoji",
-                    ),
-                  ],
-                  query,
-                )
-              }
-            />
-            <FormattingToolbarController
-              formattingToolbar={() => (
-                <FormattingToolbar>
-                  {getFormattingToolbarItems().filter(
-                    (item) => !/align|nest/i.test(String(item.key)),
-                  )}
-                  <TextActions
-                    onComment={() => {
-                      const selected = editor.getSelectedText().trim();
-                      const block =
-                        editor.getSelection()?.blocks[0] ??
-                        editor.getTextCursorPosition().block;
-                      setDraft({
-                        bloco: block.id,
-                        trecho: selected.split("\n")[0].slice(0, 300),
-                      });
-                    }}
-                    onDraw={() => {
-                      const text = editor.getSelectedText();
-                      if (!api || !text.trim()) return;
-                      if (mode === "documento") studio.setMode("dividido");
-                      void putDiagram(
-                        api,
-                        diagramFromText(text),
-                        `d${crypto.randomUUID().slice(0, 8)}`,
-                        { select: true },
-                      ).then((elements) => showElements(api, elements));
-                    }}
-                  />
-                </FormattingToolbar>
-              )}
-            />
-          </BlockNoteView>
+            Tentar de novo
+          </button>
+        ) : (
+          <CommentContext.Provider value={setDraft}>
+            {readOnly && blank && (
+              <p className="doc-blank">Este documento ainda está vazio.</p>
+            )}
+            <BlockNoteView
+              editor={editor}
+              theme={theme}
+              editable={!readOnly}
+              slashMenu={false}
+              formattingToolbar={false}
+              sideMenu={false}
+              emojiPicker={false}
+            >
+              <SuggestionMenuController
+                triggerCharacter="/"
+                shouldOpen={slashOpens}
+                getItems={slashItems}
+                suggestionMenuComponent={SlashMenu}
+                onItemClick={(item) => item.onItemClick()}
+              />
+              <FormattingToolbarController formattingToolbar={TextToolbar} />
+              <SideMenuController
+                sideMenu={BlockHandle}
+                floatingUIOptions={handlePosition}
+              />
+            </BlockNoteView>
+          </CommentContext.Provider>
         )}
         <div className="doc-comments">
           {pinned
@@ -550,39 +597,5 @@ function DocumentText({
         </div>
       </article>
     </div>
-  );
-}
-
-function TextActions({
-  onComment,
-  onDraw,
-}: {
-  onComment: () => void;
-  onDraw: () => void;
-}) {
-  const Button = useComponentsContext()!.FormattingToolbar.Button;
-  return (
-    <>
-      <Button
-        key="comentar"
-        className="bn-button"
-        mainTooltip="Comentar"
-        label="Comentar"
-        icon={<MessageCircle size={16} strokeWidth={1.6} />}
-        onClick={onComment}
-      >
-        Comentar
-      </Button>
-      <Button
-        key="desenho"
-        className="bn-button"
-        mainTooltip="Virar desenho"
-        label="Virar desenho"
-        icon={<Workflow size={16} strokeWidth={1.6} />}
-        onClick={onDraw}
-      >
-        Virar desenho
-      </Button>
-    </>
   );
 }

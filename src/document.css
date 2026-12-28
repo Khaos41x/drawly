@@ -1,0 +1,897 @@
+/* The document: page, text, menus and cursors. Colors come from styles.css. */
+:root {
+  --doc-column: 600px;
+  --doc-line: 28px;
+  --doc-radius: 12px;
+  --doc-float: 0 0 0 1px var(--line), 0 10px 30px -6px #00000026;
+  --doc-selection: color-mix(in srgb, var(--accent) 20%, transparent);
+  --doc-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --doc-mono:
+    ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  --doc-float: 0 0 0 1px #3a3a3d, 0 10px 30px -6px #000000b3;
+  --doc-selection: color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+/* Page */
+.doc-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  position: relative;
+  background: var(--bg);
+}
+.doc-scroll.dividido {
+  flex: 0 0 var(--doc);
+}
+/* The board's own undo buttons would show through the page. */
+.studio.documento .editor-canvas {
+  opacity: 0;
+}
+.doc-wait {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  margin: auto;
+  color: var(--muted);
+}
+/* A quick opening shows no spinner at all. */
+.doc-wait > svg {
+  animation:
+    spin 1s linear infinite,
+    doc-appear 200ms 300ms both;
+}
+.studio.dividido > .doc-wait {
+  flex: 0 0 var(--doc);
+}
+@keyframes doc-appear {
+  from {
+    opacity: 0;
+  }
+}
+.doc-page {
+  position: relative;
+  max-width: calc(var(--doc-column) + 48px);
+  margin: 0 auto;
+  padding: 72px 24px 40vh;
+}
+.doc-scroll.dividido .doc-page {
+  max-width: calc(var(--doc-column) + 108px);
+  padding-inline: 60px 48px;
+}
+.doc-page > h1 {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.doc-by {
+  display: flex;
+  align-items: center;
+  margin: 14px 0 32px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.doc-by .avatar {
+  flex: none;
+}
+.doc-by .avatar + .avatar {
+  margin-left: -6px;
+}
+.doc-by > span:last-child {
+  margin-left: 10px;
+}
+.doc-blank {
+  color: var(--muted);
+  font-size: 17px;
+}
+.doc-outline {
+  position: sticky;
+  top: 80px;
+  float: left;
+  width: 200px;
+  margin-left: 24px;
+  display: grid;
+  gap: 2px;
+}
+.doc-outline button {
+  display: block;
+  min-height: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  font-weight: 400;
+}
+.doc-outline button:hover {
+  background: transparent;
+  color: var(--ink);
+}
+.doc-outline button[data-level="2"] {
+  padding-left: 20px;
+}
+.doc-outline button:is([data-level="3"], [data-level="4"]) {
+  padding-left: 32px;
+}
+.doc-scroll.dividido .doc-outline {
+  display: none;
+}
+@media (max-width: 1240px) {
+  .doc-outline {
+    display: none;
+  }
+}
+
+/* The library's theme, with our colors. Its menus also open outside the page. */
+.bn-root.bn-root.bn-root {
+  --bn-font-family-default: inherit;
+  --bn-text-color-primary: var(--ink);
+  --bn-text-color-menu: var(--ink);
+  --bn-text-color-hovered: var(--ink);
+  --bn-text-color-tooltip: var(--bg);
+  --bn-text-color-selected: var(--ink);
+  --bn-text-color-disabled: var(--muted);
+  --bn-text-color-muted: var(--muted);
+  --bn-text-color-secondary: var(--muted);
+  --bn-text-color-placeholder: var(--muted);
+  --bn-background-color-editor: transparent;
+  --bn-background-color-menu: var(--panel);
+  --bn-background-color-hovered: var(--tint);
+  --bn-background-color-selected: var(--tint);
+  --bn-background-color-disabled: transparent;
+  --bn-background-color-tooltip: var(--ink);
+  --bn-background-color-muted: var(--subtle);
+  --bn-border-color: var(--line);
+  --bn-border-color-strong: var(--line);
+  --bn-focus-ring-color: var(--focus);
+  --bn-accent-color: var(--accent);
+  --bn-error-color: var(--danger);
+  --bn-radius-small: 8px;
+  --bn-radius-medium: var(--doc-radius);
+  --bn-radius-large: var(--doc-radius);
+  --bn-shadow-default: var(--doc-float);
+  --bn-shadow-subtle: none;
+  --bn-menu-border: 0;
+  --bn-toolbar-border: 0;
+  --bn-form-popover-border: 0;
+  --bn-panel-border: 0;
+  --bn-tooltip-border: 0;
+  --bn-tooltip-radius: 8px;
+  --bn-tooltip-shadow: none;
+  --bn-editor-indent-guide-color: transparent;
+  --bn-quote-border-color: var(--ink);
+  --bn-quote-color: var(--ink);
+  --bn-block-selection-background: var(--doc-selection);
+  --bn-block-selection-border-color: transparent;
+  --bn-table-drop-cursor-color: var(--accent);
+  --bn-file-placeholder-background: var(--subtle);
+  --bn-file-placeholder-hover-background: var(--tint);
+  --bn-file-placeholder-color: var(--muted);
+  --bn-toggle-button-color: var(--muted);
+  --bn-toggle-add-button-color: var(--muted);
+  --bn-toggle-control-hover-background: var(--tint);
+}
+
+/* Text. Whole pixels in every line, so the cursor never lands between two. */
+.doc-page .bn-editor {
+  padding-inline: 0;
+  font-size: 17px;
+  color: var(--ink);
+  /* The system's own cursor: it follows accents, touch, line ends and undo. */
+  caret-color: var(--accent);
+}
+.doc-page .bn-editor ::selection {
+  background: var(--doc-selection);
+  color: var(--ink);
+}
+/* The same selection, while the link form has the focus. */
+.doc-page [data-show-selection] {
+  background: var(--doc-selection);
+}
+.doc-page .bn-block-outer {
+  line-height: var(--doc-line);
+}
+.doc-page
+  :is(
+    .bn-block-outer,
+    .bn-block-outer::before,
+    .bn-block-content,
+    .bn-block-content::before
+  ) {
+  transition: none;
+}
+.doc-page .bn-block-content {
+  padding: 4px 0;
+}
+.doc-page .bn-inline-content {
+  overflow-wrap: anywhere;
+}
+.doc-page .bn-block-group .bn-block-group {
+  margin-inline-start: 26px;
+}
+.doc-page .bn-has-placeholder.bn-block-content::after,
+.doc-page .bn-has-placeholder > .bn-block-content::after {
+  margin-inline: 0;
+  padding-inline-start: 1px;
+  font-style: normal;
+  opacity: 0.75;
+}
+.doc-page .bn-inline-content a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.doc-page .bn-inline-content :not(pre) > code,
+.doc-page .bn-inline-content > code {
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: var(--subtle);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-family: var(--doc-mono);
+  font-size: 0.86em;
+  line-height: 1;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Titles: more air above than below, so each one holds on to its text. */
+.doc-page [data-content-type="heading"] {
+  --level: 17px;
+  padding: 18px 0 2px;
+  letter-spacing: -0.01em;
+}
+.doc-page [data-content-type="heading"] :is(h1, h2, h3, h4, h5, h6) {
+  font-size: var(--level);
+  font-weight: 650;
+}
+.doc-page [data-content-type="heading"][data-level="1"],
+.doc-page [data-content-type="heading"]:not([data-level]) {
+  --level: 28px;
+  --doc-line: 36px;
+  padding: 34px 0 6px;
+  line-height: 36px;
+  letter-spacing: -0.022em;
+}
+.doc-page [data-content-type="heading"][data-level="2"] {
+  --level: 22px;
+  --doc-line: 30px;
+  padding: 28px 0 4px;
+  line-height: 30px;
+  letter-spacing: -0.018em;
+}
+.doc-page [data-content-type="heading"][data-level="3"] {
+  --level: 19px;
+  padding: 22px 0 2px;
+  letter-spacing: -0.014em;
+}
+.doc-page
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:first-child
+  > .bn-block
+  > [data-content-type="heading"] {
+  padding-top: 0;
+}
+
+/* Lists */
+.doc-page
+  :is(
+    [data-content-type="bulletListItem"],
+    [data-content-type="numberedListItem"],
+    [data-content-type="checkListItem"]
+  ) {
+  padding: 2px 0;
+}
+.doc-page
+  :is(
+    [data-content-type="bulletListItem"],
+    [data-content-type="numberedListItem"]
+  )::before {
+  min-width: 26px;
+  padding-inline-end: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.doc-page [data-content-type="numberedListItem"]::before {
+  color: var(--muted);
+}
+.doc-page [data-content-type="checkListItem"] > div:has(> input) {
+  height: var(--doc-line);
+}
+.doc-page .bn-editor input[type="checkbox"] {
+  appearance: none;
+  display: block;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 5px 10px 0 0;
+  padding: 0;
+  border: 1.5px solid var(--muted);
+  border-radius: 6px;
+  background: transparent center / 12px no-repeat;
+  cursor: pointer;
+}
+.doc-page .bn-editor input[type="checkbox"]:hover {
+  border-color: var(--ink);
+}
+.doc-page .bn-editor input[type="checkbox"]:checked {
+  border-color: var(--ink);
+  background-color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.4 5 8.8l4.6-5.4'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] .doc-page .bn-editor input[type="checkbox"]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.4 5 8.8l4.6-5.4'/%3E%3C/svg%3E");
+}
+.doc-page
+  [data-content-type="checkListItem"][data-checked="true"]
+  .bn-inline-content {
+  color: var(--muted);
+  text-decoration-thickness: 1px;
+}
+.doc-page .bn-toggle-button {
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  min-height: 22px;
+  height: 22px;
+  margin-inline-end: 4px;
+  padding: 0;
+}
+.doc-page .bn-toggle-add-block-button {
+  min-height: 28px;
+  margin-inline-start: 26px;
+  padding: 0;
+  font-size: 15px;
+}
+.doc-page .bn-toggle-add-block-button:hover {
+  background: none;
+  color: var(--ink);
+}
+
+/* Quote, and the notice: a quote with a background */
+.doc-page [data-content-type="quote"] {
+  padding: 8px 0;
+}
+.doc-page [data-content-type="quote"] blockquote {
+  padding-inline-start: 18px;
+}
+.doc-page .bn-block:has(> [data-content-type="quote"][data-background-color]) {
+  border-radius: var(--doc-radius);
+}
+.doc-page [data-content-type="quote"][data-background-color] {
+  padding: 14px 18px;
+  background: none;
+}
+.doc-page [data-content-type="quote"][data-background-color] blockquote {
+  padding: 0;
+  border: 0;
+}
+.doc-page
+  .bn-block:has(> [data-content-type="quote"][data-background-color="gray"]) {
+  margin-block: 6px;
+  background-color: var(--subtle);
+}
+
+/* Code */
+.doc-page .bn-block-content[data-content-type="codeBlock"] {
+  margin: 8px 0;
+  padding: 0;
+  border-radius: var(--doc-radius);
+  background: var(--subtle);
+  color: var(--ink);
+}
+.doc-page .bn-block-content[data-content-type="codeBlock"] > pre {
+  padding: 16px 18px;
+  font: 14px/22px var(--doc-mono);
+}
+.doc-page [data-content-type="codeBlock"] pre code {
+  font: inherit;
+}
+.doc-page [data-content-type="codeBlock"] ::spelling-error {
+  text-decoration: none;
+}
+.doc-page [data-content-type="codeBlock"] > div > select {
+  display: none;
+}
+
+/* Rule, image and table */
+.doc-page [data-content-type="divider"] {
+  padding: 14px 0;
+}
+.doc-page [data-content-type="divider"] hr {
+  margin: 0;
+  border-color: var(--line);
+}
+.doc-page [data-file-block] {
+  padding: 8px 0;
+}
+.doc-page [data-file-block] .bn-visual-media {
+  border-radius: var(--doc-radius);
+}
+.doc-page [data-file-block] .bn-add-file-button {
+  min-height: 56px;
+  padding: 0 18px;
+  border-radius: var(--doc-radius);
+  color: var(--muted);
+  font-size: 15px;
+}
+.doc-page [data-file-block] .bn-add-file-button-text {
+  font-size: 15px;
+}
+.doc-page [data-file-block] .bn-add-file-button-icon {
+  width: 20px;
+  height: 20px;
+}
+.doc-page [data-file-block] .bn-file-caption {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.doc-page [data-file-block] .bn-resize-handle {
+  width: 6px;
+  border: 1px solid var(--panel);
+  background: var(--ink);
+}
+/* The handles stay outside: the table lines up with the text. */
+.doc-page .bn-editor .tableWrapper.tableWrapper {
+  width: calc(100% + 31px);
+  margin: 0 -22px -14px -9px;
+}
+.doc-page .bn-editor .bn-block-content :is(td, th) {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 24px;
+}
+.doc-page .bn-editor .bn-block-content th {
+  background: var(--subtle);
+  font-weight: 600;
+}
+.doc-page .bn-editor .selectedCell::after {
+  background: var(--doc-selection);
+}
+.doc-page .bn-editor .column-resize-handle {
+  width: 2px;
+  right: -1px;
+  background: var(--accent);
+}
+
+/* Where a dragged block lands */
+.doc-page :is(.prosemirror-dropcursor-block, .prosemirror-dropcursor-inline) {
+  border-radius: 2px;
+  background: var(--accent);
+  transition: none;
+}
+
+/* On a blank page, someone else's position is not in any line yet, and drawing
+   it would push the text down. */
+.doc-page .bn-collaboration-cursor__base:not(.bn-inline-content *) {
+  display: none;
+}
+/* Someone else's cursor. Only the name fades: the bar goes where the text is. */
+.doc-page .bn-collaboration-cursor__base .bn-collaboration-cursor__caret {
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  border-radius: 1px;
+}
+.doc-page .bn-collaboration-cursor__caret::before {
+  content: "";
+  position: absolute;
+  inset: 0 -5px;
+}
+.doc-page .bn-collaboration-cursor__base .bn-collaboration-cursor__label,
+.doc-page
+  .bn-collaboration-cursor__base[data-active]
+  .bn-collaboration-cursor__label {
+  top: auto;
+  bottom: 100%;
+  left: 0;
+  max-width: 180px;
+  max-height: none;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 6px 6px 6px 0;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.doc-page
+  .bn-collaboration-cursor__base[data-active]
+  .bn-collaboration-cursor__label {
+  opacity: 1;
+}
+
+/* The "/" menu */
+.doc-menu {
+  width: 300px;
+  max-width: calc(100vw - 20px);
+  max-height: 364px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--doc-radius);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--doc-float);
+  font-size: 14px;
+  animation: doc-open 130ms var(--doc-out);
+  transform-origin: 0 0;
+}
+@keyframes doc-open {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.doc-menu p {
+  padding: 10px 10px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+.doc-menu > :first-child p {
+  padding-top: 4px;
+}
+.doc-menu [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 34px;
+  padding: 0 10px;
+  scroll-margin: 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.doc-menu [role="option"] svg {
+  flex: none;
+  color: var(--muted);
+}
+.doc-menu [role="option"] span {
+  flex: 1;
+  white-space: nowrap;
+}
+.doc-menu [role="option"] small {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.doc-menu [aria-selected="true"] {
+  background: var(--tint);
+}
+.doc-menu [aria-selected="true"] svg {
+  color: var(--ink);
+}
+
+/* Text toolbar, link, block menu, image and table: one drawing for all */
+.bn-root :is(.bn-toolbar, .bn-form-popover, .bn-menu-dropdown, .bn-panel) {
+  font-size: 13px;
+}
+.bn-root .bn-toolbar.bn-toolbar {
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bn-root .bn-toolbar button.bn-toolbar-button {
+  min-width: 30px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: none;
+}
+.bn-root .bn-toolbar button.bn-toolbar-button[data-disabled] {
+  opacity: 0.45;
+}
+.bn-root .bn-toolbar button.mantine-ActionIcon-root {
+  width: 30px;
+  padding: 0;
+}
+.bn-root .bn-toolbar .mantine-Button-label {
+  gap: 6px;
+}
+.bn-root .bn-toolbar .mantine-Button-section svg,
+.bn-root .bn-toolbar .mantine-ActionIcon-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.bn-root .bn-toolbar .mantine-Button-section[data-position="right"] svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.bn-root .bn-toolbar .bn-toolbar-button .bn-color-icon {
+  border: 0;
+}
+.doc-gap {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.bn-toolbar .doc-gap:is(:first-child, :last-child),
+.bn-toolbar .doc-gap + .doc-gap {
+  display: none;
+}
+.bn-root .bn-menu-dropdown.bn-menu-dropdown {
+  min-width: 190px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.bn-root .bn-menu-item.bn-menu-item {
+  height: 34px;
+  min-height: 0;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  transition: none;
+}
+.bn-root .bn-menu-item .mantine-Menu-itemSection svg:not(.bn-tick-icon) {
+  color: var(--muted);
+}
+.bn-root .bn-menu-item .mantine-Menu-itemSection[data-position="left"] {
+  margin-inline-end: 12px;
+}
+.doc-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.doc-label svg {
+  color: var(--muted);
+}
+.bn-root .mantine-Menu-label {
+  padding: 6px 10px 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.bn-root .bn-form-popover.bn-form-popover {
+  padding: 6px;
+}
+.bn-root .bn-form-popover .mantine-TextInput-input {
+  min-height: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--accent);
+  font-family: inherit;
+  font-size: 14px;
+}
+.bn-root .bn-form-popover .mantine-TextInput-input:focus {
+  outline: 0;
+  background: var(--subtle);
+}
+.bn-root .bn-tooltip.bn-tooltip {
+  padding: 5px 9px;
+}
+.bn-root .bn-tooltip p {
+  color: var(--bg);
+  font-size: 12px;
+  line-height: 16px;
+}
+.bn-root .bn-tooltip p + p {
+  opacity: 0.65;
+}
+.bn-root .bn-panel.bn-panel {
+  width: 380px;
+  padding: 6px;
+}
+
+/* Handle beside the block */
+.bn-root .bn-side-menu {
+  height: 28px;
+}
+.bn-root button.bn-side-menu-button {
+  min-width: 22px;
+  width: 22px;
+  min-height: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  transition: none;
+}
+.bn-root button.bn-side-menu-button svg {
+  width: 17px;
+  height: 17px;
+}
+.bn-root button.bn-side-menu-button:hover svg {
+  color: var(--ink);
+}
+.bn-root button.bn-side-menu-button[draggable="true"] {
+  cursor: grab;
+}
+.bn-root .bn-color-picker-dropdown.bn-menu-dropdown {
+  max-height: min(420px, 70vh) !important;
+}
+.bn-root button:is(.bn-table-handle, .bn-table-cell-handle) {
+  min-height: 0;
+  padding: 1px;
+  border-radius: 6px;
+}
+.bn-root button.bn-table-cell-handle {
+  width: 20px;
+  height: 20px;
+}
+.bn-root button.bn-extend-button {
+  min-height: 0;
+}
+
+/* Blocks of the board: drawing, excerpt and Kanban */
+.doc-figure {
+  width: 100%;
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--doc-radius);
+  overflow: hidden;
+}
+.doc-figure > .panel-hint {
+  padding: 16px 18px;
+}
+.doc-drawing {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+.doc-drawing:empty {
+  display: none;
+}
+.doc-drawing svg {
+  height: auto;
+  max-height: 460px;
+}
+.doc-figure textarea {
+  display: block;
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  outline: 0;
+  resize: none;
+  background: var(--subtle);
+  color: var(--ink);
+  caret-color: var(--accent);
+  font: 14px/24px var(--doc-mono);
+}
+.doc-drawing:empty + textarea,
+.doc-figure textarea:first-child {
+  border-top: 0;
+}
+.doc-figure figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 6px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.doc-figure figcaption button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.doc-figure figcaption button:first-child {
+  margin-left: -10px;
+}
+.doc-figure figcaption button:hover:enabled {
+  background: var(--tint);
+  color: var(--ink);
+}
+
+/* Conversations beside the text */
+.doc-comments {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: 0;
+}
+.doc-comment {
+  position: absolute;
+  left: -8px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.doc-comment.open {
+  z-index: 3;
+  width: 290px;
+  cursor: auto;
+}
+.doc-scroll.dividido .doc-comment.open {
+  left: auto;
+  right: 16px;
+  margin-top: 28px;
+}
+.doc-scroll.dividido .doc-comment:not(.open) {
+  left: -36px;
+}
+@media (max-width: 1320px) {
+  .doc-scroll .doc-comment.open {
+    left: auto;
+    right: 0;
+    margin-top: 28px;
+  }
+}
+::highlight(doc-comentario) {
+  background: var(--accent-soft);
+}
+::highlight(doc-busca) {
+  background: #ffe066;
+  color: #1d1d1f;
+}
+
+/* Phone */
+.studio.phone.documento .doc-page {
+  padding: 84px 22px 60vh;
+}
+@media (max-width: 600px) {
+  .doc-page > h1 {
+    font-size: 32px;
+  }
+}
+@media (pointer: coarse) {
+  .doc-menu [role="option"] {
+    height: 44px;
+  }
+  .bn-root .bn-menu-item.bn-menu-item {
+    height: 44px;
+  }
+  .bn-root .bn-toolbar button.bn-toolbar-button {
+    min-width: 40px;
+    height: 40px;
+  }
+  .bn-root .bn-form-popover .mantine-TextInput-input {
+    height: 44px;
+    font-size: 16px;
+  }
+}
+/* A toolbar that does not fit keeps the drawings and drops the words. */
+:is(.doc-scroll.dividido, .studio.phone) .bn-toolbar .doc-word {
+  display: none;
+}
+.studio.phone .bn-toolbar.bn-toolbar {
+  margin-inline: 8px;
+}
+.studio.phone .bn-side-menu {
+  display: none;
+}

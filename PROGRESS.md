@@ -390,3 +390,13 @@ Não testado: celular real (voz, câmera e avisos); repositório real do GitHub;
 Os registros do Supabase mostraram gente em https://drawly-agu.pages.dev, que ficou na versão antiga. `endereco-antigo/_worker.js` faz esse endereço entregar o site da Vercel, sem redirecionar, para não perder rascunhos nem sessões. Enviado aos projetos `drawly` e `excalidraw-cloud` do Cloudflare Pages e conferido no ar; só precisa de novo envio se esse arquivo mudar.
 
 Abas de versões antigas: um `/assets` que não existe mais agora entrega `recarregar.js`, que recarrega a aba uma vez. Abas abertas são avisadas quando sai versão nova. Teste: `scripts/test-atualizacao.mjs`.
+
+### Refino nível estúdio — 27/12/2026
+
+Branch `refino/nivel-estudio`, ainda não publicada. Sem migration: arquivar e a cor da nota ficam dentro de `kanbans.conteudo`.
+
+Entrou: Kanban refeito (colunas da altura da tela, arrastar cartão e coluna, menu e botão direito, arquivar, duplicar, desfazer, cor da nota, janela do cartão), landing com antes e depois, letra Inter fora da Apple, barras de rolagem e menus próprios, Compartilhar e GitHub novos, editor de documento refeito, 1.399 marcas e o Lucide inteiro, ícone pedido por escrito no diagrama e com `/icone` no quadro. Correção: o nome Drawly sumia da landing para quem usa tema escuro. MCP 0.3.0 leva a biblioteca nova; falta publicar no npm.
+
+Testado localmente: Vitest, typecheck, lint, build, PostgreSQL/PGlite, 32 casos do MCP, os percursos de `scripts/test-estudio.mjs`, `scripts/test-documento.mjs` e 12 de `scripts/test-friends-browser.mjs`, no Chrome, com Auth, Storage e Realtime substitutos. `celularInicio` precisa rodar separado de `celular`: os dois usam a mesma conta. Outros percursos podem estourar o tempo se três grupos rodarem juntos.
+
+Não testado: site publicado com esta versão, celular real, Safari e Firefox, repositório privado real no GitHub, `scripts/test-collaboration-browser.mjs` e `scripts/test-sharing-transition.mjs` (pedem o Supabase remoto; só os nomes dos botões foram atualizados).

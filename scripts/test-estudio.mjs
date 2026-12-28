@@ -144,7 +144,7 @@ const partes = {
     await ana.screenshot({ path: "outputs/estudio-kanban.png" });
     // O mesmo Kanban na biblioteca de quem divide o quadro
     await bia.goto(SITE);
-    await botao(bia, "Kanban").click();
+    await bia.getByRole("navigation", { name: "Organização" }).getByRole("button", { name: "Kanban", exact: true }).click();
     await bia.locator("main").locator(".board-card", { hasText: "Loja de camisetas" }).locator(".board-open").first().click();
     await bia.getByText("Fechar com a gráfica").waitFor();
   },
@@ -379,6 +379,19 @@ const partes = {
     await botao(ana, "Desfazer traço").click();
     await ana.waitForTimeout(2600);
     assert.ok(!(await vivos()).some((e) => e.type === "freedraw"));
+  },
+  async landing() {
+    // O nome já sumiu uma vez para quem usa o tema escuro: a página é sempre clara.
+    for (const tema of ["light", "dark"]) {
+      const p = await (await navegador.newContext({ colorScheme: tema })).newPage();
+      await p.addInitScript((t) => localStorage.setItem("cloud-theme", t), tema);
+      await p.goto(SITE);
+      const nome = p.locator(".landing .brand-wordmark").first();
+      await nome.waitFor();
+      assert.equal(await nome.evaluate((e) => getComputedStyle(e).filter), "none");
+      assert.ok(await nome.evaluate((e) => e.complete && e.naturalWidth > 0));
+      await p.context().close();
+    }
   },
   async celularInicio(loja) {
     const { ana, foto, falar } = await celular();
