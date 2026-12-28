@@ -138,7 +138,13 @@ const diagrama = createReactBlockSpec(
               aria-label="Texto do diagrama"
               placeholder={"Cliente > Site\nSite > API: pedido"}
               value={text}
-              onKeyDown={(event) => event.stopPropagation()}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key !== "Escape" || !text.trim()) return;
+                setWriting(false);
+                editor.setTextCursorPosition(block);
+                editor.focus();
+              }}
               onChange={(event) =>
                 editor.updateBlock(block, {
                   props: { texto: event.target.value },
@@ -240,7 +246,9 @@ const trecho = createReactBlockSpec(
               label={block.props.titulo || "Trecho do quadro"}
             />
           ) : (
-            <p className="panel-hint">Este trecho não está mais no quadro.</p>
+            shown && (
+              <p className="panel-hint">Este trecho não está mais no quadro.</p>
+            )
           )}
           <figcaption>
             <span className="truncate">

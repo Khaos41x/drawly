@@ -1,7 +1,14 @@
 import { del, get, set } from "idb-keyval";
+import {
+  applyAwarenessUpdate,
+  Awareness,
+  encodeAwarenessUpdate,
+  removeAwarenessStates,
+} from "y-protocols/awareness";
 import * as Y from "yjs";
 import { CloudError, createBoard, rpc } from "./cloud";
 import type { Collaboration } from "./collaboration";
+import { fold } from "./search";
 import { client, friendlyError } from "./supabase";
 
 export type Blocks = Record<string, unknown>[];
@@ -63,6 +70,58 @@ export function textOf(blocks: unknown): string {
   return [own, textOf(block.children)].filter(Boolean).join("\n");
 }
 
+/** Letters to add, drop, change or swap until one word becomes the other. */
+function typos(from: string, to: string): number {
+  let before: number[] = [];
+  let row = [...Array(to.length + 1).keys()];
+  for (let i = 1; i <= from.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= to.length; j++) {
+      next[j] = Math.min(
+        row[j] + 1,
+        next[j - 1] + 1,
+        row[j - 1] + (from[i - 1] === to[j - 1] ? 0 : 1),
+      );
+      if (i > 1 && from[i - 1] === to[j - 2] && from[i - 2] === to[j - 1])
+        next[j] = Math.min(next[j], before[j - 2] + 1);
+    }
+    before = row;
+    row = next;
+  }
+  return row[to.length];
+}
+/** The "/" menu search: ignores accents and forgives a slip of the finger. */
+export function matchItems<T extends { title: string; aliases?: string[] }>(
+  items: readonly T[],
+  query: string,
+): T[] {
+  const wanted = fold(query.trim());
+  if (!wanted) return [...items];
+  const slips = wanted.length < 4 ? 0 : wanted.length < 7 ? 1 : 2;
+  const rank = (item: T) => {
+    const names = [item.title, ...(item.aliases ?? [])].map(fold);
+    if (names[0].startsWith(wanted)) return 0;
+    if (names.some((name) => ` ${name}`.includes(` ${wanted}`))) return 1;
+    if (names.some((name) => name.includes(wanted))) return 2;
+    const near = (name: string) =>
+      [name, ...name.split(" ")].some((name) =>
+        [-1, 0, 1].some(
+          (extra) =>
+            typos(wanted, name.slice(0, wanted.length + extra)) <= slips,
+        ),
+      );
+    if (slips && near(names[0])) return 3;
+    return slips && names.some(near) ? 4 : 5;
+  };
+  const ranked = items.map((item) => ({ item, at: rank(item) }));
+  const best = Math.min(...ranked.map(({ at }) => at));
+  // Guesses only when nothing matches what was typed.
+  return ranked
+    .filter(({ at }) => at < (best < 3 ? 3 : 5))
+    .sort((a, b) => a.at - b.at)
+    .map(({ item }) => item);
+}
+
 /**
  * One document, shared by everyone who opens it. Edits merge by themselves
  * (Yjs), travel live through the board's room, and are saved with the expected
@@ -70,11 +129,15 @@ export function textOf(blocks: unknown): string {
  */
 export class DocumentSync {
   readonly doc = new Y.Doc();
+  /** Where each person is writing. */
+  readonly awareness = new Awareness(this.doc);
   /** False until the saved copy arrives: nothing may be written before. */
   ready = false;
   savedAt = "";
   private revision = 0;
   private outgoing: Uint8Array[] = [];
+  private moved = false;
+  private sending = false;
   private dirty = false;
   private saving = false;
   private stopped = false;
@@ -97,19 +160,32 @@ export class DocumentSync {
 
   constructor(
     readonly board: string,
-    userId: string,
+    private readonly userId: string,
   ) {
     this.key = `drawly-doc:${userId}:${board}`;
     this.doc.on("update", (update: Uint8Array, origin: unknown) => {
       if (origin === "remote") return;
       this.dirty = true;
       this.outgoing.push(update);
-      this.sendTimer ??= setTimeout(() => void this.flush(), 200);
+      this.announce();
       this.schedule(1500);
+    });
+    this.awareness.on("update", (_: unknown, origin: unknown) => {
+      if (origin === "remote") return;
+      this.moved = true;
+      this.announce();
     });
     window.addEventListener("online", this.retry);
     window.addEventListener("beforeunload", this.warn);
+    window.addEventListener("pagehide", this.hide);
   }
+  private announce() {
+    this.sendTimer ??= setTimeout(() => void this.flush(), 120);
+  }
+  private hide = () => {
+    this.awareness.setLocalStateField("cursor", null);
+    void this.flush();
+  };
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
     return () => {
@@ -122,7 +198,8 @@ export class DocumentSync {
     this.listeners.forEach((fn) => fn());
   }
   private retry = () => {
-    if (this.dirty) void this.save();
+    if (!this.ready) void this.load();
+    else if (this.dirty) void this.save();
   };
   private warn = (event: BeforeUnloadEvent) => {
     if (this.dirty) event.preventDefault();
@@ -133,6 +210,7 @@ export class DocumentSync {
   }
 
   async load() {
+    this.notify("loading");
     try {
       const { data, error } = await client()
         .from("documentos")
@@ -160,6 +238,7 @@ export class DocumentSync {
     this.leave = [];
     this.room = room;
     if (!room) return;
+    let online = room.getState().online;
     this.leave = [
       room.listen("doc", (payload) => {
         if (typeof payload?.update !== "string") return;
@@ -168,12 +247,50 @@ export class DocumentSync {
         } catch {
           void this.pull(); // The saved copy is the reference.
         }
+        this.follow(payload.cursor);
       }),
+      room.listen("doc-cursor", (payload) => this.follow(payload?.cursor)),
+      room.subscribe(() => {
+        const now = room.getState().online;
+        const gone = online.filter((id) => !now.includes(id));
+        online = now;
+        this.forget((id) => gone.includes(id));
+      }),
+      () => this.forget(() => true),
       room.listen("documento", (payload) => {
         if (!payload || Number(payload.revisao) > this.revision)
           void this.pull();
       }),
     ];
+  }
+  private follow(cursor: unknown) {
+    if (typeof cursor !== "string") return;
+    const known = this.awareness.getStates().size;
+    try {
+      applyAwarenessUpdate(this.awareness, fromBase64(cursor), "remote");
+    } catch {
+      return; // A broken cursor is not worth interrupting the text.
+    }
+    // The same person in another tab, or before reloading, is not company.
+    this.forget((id) => id === this.userId);
+    // Whoever just arrived does not know where this person is.
+    if (this.awareness.getStates().size > known) {
+      this.moved = true;
+      this.announce();
+    }
+  }
+  private forget(who: (userId: string) => boolean) {
+    const gone = [...this.awareness.getStates()].filter(
+      ([client, { user }]) =>
+        client !== this.doc.clientID &&
+        who((user as { id?: string })?.id ?? ""),
+    );
+    if (gone.length)
+      removeAwarenessStates(
+        this.awareness,
+        gone.map(([client]) => client),
+        "remote",
+      );
   }
   private async pull() {
     if (this.state.status === "loading" || this.saving) return;
@@ -186,15 +303,39 @@ export class DocumentSync {
     this.revision = Number(data.revisao);
     if (data.estado) Y.applyUpdate(this.doc, fromBase64(data.estado), "remote");
   }
-  private async flush() {
+  private keep() {
+    return set(this.key, Y.encodeStateAsUpdate(this.doc)).catch(
+      () => undefined,
+    );
+  }
+  /** Text and cursor travel together, one message at a time, in order: a cursor
+   *  that arrives before its letter has nowhere to stand and disappears. */
+  private async flush(): Promise<void> {
+    clearTimeout(this.sendTimer);
     this.sendTimer = undefined;
+    if (this.outgoing.length) void this.keep();
+    if (this.sending) return this.announce();
     const updates = this.outgoing.splice(0);
-    if (!updates.length) return;
-    void set(this.key, Y.encodeStateAsUpdate(this.doc)).catch(() => undefined);
-    const update = toBase64(Y.mergeUpdates(updates));
-    // Large pastes travel with the saved copy.
-    if (update.length < 180_000)
-      await this.room?.send("doc", { update }).catch(() => undefined);
+    const cursor = this.moved
+      ? toBase64(
+          encodeAwarenessUpdate(this.awareness, [this.awareness.clientID]),
+        )
+      : undefined;
+    this.moved = false;
+    this.sending = true;
+    try {
+      if (updates.length) {
+        const update = toBase64(Y.mergeUpdates(updates));
+        // Large pastes travel with the saved copy.
+        if (update.length < 180_000)
+          return await this.room?.send("doc", { update, cursor });
+      }
+      if (cursor) await this.room?.send("doc-cursor", { cursor });
+    } catch {
+      /* The saved copy brings what the room missed. */
+    } finally {
+      this.sending = false;
+    }
   }
   async save(): Promise<void> {
     if (this.saving || !this.dirty || !this.ready) return;
@@ -238,12 +379,15 @@ export class DocumentSync {
     }
   }
   async stop() {
-    clearTimeout(this.sendTimer);
-    await this.flush();
+    this.hide();
+    if (this.dirty) await this.keep();
     await this.save();
     this.stopped = true;
     clearTimeout(this.saveTimer);
+    clearTimeout(this.sendTimer);
     this.connect(null);
+    this.awareness.destroy();
+    window.removeEventListener("pagehide", this.hide);
     window.removeEventListener("online", this.retry);
     window.removeEventListener("beforeunload", this.warn);
   }

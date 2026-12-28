@@ -1,0 +1,144 @@
+// O documento no navegador, com o backend local.
+// Antes: node scripts/servidor-local.mjs 54331, e o Vite com --mode teste-local --port 5209 e VITE_SUPABASE_URL=http://127.0.0.1:54331
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { entrar as conta, semear } from "./dados-locais.mjs";
+const API = process.env.API ?? "http://127.0.0.1:54331", SITE = process.env.SITE ?? "http://127.0.0.1:5209/";
+const nav = await chromium.launch({ channel: "chrome", headless: true });
+const erros = [], so = process.argv[2];
+
+async function abrir(nome, quadro, { modo = "documento", ...op } = {}) {
+  const c = await nav.newContext({ viewport: { width: 1440, height: 900 }, locale: "pt-BR", permissions: ["clipboard-read", "clipboard-write"], ...op });
+  const p = await c.newPage(); p.setDefaultTimeout(9000);
+  p.on("pageerror", (e) => erros.push(`${nome}: ${e.message}`));
+  const s = await (await fetch(`${API}/auth/v1/token?grant_type=password`, { method: "POST", body: JSON.stringify({ email: `${nome}@example.com`, password: "teste1234" }) })).json();
+  await p.addInitScript(([s, q, m]) => { localStorage.setItem("sb-127-auth-token", JSON.stringify(s)); localStorage.setItem("drawly-modo:" + q, m); }, [s, quadro, modo]);
+  await p.goto(`${SITE}?quadro=${quadro}`);
+  return p;
+}
+const pronto = (p) => p.locator(".doc-page .bn-editor").waitFor({ timeout: 40000 });
+const novo = async (rotulo) => (await semear(API, `${rotulo} ${crypto.randomUUID().slice(0, 8)}`)).loja;
+/** Cada bloco como "tipo:profundidade:texto"; o parágrafo vazio do fim não conta. */
+const blocos = (p) => p.locator(".bn-editor").evaluate((e) => {
+  const nomes = { paragraph: "p", heading: "h", bulletListItem: "li", numberedListItem: "ol", checkListItem: "tarefa", quote: "citação", codeBlock: "código" };
+  const tudo = [...e.querySelectorAll(".bn-block-content")].map((b) => {
+    let nivel = -1; for (let n = b; n !== e; n = n.parentElement) if (n.classList.contains("bn-block-group")) nivel++;
+    const tipo = b.dataset.contentType, copia = (b.querySelector(".bn-inline-content") ?? b).cloneNode(true);
+    copia.querySelectorAll?.(".bn-collaboration-cursor__base").forEach((n) => n.remove());
+    return `${nomes[tipo] ?? tipo}${tipo === "heading" ? b.dataset.level ?? 1 : ""}:${nivel}:${copia.textContent.replaceAll("\u2060", "")}`;
+  });
+  while (tudo.at(-1) === "p:0:") tudo.pop();
+  return tudo;
+});
+const igual = async (p, esperado, aviso) => {
+  let atual;
+  for (let i = 0; i < 100; i++) { atual = await blocos(p); if (JSON.stringify(atual) === JSON.stringify(esperado)) return; await p.waitForTimeout(80); }
+  assert.deepEqual(atual, esperado, aviso);
+};
+const limpar = async (p) => { const k = p.keyboard; await p.locator(".bn-editor").click(); for (let i = 0; i < 3; i++) await k.press("Control+a"); await k.press("Backspace"); await k.press("Backspace"); await igual(p, [], "limpar"); };
+const colar = async (p, texto) => { await p.evaluate((t) => navigator.clipboard.writeText(t), texto); await p.keyboard.press("Control+v"); };
+const menu = (p) => p.locator(".doc-menu");
+
+const partes = {
+  async escrever() {
+    const p = await abrir("ana", await novo("Escrever")); await pronto(p); const k = p.keyboard;
+    await p.waitForFunction(() => document.activeElement?.classList.contains("bn-editor"));
+    await k.type("Primeira"); await k.press("Enter"); await k.type("Segunda"); await igual(p, ["p:0:Primeira", "p:0:Segunda"], "página vazia já aceita texto; Enter abre bloco");
+    await k.press("Home"); await k.press("Backspace"); await igual(p, ["p:0:PrimeiraSegunda"], "Backspace no começo junta");
+    await k.press("Enter"); await igual(p, ["p:0:Primeira", "p:0:Segunda"], "Enter no meio divide");
+    await limpar(p);
+    await k.type("# Título"); await k.press("Enter"); await k.type("- um"); await k.press("Enter"); await k.type("dois");
+    await k.press("Tab"); await igual(p, ["h1:0:Título", "li:0:um", "li:1:dois"], "atalhos e Tab");
+    await k.press("Shift+Tab"); await k.press("Enter"); await k.press("Enter"); await k.type("[] fazer"); await k.press("Enter"); await k.press("Enter"); await k.type("> frase");
+    await igual(p, ["h1:0:Título", "li:0:um", "li:0:dois", "tarefa:0:fazer", "citação:0:frase"], "Enter em item vazio sai da lista");
+    await k.press("Home"); await k.press("Backspace"); await igual(p, ["h1:0:Título", "li:0:um", "li:0:dois", "tarefa:0:fazer", "p:0:frase"], "Backspace no começo tira a formatação");
+    await limpar(p);
+    await k.type("abc"); await p.waitForTimeout(650); await k.type(" def"); await k.press("Control+z"); await igual(p, ["p:0:abc"], "desfazer");
+    await k.press("Control+Shift+z"); await igual(p, ["p:0:abc def"], "refazer");
+    await limpar(p);
+    const cdp = await p.context().newCDPSession(p);
+    await cdp.send("Input.imeSetComposition", { text: "~", selectionStart: 1, selectionEnd: 1 }); await cdp.send("Input.insertText", { text: "ã" }); await k.type("o"); await igual(p, ["p:0:ão"], "acento");
+    await k.type(" e/ou"); assert.equal(await menu(p).count(), 0, "e/ou não abre o menu");
+    const fim = await p.locator(".bn-editor").boundingBox(); await p.mouse.click(fim.x + 80, fim.y + fim.height + 120); await k.type("embaixo"); await igual(p, ["p:0:ão e/ou", "p:0:embaixo"], "clique no vazio");
+    // O cursor do Tab não desliza: a posição já é a final no quadro seguinte.
+    await limpar(p); await k.type("- a"); await k.press("Enter"); await k.type("b");
+    const x = () => p.evaluate(() => getSelection().getRangeAt(0).getBoundingClientRect().left);
+    await k.press("Tab"); await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); const logo = await x(); await p.waitForTimeout(350); assert.ok(Math.abs(logo - (await x())) < 0.5, "cursor não desliza no Tab");
+    assert.notEqual(await p.locator(".bn-editor").evaluate((e) => getComputedStyle(e).caretColor), "rgba(0, 0, 0, 0)");
+  },
+  async menu() {
+    const p = await abrir("ana", await novo("Menu")); await pronto(p); const k = p.keyboard; await p.locator(".bn-editor").click();
+    const escolhido = () => menu(p).locator("[aria-selected=true]");
+    await k.type("/"); await menu(p).waitFor(); assert.equal(await escolhido().count(), 1); await k.press("ArrowUp");
+    assert.match(await escolhido().innerText(), /Linha divisória/, "sobe para o último"); await p.waitForTimeout(150);
+    const [m, o] = [await menu(p).boundingBox(), await escolhido().boundingBox()]; assert.ok(o.y >= m.y && o.y + o.height <= m.y + m.height, "a opção escolhida fica à vista");
+    await k.press("Escape"); await menu(p).waitFor({ state: "detached" }); await limpar(p);
+    for (const [busca, tecla, esperado] of [["titulo", "Enter", "h1:0:x"], ["tarfa", "Enter", "tarefa:0:x"], ["citaçao", "Tab", "citação:0:x"], ["numerda", "Enter", "ol:0:x"]]) {
+      await k.type("/" + busca); await menu(p).locator("[role=option]").first().waitFor(); await p.waitForTimeout(120); await k.press(tecla); await k.type("x"); await igual(p, [esperado], busca); await limpar(p);
+    }
+    await k.type("/zzzzzz"); await p.waitForTimeout(200); await k.press("Escape"); await limpar(p);
+    await k.type("/diagrama"); await p.waitForTimeout(200); await k.press("Enter"); const caixa = p.getByLabel("Texto do diagrama"); await caixa.waitFor(); assert.ok(await caixa.evaluate((e) => e === document.activeElement), "o diagrama abre pronto para escrever");
+    await k.type("Cliente > Site"); await p.locator(".doc-drawing svg").waitFor(); assert.equal(await caixa.inputValue(), "Cliente > Site"); await k.press("Escape"); await caixa.waitFor({ state: "detached" });
+  },
+  async colar() {
+    const p = await abrir("ana", await novo("Colar")); await pronto(p); const k = p.keyboard; await p.locator(".bn-editor").click();
+    await colar(p, "Uma linha\n\nOutra linha"); await igual(p, ["p:0:Uma linha", "p:0:Outra linha"], "texto puro"); await limpar(p); await p.waitForTimeout(700);
+    // Os 700 ms acima passam do tempo em que o desfazer junta ações seguidas.
+    await colar(p, "## Plano\n\n- um\n  - dentro\n- dois\n\n1. passo\n\n- [x] feito\n\n> frase\n\n**forte** e `codigo`");
+    await igual(p, ["h2:0:Plano", "li:0:um", "li:1:dentro", "li:0:dois", "ol:0:passo", "tarefa:0:feito", "citação:0:frase", "p:0:forte e codigo"], "Markdown");
+    assert.equal(await p.locator(".bn-editor strong").innerText(), "forte"); await k.press("Control+z"); await igual(p, [], "um desfazer tira tudo o que foi colado");
+  },
+  async blocos() {
+    const p = await abrir("ana", await novo("Blocos")); await pronto(p); const k = p.keyboard; await p.locator(".bn-editor").click();
+    for (const t of ["um", "dois", "três"]) { await k.type(t); await k.press("Enter"); }
+    const bloco = (t) => p.locator(".bn-block-content", { hasText: t }).first(), alca = p.locator(".bn-side-menu button").last();
+    const mostrar = async (t) => { await p.mouse.move(700, 700); await bloco(t).hover(); await p.waitForTimeout(150); };
+    await mostrar("um"); const de = await alca.boundingBox(), ate = await bloco("três").boundingBox();
+    await p.mouse.move(de.x + 8, de.y + 12); await p.mouse.down(); await p.mouse.move(de.x + 20, de.y + 30, { steps: 4 }); await p.mouse.move(ate.x + 60, ate.y + ate.height - 4, { steps: 10 }); await p.mouse.up();
+    await igual(p, ["p:0:dois", "p:0:três", "p:0:um"], "arrastar");
+    await mostrar("três"); await alca.click(); await p.getByRole("menuitem", { name: "Duplicar" }).click(); await igual(p, ["p:0:dois", "p:0:três", "p:0:três", "p:0:um"], "duplicar");
+    await mostrar("dois"); await alca.click(); await p.getByRole("menuitem", { name: "Excluir" }).click(); await igual(p, ["p:0:três", "p:0:três", "p:0:um"], "excluir"); await p.waitForTimeout(250);
+    await bloco("três").click(); await k.press("Home"); await k.press("Shift+ArrowDown"); await k.press("Shift+End"); await k.press("Backspace"); await k.type("junto"); await igual(p, ["p:0:junto", "p:0:um"], "apagar vários blocos");
+    await bloco("junto").dblclick(); await p.getByRole("button", { name: "Criar link" }).click(); await p.getByPlaceholder("Cole o endereço").fill("https://example.com"); await k.press("Enter"); await p.locator('.bn-editor a[href="https://example.com"]').waitFor();
+    await bloco("um").dblclick(); await p.getByRole("button", { name: "Comentar" }).click(); await p.locator(".doc-comment.open").waitFor();
+  },
+  async juntos() {
+    const id = await novo("Juntos"), [ana, bia] = await Promise.all([abrir("ana", id), abrir("bia", id)]); await Promise.all([pronto(ana), pronto(bia)]); await ana.waitForTimeout(1500);
+    await ana.locator(".bn-editor").click(); await ana.keyboard.type("Oi, pessoal", { delay: 40 }); await igual(bia, ["p:0:Oi, pessoal"], "o texto chega");
+    const cursor = bia.locator(".bn-collaboration-cursor__base"); await cursor.waitFor({ state: "attached" }); assert.equal(await cursor.count(), 1, "um cursor só");
+    assert.equal(await cursor.evaluate((e) => { const antes = document.createRange(); antes.setStart(e.closest(".bn-inline-content"), 0); antes.setEndBefore(e); return antes.toString().replaceAll("\u2060", ""); }), "Oi, pessoal", "o cursor fica depois da última letra");
+    await bia.locator(".bn-editor").click(); await bia.keyboard.press("Control+End"); await bia.keyboard.press("Enter"); await Promise.all([ana.keyboard.type(" da loja", { delay: 30 }), bia.keyboard.type("Tudo certo", { delay: 30 })]);
+    for (const p of [ana, bia]) await igual(p, ["p:0:Oi, pessoal da loja", "p:0:Tudo certo"], "as duas escrevem juntas");
+    await ana.close(); await cursor.waitFor({ state: "detached", timeout: 15000 });
+    const { cliente } = await conta(API, "bia"); let salvo;
+    for (let i = 0; i < 40 && salvo !== "Oi, pessoal da loja\nTudo certo"; i++) { await bia.waitForTimeout(250); salvo = (await cliente.from("documentos").select("texto").eq("quadro_id", id).maybeSingle()).data?.texto; }
+    assert.equal(salvo, "Oi, pessoal da loja\nTudo certo", "o texto das duas foi salvo"); await bia.reload(); await pronto(bia);
+    await igual(bia, ["p:0:Oi, pessoal da loja", "p:0:Tudo certo"], "e volta ao abrir de novo");
+  },
+  async estados() {
+    const id = await novo("Estados"), p = await abrir("ana", id); await pronto(p); await p.locator(".bn-editor").click(); await p.keyboard.type("Antes"); await p.waitForTimeout(2500);
+    const situacao = p.locator(".doc-by [role=status]"); await p.context().setOffline(true); await p.keyboard.type(" sem rede"); await situacao.filter({ hasText: "Sem internet" }).waitFor({ timeout: 15000 });
+    await p.context().setOffline(false); await situacao.filter({ hasText: "Editado" }).waitFor({ timeout: 20000 });
+    const ana = await conta(API, "ana"), caio = await conta(API, "caio"), token = (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
+    await ana.rpc("drawly_criar_convite", { p_id: id, p_token: token, p_permissao: "visualizador" }); await caio.rpc("drawly_aceitar_convite", { p_token: token });
+    const q = await abrir("caio", id); await pronto(q); await igual(q, ["p:0:Antes sem rede"], "o que foi escrito sem rede chegou ao servidor"); assert.equal(await q.locator(".bn-editor").getAttribute("contenteditable"), "false", "só leitura");
+    const r = await abrir("ana", await novo("Falha")); await pronto(r); await r.route(/rest\/v1\/documentos/, (rota) => rota.abort()); await r.evaluate(() => indexedDB.databases().then((l) => l.forEach((d) => indexedDB.deleteDatabase(d.name)))); await r.reload();
+    const denovo = r.getByRole("button", { name: "Tentar de novo" }); await denovo.waitFor({ timeout: 30000 }); await r.unroute(/rest\/v1\/documentos/); await denovo.click(); await pronto(r);
+  },
+  async celular() {
+    const p = await abrir("ana", await novo("Celular"), { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await pronto(p); const k = p.keyboard; await p.locator(".bn-editor").tap();
+    const cabe = async (l) => { const b = await l.boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 390, `cabe na tela: ${JSON.stringify(b)}`); };
+    await k.type("Estampas novas /"); await menu(p).waitFor(); await p.waitForTimeout(250); await cabe(menu(p)); await k.press("Escape"); await k.press("Backspace");
+    await p.getByText("Estampas novas").dblclick({ position: { x: 30, y: 12 } }); const barra = p.locator(".bn-formatting-toolbar"); await barra.waitFor(); await p.waitForTimeout(250); await cabe(barra);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390, "nada sai pelo lado");
+  },
+};
+const nomes = Object.keys(partes).filter((n) => !so || n === so);
+let falhou = false;
+// De três em três: com tudo ao mesmo tempo, a lentidão da máquina vira falha.
+await Promise.all([0, 1, 2].map(async () => {
+  for (let n = nomes.shift(); n; n = nomes.shift())
+    await partes[n]().then(() => console.log("ok   ", n), (e) => { falhou = true; console.log("FALHA", n, e.stack); });
+}));
+if (erros.length) console.log("Erros na página:", erros);
+process.exit(erros.length || falhou ? 1 : 0);
