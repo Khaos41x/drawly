@@ -21,6 +21,7 @@ import {
   useCreateBlockNote,
 } from "@blocknote/react";
 import { Frame, LoaderCircle, SquareKanban, Workflow } from "lucide-react";
+import { createPortal } from "react-dom";
 import { Avatar } from "./Avatar";
 import { CommentCard, NewComment } from "./CommentCard";
 import { documentSchema, type DocumentEditor } from "./documentBlocks";
@@ -35,14 +36,25 @@ import {
   type SlashItem,
   type TextAnchor,
 } from "./DocumentMenus";
+import { AuthorMarks, PeopleMenu, SyncContext } from "./DocumentPeople";
 import { documentImageUrl, storeDocumentImage } from "./lib/cloud";
 import type { Thread } from "./lib/comments";
 import { DocumentSync, matchItems, type Blocks } from "./lib/document";
 import { colorOf } from "./lib/people";
+import { peerCursors, peerSelections } from "./lib/peers";
+import { separateLines, shortcuts } from "./lib/shortcuts";
 import { fold, type Target } from "./lib/search";
 import { when } from "./lib/when";
 import { useStudio } from "./studioContext";
 
+/** Plain text from another program: each line becomes a paragraph. */
+const pastedLines = (event: ClipboardEvent) => {
+  const data = event.clipboardData;
+  if (!data || data.types.some((type) => type !== "text/plain")) return "";
+  const text = data.getData("text/plain");
+  const separated = separateLines(text);
+  return separated === text ? "" : separated;
+};
 const paint = (name: string, ranges: Range[]) => {
   // Marks text without touching the document. Older browsers go without.
   if (typeof Highlight === "undefined") return;
@@ -153,6 +165,8 @@ export interface DocumentPaneProps {
   adding: string;
   onAdded: () => void;
   onRename?: () => void;
+  /** Where the people appear, in the bar above; on the phone there is none. */
+  peopleSlot: HTMLElement | null;
 }
 
 export default function DocumentPane(props: DocumentPaneProps) {
@@ -194,12 +208,14 @@ function DocumentText({
   adding,
   onAdded,
   onRename,
+  peopleSlot,
 }: DocumentPaneProps & { sync: DocumentSync }) {
   const studio = useStudio();
   const { board, userId, people, readOnly, api, theme, mode, openThread } =
     studio;
   const state = useSyncExternalStore(sync.subscribe, sync.getState);
-  const room = people.map((person) => person.id);
+  const { room } = studio;
+  const together = people.map((person) => person.id);
   const scroller = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const [outline, setOutline] = useState<
@@ -208,6 +224,8 @@ function DocumentText({
   const [layout, setLayout] = useState(0);
   const [draft, setDraft] = useState<TextAnchor | null>(null);
   const [blank, setBlank] = useState(false);
+  const [showAuthors, setShowAuthors] = useState(false);
+  const [peeked, setPeeked] = useState<string | null>(null);
   const failed = !sync.ready;
   const me = useMemo(
     () => ({
@@ -220,12 +238,23 @@ function DocumentText({
     }),
     [people, userId],
   );
+  const cursors = useMemo(() => peerCursors(sync.awareness), [sync]);
+  useEffect(() => cursors.listen(), [cursors]);
   const editor: DocumentEditor = useCreateBlockNote(
     withCollaboration({
       schema: documentSchema,
       dictionary: words,
       // It animates every change of block, and the caret slides along.
       disableExtensions: ["previousBlockType"],
+      extensions: [shortcuts(), peerSelections(sync.awareness)],
+      pasteHandler: ({ event, editor, defaultPasteHandler }) => {
+        const text =
+          editor.getTextCursorPosition().block.type !== "codeBlock" &&
+          pastedLines(event);
+        if (!text) return defaultPasteHandler();
+        editor.pasteMarkdown(text);
+        return true;
+      },
       dropCursor: { width: 3, color: false },
       tables: { headers: true, cellBackgroundColor: true },
       uploadFile: (file: File) => storeDocumentImage(board, file),
@@ -235,6 +264,7 @@ function DocumentText({
         provider: { awareness: sync.awareness },
         user: me,
         showCursorLabels: "activity" as const,
+        renderCursor: cursors.render,
       },
     }),
     [sync],
@@ -460,11 +490,19 @@ function DocumentText({
     editor.setTextCursorPosition(here, "end");
     editor.focus();
   };
-  const faces = people.filter((person) => person.id !== userId);
+  const peopleMenu = room && (
+    <PeopleMenu
+      sync={sync}
+      editor={editor}
+      showing={showAuthors}
+      onShow={setShowAuthors}
+      onPeek={setPeeked}
+    />
+  );
   const spotOf = (id: string) => ({ top: spots.get(id) ?? 0 });
   return (
     <div
-      className={`doc-scroll ${mode}`}
+      className={`doc-scroll ${mode} ${showAuthors ? "authors" : ""} ${peeked ? "peeked" : ""}`}
       ref={scroller}
       onMouseDown={writeBelow}
     >
@@ -482,6 +520,7 @@ function DocumentText({
           ))}
         </nav>
       )}
+      {peopleSlot && createPortal(peopleMenu, peopleSlot)}
       <article
         className="doc-page"
         ref={page}
@@ -492,17 +531,8 @@ function DocumentText({
         onCut={(event) => event.stopPropagation()}
       >
         <h1 onDoubleClick={onRename}>{board.titulo}</h1>
-        <p className="doc-by">
-          <Avatar
-            name={people.find((person) => person.id === userId)?.nome ?? "Você"}
-          />
-          {faces.slice(0, 4).map((person) => (
-            <Avatar
-              key={person.id}
-              name={person.nome}
-              color={colorOf(person.id, room)}
-            />
-          ))}
+        <div className="doc-by">
+          {!peopleSlot && peopleMenu}
           <span role="status">
             {state.status === "saving"
               ? "Salvando…"
@@ -512,7 +542,7 @@ function DocumentText({
                   ? state.message
                   : `Editado ${when(sync.savedAt || board.atualizado_em)}`}
           </span>
-        </p>
+        </div>
         {failed ? (
           <button
             className="secondary"
@@ -522,33 +552,45 @@ function DocumentText({
             Tentar de novo
           </button>
         ) : (
-          <CommentContext.Provider value={setDraft}>
-            {readOnly && blank && (
-              <p className="doc-blank">Este documento ainda está vazio.</p>
-            )}
-            <BlockNoteView
-              editor={editor}
-              theme={theme}
-              editable={!readOnly}
-              slashMenu={false}
-              formattingToolbar={false}
-              sideMenu={false}
-              emojiPicker={false}
-            >
-              <SuggestionMenuController
-                triggerCharacter="/"
-                shouldOpen={slashOpens}
-                getItems={slashItems}
-                suggestionMenuComponent={SlashMenu}
-                onItemClick={(item) => item.onItemClick()}
-              />
-              <FormattingToolbarController formattingToolbar={TextToolbar} />
-              <SideMenuController
-                sideMenu={BlockHandle}
-                floatingUIOptions={handlePosition}
-              />
-            </BlockNoteView>
-          </CommentContext.Provider>
+          <SyncContext.Provider value={sync}>
+            <CommentContext.Provider value={setDraft}>
+              {readOnly && blank && (
+                <p className="doc-blank">Este documento ainda está vazio.</p>
+              )}
+              <BlockNoteView
+                editor={editor}
+                theme={theme}
+                editable={!readOnly}
+                slashMenu={false}
+                formattingToolbar={false}
+                sideMenu={false}
+                emojiPicker={false}
+              >
+                <SuggestionMenuController
+                  triggerCharacter="/"
+                  shouldOpen={slashOpens}
+                  getItems={slashItems}
+                  suggestionMenuComponent={SlashMenu}
+                  onItemClick={(item) => item.onItemClick()}
+                />
+                <FormattingToolbarController formattingToolbar={TextToolbar} />
+                <SideMenuController
+                  sideMenu={BlockHandle}
+                  floatingUIOptions={handlePosition}
+                />
+              </BlockNoteView>
+            </CommentContext.Provider>
+          </SyncContext.Provider>
+        )}
+        {!failed && (showAuthors || peeked) && (
+          <AuthorMarks
+            sync={sync}
+            editor={editor}
+            page={page}
+            layout={layout}
+            showing={showAuthors}
+            peeked={peeked}
+          />
         )}
         <div className="doc-comments">
           {pinned
@@ -575,7 +617,7 @@ function DocumentText({
                     color={
                       thread.autor_id === userId
                         ? undefined
-                        : colorOf(thread.autor_id, room)
+                        : colorOf(thread.autor_id, together)
                     }
                   />
                 </button>

@@ -10,6 +10,10 @@ export type MenuItem = {
   danger?: boolean;
   /** Present in menus that choose one value. */
   checked?: boolean;
+  /** Quiet words at the end of the line. */
+  hint?: string;
+  /** Called with true while the mouse or the keyboard is on the item. */
+  onPeek?: (on: boolean) => void;
   onSelect: () => void;
 };
 const gap = 8;
@@ -163,6 +167,13 @@ export function ActionMenu({
                 menu.current?.hidePopover();
                 item.onSelect();
               }}
+              onPointerEnter={() => item.onPeek?.(true)}
+              onPointerLeave={() => item.onPeek?.(false)}
+              onFocus={(event) =>
+                event.currentTarget.matches(":focus-visible") &&
+                item.onPeek?.(true)
+              }
+              onBlur={() => item.onPeek?.(false)}
             >
               {item.icon ? (
                 <item.icon size={16} strokeWidth={1.8} aria-hidden="true" />
@@ -170,6 +181,7 @@ export function ActionMenu({
                 item.lead
               )}
               <span className="truncate">{item.label}</span>
+              {item.hint && <small className="menu-hint">{item.hint}</small>}
               {item.checked && (
                 <Check className="menu-check" size={15} aria-hidden="true" />
               )}

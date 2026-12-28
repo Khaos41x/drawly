@@ -6,6 +6,7 @@ import {
   removeAwarenessStates,
 } from "y-protocols/awareness";
 import * as Y from "yjs";
+import { Authors } from "./authors";
 import { CloudError, createBoard, rpc } from "./cloud";
 import type { Collaboration } from "./collaboration";
 import { fold } from "./search";
@@ -148,6 +149,7 @@ export class DocumentSync {
   private listeners = new Set<() => void>();
   private readonly key: string;
   readonly fragment = this.doc.getXmlFragment("documento");
+  readonly authors: Authors;
   private read: () => Blocks = () => [];
   /** The editor gives the readable form of the current content. */
   readWith(read: () => Blocks) {
@@ -163,6 +165,7 @@ export class DocumentSync {
     private readonly userId: string,
   ) {
     this.key = `drawly-doc:${userId}:${board}`;
+    this.authors = new Authors(this.doc, this.fragment, userId);
     this.doc.on("update", (update: Uint8Array, origin: unknown) => {
       if (origin === "remote") return;
       this.dirty = true;

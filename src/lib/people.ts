@@ -1,5 +1,5 @@
 // One calm color per person, the same everywhere: comments, cursors, avatars.
-const palette = [
+export const palette = [
   "#2f8f5b",
   "#c2571a",
   "#a8326e",

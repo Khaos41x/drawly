@@ -129,6 +129,7 @@ export function Studio({
   const [restoring, setRestoring] = useState<Blocks | null>(null);
   const [adding, setAdding] = useState("");
   const [canvas, setCanvas] = useState<HTMLElement | null>(null);
+  const [peopleSlot, setPeopleSlot] = useState<HTMLElement | null>(null);
   const [preview, setPreview] = useState<AiRequest | null>(null);
   const [news, setNews] = useState(0);
   const { comments, error, reload } = useComments(board.id, news);
@@ -336,7 +337,11 @@ export function Studio({
   return (
     <StudioContext.Provider value={value}>
       {mode !== "quadro" && !phone && (
-        <DocumentBar onBack={onBack} openCount={openCount} />
+        <DocumentBar
+          onBack={onBack}
+          openCount={openCount}
+          peopleRef={setPeopleSlot}
+        />
       )}
       <div className={`studio ${mode} ${phone ? `phone ${phone}` : ""}`}>
         {panel === "diagrama" && (
@@ -355,6 +360,7 @@ export function Studio({
               adding={adding}
               onAdded={added}
               onRename={onRename}
+              peopleSlot={peopleSlot}
             />
           </Suspense>
         )}
@@ -511,9 +517,12 @@ export function StudioButtons() {
 function DocumentBar({
   onBack,
   openCount,
+  peopleRef,
 }: {
   onBack: () => void;
   openCount: number;
+  /** The document fills this place: it knows where each person is writing. */
+  peopleRef: React.Ref<HTMLSpanElement>;
 }) {
   const { board, mode } = useStudio();
   return (
@@ -524,6 +533,7 @@ function DocumentBar({
       <strong className="truncate">{board.titulo}</strong>
       <ModeSwitch />
       <div className="board-controls">
+        <span className="doc-people-slot" ref={peopleRef} />
         {mode === "documento" && <CloudIndicator />}
         <ThemeToggle />
         <StudioButtons />

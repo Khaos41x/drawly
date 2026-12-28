@@ -559,6 +559,8 @@ small:where(:not(.excalidraw *), .canvas-kanban *) {
   box-shadow: var(--shadow);
 }
 .action-menu:popover-open {
+  /* As a line of buttons, the width would be the sum of all of them. */
+  display: grid;
   transition:
     opacity 130ms var(--ease-out),
     scale 160ms var(--ease-out);
@@ -609,6 +611,13 @@ small:where(:not(.excalidraw *), .canvas-kanban *) {
 }
 .menu-check {
   margin-left: auto;
+}
+.menu-hint {
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
 }
 .select {
   justify-content: flex-start;

@@ -40,6 +40,16 @@ const stamp = (e: ExcalidrawElement) => `${e.version}:${e.versionNonce}`;
 /** Messages of the document and the comments, carried by the board's room. */
 const topics = ["doc", "doc-cursor", "documento", "comentarios"] as const;
 export type Topic = (typeof topics)[number];
+/** The outline around what another person selected on the board. */
+export const selectionFrom = (ids: unknown): Record<string, true> =>
+  Array.isArray(ids)
+    ? Object.fromEntries(
+        ids
+          .filter((id): id is string => typeof id === "string")
+          .slice(0, 200)
+          .map((id) => [id, true]),
+      )
+    : {};
 type Listener = (payload: Record<string, unknown> | null) => void;
 
 export class Collaboration {
@@ -58,6 +68,9 @@ export class Collaboration {
   private refreshing = false;
   private stopped = false;
   private cursorAt = 0;
+  private place = { x: 0, y: 0 };
+  private selected = "";
+  private selectionTimer: ReturnType<typeof setTimeout> | undefined;
   private revision = 0;
   private reloadFailures = 0;
   private durableFiles = new Set<string>();
@@ -214,10 +227,6 @@ export class Collaboration {
         const member = this.room.participantes.find(
           (p) => p.id === payload.user,
         )!;
-        const color = colorOf(
-          member.id,
-          this.room.participantes.map((p) => p.id),
-        );
         this.collaborators.set(payload.session as SocketId, {
           id: payload.user,
           username: member.nome,
@@ -227,10 +236,8 @@ export class Collaboration {
             tool: "pointer",
           },
           button: payload.button === "down" ? "down" : "up",
-          color: {
-            background: color,
-            stroke: color,
-          },
+          selectedElementIds: selectionFrom(payload.selected),
+          color: this.colorFor(member.id),
         });
         this.api?.updateScene({
           collaborators: new Map(this.collaborators),
@@ -258,6 +265,7 @@ export class Collaboration {
             this.collaborators.set(key as SocketId, {
               id: member.id,
               username: member.nome,
+              color: this.colorFor(member.id),
             });
         }
         for (const key of this.collaborators.keys())
@@ -389,6 +397,14 @@ export class Collaboration {
     if (changed) this.scheduleFlush();
     return changed;
   }
+  /** The same color as in the document, the comments and the avatars. */
+  private colorFor(id: string) {
+    const color = colorOf(
+      id,
+      this.room?.participantes.map((person) => person.id),
+    );
+    return { background: color, stroke: color };
+  }
   private sendInterval() {
     // About 40 transient deliveries/s per room at full activity, including
     // sender fan-out. Other rooms and durable events also consume Free quotas.
@@ -448,16 +464,36 @@ export class Collaboration {
       !navigator.onLine
     )
       return;
+    this.place = { x: payload.pointer.x, y: payload.pointer.y };
+    this.sendCursor(payload.button);
+  };
+  private sendCursor(button: "down" | "up") {
     this.cursorAt = Date.now();
     void this.channel
-      .httpSend("cursor", {
+      ?.httpSend("cursor", {
         session: this.sessionId,
         user: this.userId,
-        pointer: payload.pointer,
-        button: payload.button,
+        pointer: this.place,
+        button,
+        selected: this.selected ? this.selected.split(",") : [],
       })
       .catch(() => undefined);
-  };
+  }
+  /** The others see what this person selected, even with the mouse still. */
+  select({ selectedElementIds }: AppState) {
+    if (this.stopped || this.room?.permissao === "visualizador") return;
+    const selected = Object.keys(selectedElementIds)
+      .filter((id) => selectedElementIds[id])
+      .slice(0, 200)
+      .join();
+    if (selected === this.selected) return;
+    this.selected = selected;
+    this.selectionTimer ??= this.later(() => {
+      this.selectionTimer = undefined;
+      if (this.channel && !this.stopped && navigator.onLine)
+        this.sendCursor("up");
+    }, this.sendInterval());
+  }
   private later(fn: () => void, delay: number) {
     const timer = setTimeout(() => {
       this.timers.delete(timer);

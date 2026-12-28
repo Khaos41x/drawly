@@ -66,6 +66,8 @@ import { documentSchema, type DocumentEditor } from "./documentBlocks";
 import { diagramFromText } from "./lib/diagram";
 import { putDiagram, showElements } from "./lib/diagramScene";
 import type { Anchor } from "./lib/comments";
+import { BlockAuthors } from "./DocumentPeople";
+import { copyOf } from "./lib/shortcuts";
 import { useStudio } from "./studioContext";
 
 export type TextAnchor = Extract<Anchor, { bloco: string }>;
@@ -409,11 +411,6 @@ function TextActions() {
   );
 }
 
-type AnyBlock = { id?: string; children?: AnyBlock[] };
-const copyOf = ({ id: _id, children, ...block }: AnyBlock): AnyBlock => {
-  void _id;
-  return { ...block, children: children?.map(copyOf) };
-};
 function DuplicateItem() {
   const Item = useComponentsContext()!.Generic.Menu.Item;
   const editor = useBlockNoteEditor(documentSchema);
@@ -426,7 +423,7 @@ function DuplicateItem() {
     <Item
       className="bn-menu-item"
       onClick={() => {
-        editor.insertBlocks([copyOf(block) as NewBlock], block, "after");
+        editor.insertBlocks([copyOf(block)], block, "after");
       }}
     >
       <Labelled icon={Copy}>Duplicar</Labelled>
@@ -457,6 +454,7 @@ function BlockMenu() {
       <RemoveBlockItem>
         <Labelled icon={Trash2}>Excluir</Labelled>
       </RemoveBlockItem>
+      <BlockAuthors />
     </DragHandleMenu>
   );
 }

@@ -9,3 +9,4 @@ await cp(source, target, { recursive: true });
 console.log("Fontes do editor copiadas para public/excalidraw-assets/fonts.");
 
 await import("./patch-editor-reserve.mjs");
+await import("./patch-editor-colors.mjs");

@@ -83,7 +83,7 @@
 .doc-by .avatar + .avatar {
   margin-left: -6px;
 }
-.doc-by > span:last-child {
+.doc-by > * + span:last-child {
   margin-left: 10px;
 }
 .doc-blank {
@@ -473,49 +473,177 @@
   transition: none;
 }
 
-/* On a blank page, someone else's position is not in any line yet, and drawing
-   it would push the text down. */
-.doc-page .bn-collaboration-cursor__base:not(.bn-inline-content *) {
+/* Someone else's cursor. Only the name fades: the bar goes where the text is. */
+.doc-page .doc-peer {
+  position: relative;
+  word-break: normal;
+}
+/* On a blank page, their position is not in any line yet, and drawing it would
+   push the text down. */
+.doc-page .doc-peer:not(.bn-inline-content *) {
   display: none;
 }
-/* Someone else's cursor. Only the name fades: the bar goes where the text is. */
-.doc-page .bn-collaboration-cursor__base .bn-collaboration-cursor__caret {
-  top: 0;
-  bottom: 0;
+.doc-page .doc-peer::before {
+  content: "";
+  position: absolute;
+  top: calc((1em - 1lh) / 2 + 0.12em);
+  bottom: calc((1em - 1lh) / 2 + 0.12em);
   left: -1px;
   width: 2px;
   border-radius: 1px;
+  background: var(--peer);
 }
-.doc-page .bn-collaboration-cursor__caret::before {
+/* A wider place for the mouse to find it. */
+.doc-page .doc-peer::after {
   content: "";
   position: absolute;
-  inset: 0 -5px;
+  inset: -4px -6px;
 }
-.doc-page .bn-collaboration-cursor__base .bn-collaboration-cursor__label,
-.doc-page
-  .bn-collaboration-cursor__base[data-active]
-  .bn-collaboration-cursor__label {
-  top: auto;
-  bottom: 100%;
-  left: 0;
+.doc-peer-name {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + (1lh - 1em) / 2 - 0.2em);
+  left: -1px;
   max-width: 180px;
-  max-height: none;
   padding: 0 6px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   border-radius: 6px 6px 6px 0;
-  color: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 18px;
+  background: var(--peer);
+  color: #fff;
+  font: 600 11px/18px var(--font);
   letter-spacing: 0;
+  pointer-events: none;
+  user-select: none;
   opacity: 0;
   transition: opacity 150ms;
 }
-.doc-page
-  .bn-collaboration-cursor__base[data-active]
-  .bn-collaboration-cursor__label {
+.doc-peer[data-active] .doc-peer-name {
   opacity: 1;
+}
+/* Someone else's selection: the whole line, like one's own. The library writes
+   its own color on the same element. */
+.doc-page :is(.doc-peer-text, .doc-peer-line) {
+  --peer-soft: color-mix(in srgb, var(--peer) 18%, transparent);
+}
+:root[data-theme="dark"] .doc-page :is(.doc-peer-text, .doc-peer-line) {
+  --peer-soft: color-mix(in srgb, var(--peer) 45%, transparent);
+}
+.doc-page .doc-peer-text {
+  padding-block: calc((1lh - 1.21em) / 2);
+  background: var(--peer-soft) !important;
+}
+.doc-page .doc-peer-line .bn-inline-content {
+  flex: none;
+  min-width: 8px !important;
+  background: var(--peer-soft);
+}
+.doc-page .doc-peer-block > * {
+  border-radius: var(--doc-radius);
+  outline: 2px solid var(--peer);
+  outline-offset: 3px;
+}
+
+/* People, in the bar */
+.doc-people-slot:empty {
+  display: none;
+}
+.doc-people {
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+}
+/* The bar already shows who is here. */
+.studio.dividido .UserList {
+  display: none;
+}
+.excalidraw .UserList .Avatar {
+  color: #fff;
+}
+.doc-by .doc-people {
+  margin-left: -6px;
+}
+.doc-by > .action-menu + span {
+  margin-left: 4px;
+}
+.doc-people .avatar {
+  box-shadow: none;
+}
+.doc-people .avatar + .avatar {
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.doc-people:hover {
+  background: var(--tint);
+}
+.doc-people .avatar {
+  animation: doc-arrive 180ms var(--ease-out);
+}
+@keyframes doc-arrive {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+.action-menu .avatar {
+  width: 22px;
+  height: 22px;
+  margin-inline: -3px;
+  font-size: 10px;
+}
+
+/* Who wrote each part */
+::highlight(doc-autor-eu) {
+  text-decoration: underline 2px var(--ink);
+}
+/* Dimmed words stay readable where someone has a selection. */
+.doc-scroll.peeked .doc-peer-text {
+  background: none !important;
+}
+::highlight(doc-outros) {
+  color: color-mix(in srgb, var(--ink) 26%, var(--bg));
+}
+.doc-author {
+  position: absolute;
+  left: 6px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--peer);
+  animation: doc-appear 160ms;
+  transition: opacity 150ms;
+}
+.doc-author[data-dim="true"] {
+  opacity: 0.2;
+}
+.doc-author span {
+  position: absolute;
+  right: 12px;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 28px;
+}
+.doc-scroll.dividido .doc-author {
+  left: 44px;
+}
+.doc-undated {
+  margin-top: 32px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.doc-written {
+  max-width: 220px;
+  margin: 6px 0 0;
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 /* The "/" menu */
@@ -858,6 +986,11 @@
 ::highlight(doc-busca) {
   background: #ffe066;
   color: #1d1d1f;
+}
+
+/* Phone, and the page beside the board: the line stays, the name does not fit. */
+:is(.doc-scroll.dividido, .studio.phone) .doc-author span {
+  display: none;
 }
 
 /* Phone */

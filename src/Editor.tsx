@@ -399,7 +399,14 @@ export default function Editor({
         void cache(currentSnapshot()!, true);
     };
     const shortcut = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      // In the text, with Shift, it strikes the words through.
+      const strike =
+        event.shiftKey && (event.target as Element).closest?.(".bn-editor");
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === "s" &&
+        !strike
+      ) {
         event.preventDefault();
         event.stopImmediatePropagation();
         void saveRef.current();
@@ -425,6 +432,7 @@ export default function Editor({
       appState: AppState,
       files: BinaryFiles,
     ) => {
+      collaboration.current?.select(appState);
       // These are the exported appState fields exported by the pinned official
       // package. Selection, pointer, zoom and tool changes do not serialize a scene.
       const signature = JSON.stringify([

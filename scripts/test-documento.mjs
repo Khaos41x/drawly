@@ -24,7 +24,7 @@ const blocos = (p) => p.locator(".bn-editor").evaluate((e) => {
   const tudo = [...e.querySelectorAll(".bn-block-content")].map((b) => {
     let nivel = -1; for (let n = b; n !== e; n = n.parentElement) if (n.classList.contains("bn-block-group")) nivel++;
     const tipo = b.dataset.contentType, copia = (b.querySelector(".bn-inline-content") ?? b).cloneNode(true);
-    copia.querySelectorAll?.(".bn-collaboration-cursor__base").forEach((n) => n.remove());
+    copia.querySelectorAll?.(".doc-peer").forEach((n) => n.remove());
     return `${nomes[tipo] ?? tipo}${tipo === "heading" ? b.dataset.level ?? 1 : ""}:${nivel}:${copia.textContent.replaceAll("\u2060", "")}`;
   });
   while (tudo.at(-1) === "p:0:") tudo.pop();
@@ -105,7 +105,7 @@ const partes = {
   async juntos() {
     const id = await novo("Juntos"), [ana, bia] = await Promise.all([abrir("ana", id), abrir("bia", id)]); await Promise.all([pronto(ana), pronto(bia)]); await ana.waitForTimeout(1500);
     await ana.locator(".bn-editor").click(); await ana.keyboard.type("Oi, pessoal", { delay: 40 }); await igual(bia, ["p:0:Oi, pessoal"], "o texto chega");
-    const cursor = bia.locator(".bn-collaboration-cursor__base"); await cursor.waitFor({ state: "attached" }); assert.equal(await cursor.count(), 1, "um cursor só");
+    const cursor = bia.locator(".doc-peer"); await cursor.waitFor({ state: "attached" }); assert.equal(await cursor.count(), 1, "um cursor só");
     assert.equal(await cursor.evaluate((e) => { const antes = document.createRange(); antes.setStart(e.closest(".bn-inline-content"), 0); antes.setEndBefore(e); return antes.toString().replaceAll("\u2060", ""); }), "Oi, pessoal", "o cursor fica depois da última letra");
     await bia.locator(".bn-editor").click(); await bia.keyboard.press("Control+End"); await bia.keyboard.press("Enter"); await Promise.all([ana.keyboard.type(" da loja", { delay: 30 }), bia.keyboard.type("Tudo certo", { delay: 30 })]);
     for (const p of [ana, bia]) await igual(p, ["p:0:Oi, pessoal da loja", "p:0:Tudo certo"], "as duas escrevem juntas");
@@ -114,6 +114,42 @@ const partes = {
     for (let i = 0; i < 40 && salvo !== "Oi, pessoal da loja\nTudo certo"; i++) { await bia.waitForTimeout(250); salvo = (await cliente.from("documentos").select("texto").eq("quadro_id", id).maybeSingle()).data?.texto; }
     assert.equal(salvo, "Oi, pessoal da loja\nTudo certo", "o texto das duas foi salvo"); await bia.reload(); await pronto(bia);
     await igual(bia, ["p:0:Oi, pessoal da loja", "p:0:Tudo certo"], "e volta ao abrir de novo");
+  },
+  async atalhos() {
+    const p = await abrir("ana", await novo("Atalhos")); await pronto(p); const k = p.keyboard; await p.locator(".bn-editor").click();
+    const html = () => p.locator(".bn-editor .bn-inline-content").first().evaluate((e) => e.innerHTML.replace(/<br[^>]*>|<img[^>]*>/g, "").replace(/ (?!href)[\w-]+="[^"]*"/g, ""));
+    for (const [digita, esperado] of [["***x*** y", "<strong><em>x</em></strong> y"], ["~x~ y", "<s>x</s> y"], ["(**x**)", "(<strong>x</strong>)"], ["[x](https://e.com/a) y", '<a href="https://e.com/a">x</a> y'], ["[x](javascript:alert(1)) y", "[x](javascript:alert(1)) y"], ["a -> b", "a → b"], ["2*3*4 nome_de_x", "2*3*4 nome_de_x"]]) {
+      await k.type(digita); await p.waitForTimeout(60); assert.equal(await html(), esperado, digita); await limpar(p);
+    }
+    for (const [tecla, tipo] of [["1", "h1"], ["2", "h2"], ["3", "h3"], ["4", "tarefa"], ["5", "li"], ["6", "ol"], ["8", "código"], ["0", "p"]]) { await k.press(`Control+Shift+${tecla}`); await k.type("x"); await igual(p, [`${tipo}:0:x`], `Ctrl+Shift+${tecla}`); await limpar(p); }
+    await k.type("1) x"); await igual(p, ["ol:0:x"], "1)"); await limpar(p);
+    await k.press("Control+Shift+S"); await k.type("x"); assert.equal(await html(), "<s>x</s>"); await limpar(p);
+    await k.type("[] x"); await k.press("Control+Enter"); assert.equal(await p.locator(".bn-editor input[type=checkbox]").isChecked(), true, "Ctrl+Enter marca"); await k.press("Control+Enter"); assert.equal(await p.locator(".bn-editor input[type=checkbox]").isChecked(), false);
+    await k.press("Control+d"); await k.type("2"); await igual(p, ["tarefa:0:x", "tarefa:0:x2"], "Ctrl+D duplica e segue na cópia"); await limpar(p);
+    await colar(p, "linha um\nlinha dois"); await igual(p, ["p:0:linha um", "p:0:linha dois"], "cada linha colada é um parágrafo");
+  },
+  async pessoas() {
+    const id = await novo("Pessoas"), [ana, bia] = await Promise.all([abrir("ana", id, { modo: "dividido" }), abrir("bia", id, { modo: "dividido" })]); await Promise.all([pronto(ana), pronto(bia)]); await ana.waitForTimeout(1500);
+    const cor = "rgb(179, 55, 47)", k = ana.keyboard;
+    await ana.locator(".bn-editor").click(); await k.type("Primeira frase"); await k.press("Enter"); await k.press("Enter"); await k.type("Terceira"); await igual(bia, ["p:0:Primeira frase", "p:0:", "p:0:Terceira"], "chega");
+    for (let i = 0; i < 2; i++) await k.press("Shift+ArrowUp"); await k.press("Shift+Home");
+    await bia.waitForFunction(() => document.querySelector(".doc-peer-text")?.textContent === "Primeira frase"); const marca = await bia.locator(".doc-peer-text").evaluateAll((l) => l.map((e) => [e.textContent, e.style.getPropertyValue("--peer"), getComputedStyle(e).backgroundColor]));
+    assert.deepEqual(marca.map(([t]) => t), ["Primeira frase", "Terceira"]); assert.ok(marca.every(([, c, f]) => c === "#b3372f" && !/, 0\)$|transparent/.test(f)), "seleção na cor dela");
+    assert.ok((await bia.locator(".doc-peer-line .bn-inline-content").boundingBox()).width >= 8, "a linha vazia também aparece");
+    assert.equal(await bia.locator(".doc-people .avatar").first().evaluate((e) => getComputedStyle(e).backgroundColor), cor, "mesma cor no avatar");
+    // O mesmo no quadro: o cursor desenhado tem a cor da pessoa.
+    const quadro = await ana.locator(".excalidraw canvas.interactive").boundingBox(); await ana.mouse.move(quadro.x + 300, quadro.y + 500); await ana.mouse.move(quadro.x + 310, quadro.y + 510);
+    await bia.waitForFunction(() => { const c = document.querySelector(".excalidraw canvas.interactive"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 179 && d[i + 1] === 55 && d[i + 2] === 47 && d[i + 3] === 255) n++; return n > 60; }, null, { timeout: 9000 });
+    // Selecionar uma forma faz o contorno dela aparecer na cor da pessoa, com o cursor parado.
+    const tinta = () => bia.evaluate(() => { const c = document.querySelector(".excalidraw canvas.interactive"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 140 && d[i + 1] < 110 && d[i + 2] < 110 && d[i + 3] > 60) n++; return n; });
+    const antes = await tinta(); await ana.locator(".excalidraw [data-testid=toolbar-rectangle]").first().dispatchEvent("click"); await ana.mouse.move(quadro.x + 200, quadro.y + 200); await ana.mouse.down(); await ana.mouse.move(quadro.x + 420, quadro.y + 380, { steps: 4 }); await ana.mouse.up(); await ana.waitForTimeout(1500); assert.ok((await tinta()) > antes + 100, `contorno na cor dela: ${antes} → ${await tinta()}`);
+    // Autoria: escrever no meio, dividir o texto do outro e desfazer.
+    await bia.getByText("Primeira frase").click(); const b = bia.keyboard; await bia.waitForTimeout(200); await b.press("Home"); for (let i = 0; i < 8; i++) await b.press("ArrowRight"); await b.type(" boa"); await b.press("Enter"); await igual(bia, ["p:0:Primeira boa", "p:0: frase", "p:0:", "p:0:Terceira"], "dividiu");
+    await bia.locator(".doc-people").click(); await bia.getByRole("menuitemradio", { name: "Mostrar quem escreveu" }).click(); await bia.locator(".doc-author").first().waitFor();
+    const autores = () => bia.locator(".doc-author span").allTextContents(), sublinhado = () => bia.evaluate(() => [...CSS.highlights].filter(([n]) => n.startsWith("doc-autor")).map(([n, r]) => `${n}:${[...r].join("|")}`));
+    assert.deepEqual(await autores(), ["Ana"], "dividir não muda o autor"); assert.deepEqual(await sublinhado(), ["doc-autor-eu:boa"], "só o que é de outra pessoa ganha sublinhado");
+    await bia.locator(".doc-people").click(); await bia.getByRole("menuitem", { name: "Você" }).hover(); await bia.waitForFunction(() => CSS.highlights.get("doc-outros")?.size > 1); await b.press("Escape");
+    await bia.waitForTimeout(2500); await bia.reload(); await pronto(bia); await bia.locator(".doc-people").click(); await bia.getByRole("menuitemradio", { name: "Mostrar quem escreveu" }).click(); await bia.locator(".doc-author").first().waitFor(); assert.deepEqual(await autores(), ["Ana"], "a autoria foi salva"); assert.deepEqual(await sublinhado(), ["doc-autor-eu:boa"]);
   },
   async estados() {
     const id = await novo("Estados"), p = await abrir("ana", id); await pronto(p); await p.locator(".bn-editor").click(); await p.keyboard.type("Antes"); await p.waitForTimeout(2500);
