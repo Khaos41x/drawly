@@ -1,7 +1,8 @@
+import { withParts } from "./lib/excerpt";
+import { Drawing } from "./Drawing";
 import { useEffect, useRef, useState } from "react";
 import { BlockNoteSchema, defaultBlockSpecs } from "@blocknote/core";
 import { createReactBlockSpec } from "@blocknote/react";
-import { exportScene } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFiles } from "@excalidraw/excalidraw/types";
 import { ArrowUpRight } from "lucide-react";
@@ -11,46 +12,6 @@ import { buildDiagram, putDiagram, showElements } from "./lib/diagramScene";
 import { friendlyError } from "./lib/supabase";
 import { useStudio } from "./studioContext";
 
-type Shown = Parameters<typeof exportScene>[0]["data"]["elements"];
-function Drawing({
-  elements,
-  files,
-  label,
-}: {
-  elements: readonly ExcalidrawElement[];
-  files: BinaryFiles;
-  label: string;
-}) {
-  const { theme } = useStudio();
-  const holder = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let alive = true;
-    const shown = elements.filter((element) => !element.isDeleted);
-    if (!shown.length) {
-      holder.current?.replaceChildren();
-      return;
-    }
-    void exportScene({
-      type: "svg",
-      data: { elements: shown as Shown, files },
-      config: { canvasBackgroundColor: false, theme, padding: 16 },
-    }).then((svg) => {
-      if (!alive) return;
-      svg.removeAttribute("height");
-      const width = Number(svg.viewBox.baseVal.width);
-      svg.setAttribute("width", "100%");
-      svg.style.maxWidth = `${width}px`;
-      holder.current?.replaceChildren(svg);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [elements, files, theme]);
-  return (
-    <div className="doc-drawing" role="img" aria-label={label} ref={holder} />
-  );
-}
-
 const kanban = createReactBlockSpec(
   {
     type: "kanban",
@@ -59,7 +20,7 @@ const kanban = createReactBlockSpec(
   },
   {
     render: function KanbanBlock({ block, editor }) {
-      const { board, userId, people, readOnly, onOpenBoard } = useStudio();
+      const { board, people, readOnly, onOpenBoard } = useStudio();
       const [error, setError] = useState("");
       const started = useRef(false);
       const id = block.props.kanban;
@@ -78,7 +39,6 @@ const kanban = createReactBlockSpec(
           {id && (
             <KanbanBoard
               id={id}
-              userId={userId}
               people={people}
               readOnly={readOnly}
               onOpenBoard={onOpenBoard}
@@ -98,7 +58,7 @@ const diagrama = createReactBlockSpec(
   },
   {
     render: function DiagramBlock({ block, editor }) {
-      const { api, readOnly, setMode } = useStudio();
+      const { api, readOnly, setMode, theme } = useStudio();
       const text = block.props.texto;
       const [writing, setWriting] = useState(!text);
       const [drawing, setDrawing] = useState<{
@@ -128,7 +88,11 @@ const diagrama = createReactBlockSpec(
       return (
         <figure className="doc-figure" contentEditable={false}>
           {drawing && (
-            <Drawing {...drawing} label={`Diagrama: ${text.slice(0, 200)}`} />
+            <Drawing
+              theme={theme}
+              {...drawing}
+              label={`Diagrama: ${text.slice(0, 200)}`}
+            />
           )}
           {writing && !readOnly && (
             <textarea
@@ -177,20 +141,6 @@ const diagrama = createReactBlockSpec(
   },
 );
 
-/** Selected pieces with everything that belongs to them. */
-export function withParts(
-  elements: readonly ExcalidrawElement[],
-  ids: Set<string>,
-) {
-  return elements.filter(
-    (element) =>
-      ids.has(element.id) ||
-      (element.type === "text" &&
-        !!element.containerId &&
-        ids.has(element.containerId)) ||
-      (!!element.frameId && ids.has(element.frameId)),
-  );
-}
 const trecho = createReactBlockSpec(
   {
     type: "trecho",
@@ -199,7 +149,7 @@ const trecho = createReactBlockSpec(
   },
   {
     render: function ExcerptBlock({ block }) {
-      const { api, setMode } = useStudio();
+      const { api, setMode, theme } = useStudio();
       const [shown, setShown] = useState<{
         elements: ExcalidrawElement[];
         files: BinaryFiles;
@@ -241,6 +191,7 @@ const trecho = createReactBlockSpec(
         <figure className="doc-figure" contentEditable={false}>
           {shown?.elements.length ? (
             <Drawing
+              theme={theme}
               elements={shown.elements}
               files={shown.files}
               label={block.props.titulo || "Trecho do quadro"}

@@ -1,3 +1,4 @@
+import { Scene } from "./Art";
 import { useEffect, useState } from "react";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { Eye, EyeOff, Layers, Lock, LockOpen } from "lucide-react";
@@ -120,9 +121,9 @@ export function LayersPanel() {
     <SidePanel title="Camadas da foto" onClose={() => setPanel(null)}>
       <div className="panel-scroll">
         {!layers.size && (
-          <p className="panel-hint">
-            Selecione uma foto do quadro e toque em Separar em camadas.
-          </p>
+          <Scene small art="foto" title="Escolha uma foto">
+            <p>Selecione uma foto do quadro e toque em Separar em camadas.</p>
+          </Scene>
         )}
         <ul className="layer-list">
           {[...layers].map(([name, parts]) => {

@@ -64,4 +64,16 @@ await render(
   630,
   `${dir}/og-space.png`,
 );
+const scene = readFileSync("public/identidade/artes/apresentar.webp").toString(
+  "base64",
+);
+await render(
+  `<style>
+  body{background:#fff;display:flex;align-items:center;justify-content:center;gap:64px;font-family:"Segoe UI Variable Display","Segoe UI",system-ui}
+  .cena{width:520px}div{width:400px}.nome{width:300px;margin-left:-36px}p{font-size:34px;line-height:1.3;letter-spacing:-.015em;color:#6e6e73;margin-top:22px}
+</style><img class="cena" src="data:image/webp;base64,${scene}"><div><img class="nome" src="data:image/png;base64,${wordmark}"><p>Alguém mostrou<br>isto para você.</p></div>`,
+  1200,
+  630,
+  `${dir}/og-nota.png`,
+);
 await browser.close();

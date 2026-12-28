@@ -1,7 +1,7 @@
+import { Scene } from "./Art";
 import { useState } from "react";
 import { Avatar } from "./Avatar";
 import { pieces, type useInbox } from "./lib/comments";
-import { colorOf } from "./lib/people";
 import { when } from "./lib/when";
 
 export function InboxPage({
@@ -36,7 +36,7 @@ export function InboxPage({
           {items.map((item) => (
             <li key={item.id}>
               <button onClick={() => onOpen(item.quadro_id, item.conversa)}>
-                <Avatar name={item.autor} color={colorOf(item.autor_id)} />
+                <Avatar id={item.autor_id} name={item.autor} />
                 <span>
                   <span className="inbox-meta">
                     <strong>{item.autor}</strong> em {item.quadro}
@@ -63,17 +63,17 @@ export function InboxPage({
         </ul>
       ) : (
         items && (
-          <div className="empty-state">
-            <h2>
-              {resolved
-                ? "Nada resolvido ainda"
-                : "Ninguém está esperando você"}
-            </h2>
+          <Scene
+            art="comentario"
+            title={
+              resolved ? "Nada resolvido ainda" : "Ninguém está esperando você"
+            }
+          >
             <p>
-              Quando alguém escrever @ e o seu nome num quadro, ou responder uma
-              conversa sua, aparece aqui.
+              Quando alguém comentar num quadro seu, escrever @ e o seu nome ou
+              responder uma conversa sua, aparece aqui.
             </p>
-          </div>
+          </Scene>
         )
       )}
     </div>

@@ -6,11 +6,9 @@ import { KanbanBoard, type BoardLink, type Person } from "./KanbanBoard";
 import { PhoneKanban } from "./PhoneKanban";
 import { usePhone } from "./lib/phone";
 import { putAway, rename, useKanban, type KanbanInfo } from "./lib/kanban";
-import { colorOf } from "./lib/people";
 
 export function KanbanPage({
   id,
-  userId,
   place,
   people,
   boards,
@@ -21,7 +19,6 @@ export function KanbanPage({
   onBack,
 }: {
   id: string;
-  userId: string;
   place?: string;
   people: Person[];
   boards: BoardLink[];
@@ -107,17 +104,7 @@ export function KanbanPage({
                     title={person.nome}
                     onClick={() => setOnly(only === person.id ? "" : person.id)}
                   >
-                    <Avatar
-                      name={person.nome}
-                      color={
-                        person.id === userId
-                          ? undefined
-                          : colorOf(
-                              person.id,
-                              people.map((item) => item.id),
-                            )
-                      }
-                    />
+                    <Avatar id={person.id} name={person.nome} />
                   </button>
                 ))}
               </div>
@@ -152,7 +139,6 @@ export function KanbanPage({
       )}
       <KanbanBoard
         id={id}
-        userId={userId}
         people={people}
         boards={boards}
         only={only}

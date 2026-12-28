@@ -1,23 +1,26 @@
+import { facePicture, useFace } from "./lib/faces";
+
 export function Avatar({
+  id,
   name,
   offline,
   color,
 }: {
+  id: string;
   name: string;
   offline?: boolean;
-  /** Left out for the person using the screen, who is always black. */
+  /** The color of their cursor, where it helps to tell who is who. */
   color?: string;
 }) {
   return (
     <span
       className={offline ? "avatar offline" : "avatar"}
-      style={
-        color && !offline ? { background: color, color: "#fff" } : undefined
-      }
-      title={offline ? name : `${name} · online`}
+      style={color ? ({ "--peer": color } as React.CSSProperties) : undefined}
+      data-peer={color ? "" : undefined}
+      title={name}
       aria-hidden="true"
     >
-      {name.trim().slice(0, 1).toLocaleUpperCase("pt-BR")}
+      <img src={facePicture(useFace(id))} alt="" draggable={false} />
     </span>
   );
 }

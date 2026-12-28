@@ -67,6 +67,7 @@ export function diferenca(antes, depois) {
       .filter((e) => base.has(e.id) && base.get(e.id).version !== e.version)
       .map((elemento) => ({ antes: base.get(elemento.id), elemento })),
     apagar: [...base.keys()].filter((id) => !vivos.has(id)),
+    apagados: [...base.values()].filter((e) => !vivos.has(e.id)),
   };
 }
 export const temProposta = (p) => Boolean(p && (p.adicionar.length || p.mudar.length || p.apagar.length || p.kanban.length || p.kanbans.length || p.documento || p.camadas));

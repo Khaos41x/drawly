@@ -10,7 +10,7 @@
 - [SQL PostgreSQL completo](entrega/Banco.sql) · [Migrations incrementais](supabase/migrations) · [Dicionário de dados](docs/dicionario-dados.md)
 - **[Aplicação funcionando](https://usedrawly.vercel.app)** — acesso pelo GitHub; quadros privados.
 
-O pacote acadêmico em `entrega/` é de 04/12/2026 e descreve seis tabelas; as migrations de 15/12 acrescentam `participantes_pasta` e `convites_pasta`, e a de 16/12 acrescenta `amizades`, `convites_amizade`, `estudos` e `timers_pasta`, e a de 27/12 (Drawly 2.0) acrescenta `documentos`, `versoes_quadro`, `kanbans`, `comentarios`, `mencoes`, `pedidos_ia` e `repositorios_quadro`; todas ainda fora do PDF, do DER e do Banco.sql.
+O pacote acadêmico em `entrega/` é de 04/12/2026 e descreve seis tabelas; as migrations de 15/12 acrescentam `participantes_pasta` e `convites_pasta`, e a de 16/12 acrescenta `amizades`, `convites_amizade`, `estudos` e `timers_pasta`, e a de 27/12 (Drawly 2.0) acrescenta `documentos`, `versoes_quadro`, `kanbans`, `comentarios`, `mencoes`, `pedidos_ia` e `repositorios_quadro`, e a de 29/12 (Drawly 4.0) acrescenta `paginas_publicas`; todas ainda fora do PDF, do DER e do Banco.sql.
 
 O modelo entregue possui seis tabelas de domínio e depende da identidade gerenciada pelo Supabase Auth. O SQL inclui estrutura, constraints, índices, funções e políticas de segurança; requer Supabase/PostgreSQL com Auth, Storage e Realtime. Não executar os stubs locais de testes na nuvem. Evidências e distinção entre testes locais/remotos em [PROGRESS.md](PROGRESS.md); desempenho em [PERFORMANCE.md](PERFORMANCE.md). Credenciais administrativas e dados privados não fazem parte da entrega.
 
@@ -83,7 +83,7 @@ As versões anteriores em outputs são registros históricos, não a entrega atu
 
 ## Limites e recuperação
 
-Compartilhamento privado e colaboração habilitados; sem histórico de versões, equipes ou cobrança. Arquivos até 10 MiB; imagens registradas somam até 50 MiB por quadro, contando hashes distintos. Imagens retiradas da cena permanecem até excluir o quadro, para preservar recuperação/undo. Cenas sem bytes até 5 MiB; importação até 100 MiB.
+Compartilhamento privado e colaboração habilitados, com histórico de versões, Spaces e link público só para leitura; sem cobrança. Arquivos até 10 MiB; imagens registradas somam até 50 MiB por quadro, contando hashes distintos. Imagens retiradas da cena permanecem até excluir o quadro, para preservar recuperação/undo. Cenas sem bytes até 5 MiB; importação até 100 MiB.
 
 Somente “Todas as alterações salvas.” confirma nuvem. Rascunhos locais complementam recuperação; apagar dados do navegador antes da sincronização pode apagá-los. Duas abas com revisão diferente geram conflito; salvar cópia preserva o conteúdo. Exportar `.excalidraw` permite guardar backup fora do site.
 

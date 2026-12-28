@@ -1,3 +1,4 @@
+import { Scene } from "./Art";
 import {
   useEffect,
   useMemo,
@@ -229,7 +230,6 @@ function DocumentText({
     studio;
   const state = useSyncExternalStore(sync.subscribe, sync.getState);
   const { room } = studio;
-  const together = people.map((person) => person.id);
   const scroller = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const [outline, setOutline] = useState<
@@ -241,6 +241,20 @@ function DocumentText({
   const [showAuthors, setShowAuthors] = useState(false);
   const [peeked, setPeeked] = useState<string | null>(null);
   const failed = !sync.ready;
+  // The bar only repeats the title once it scrolled out of the page.
+  useEffect(() => {
+    const title = page.current?.querySelector("h1");
+    const whole = page.current?.closest<HTMLElement>(".editor-page");
+    if (!title || !whole) return;
+    const seen = new IntersectionObserver(([entry]) =>
+      whole.classList.toggle("title-away", !entry.isIntersecting),
+    );
+    seen.observe(title);
+    return () => {
+      seen.disconnect();
+      whole.classList.remove("title-away");
+    };
+  }, []);
   const me = useMemo(
     () => ({
       id: userId,
@@ -255,8 +269,8 @@ function DocumentText({
   const openLink = useRef<(event: MouseEvent) => void>(() => {});
   const cursors = useMemo(() => peerCursors(sync.awareness), [sync]);
   useEffect(() => cursors.listen(), [cursors]);
-  // eslint-disable-next-line react-hooks/refs -- only read on a click
   const editor: DocumentEditor = useCreateBlockNote(
+    // eslint-disable-next-line react-hooks/refs -- only read on a click
     withCollaboration({
       schema: documentSchema,
       dictionary: words,
@@ -584,7 +598,11 @@ function DocumentText({
           <SyncContext.Provider value={sync}>
             <CommentContext.Provider value={setDraft}>
               {readOnly && blank && (
-                <p className="doc-blank">Este documento ainda está vazio.</p>
+                <div className="doc-blank">
+                  <Scene art="documento" title="Folha em branco">
+                    <p>Quem edita ainda não escreveu nada aqui.</p>
+                  </Scene>
+                </div>
               )}
               <BlockNoteView
                 editor={editor}
@@ -650,14 +668,7 @@ function DocumentText({
                   aria-label={`Conversa de ${thread.autor}`}
                   onClick={() => studio.setOpenThread(thread.id)}
                 >
-                  <Avatar
-                    name={thread.autor}
-                    color={
-                      thread.autor_id === userId
-                        ? undefined
-                        : colorOf(thread.autor_id, together)
-                    }
-                  />
+                  <Avatar id={thread.autor_id} name={thread.autor} />
                 </button>
               ),
             )}
@@ -675,6 +686,10 @@ function DocumentText({
             </div>
           )}
         </div>
+        <p className="doc-mark" aria-hidden="true">
+          Feito com <strong>Drawly</strong>
+          <Stroke />
+        </p>
       </article>
     </div>
   );

@@ -21,7 +21,7 @@ const marca = (forma, id) => ({
 });
 async function quadro(dx = 0, dy = 0) {
   const c = (t, x, y, ...r) => caixa(t, x + dx, y + dy, ...r);
-  const cliente = c("Cliente", 0, 40, 140, 66, { type: "ellipse" }), site = c("Site", 230, 20, 150, 66), api = c("API da loja", 480, 100, 176, 78, { strokeColor: "#1971c2", backgroundColor: "#dbe4ff" });
+  const cliente = c("Cliente", 0, 40, 140, 66, { type: "ellipse" }), site = c("Site", 230, 20, 150, 66), api = c("API da loja", 480, 100, 176, 78, { strokeColor: "#2b6cff", backgroundColor: "#e6eeff" });
   const bot = c("Bot do Discord", 90, 210, 256, 66), banco = c("Postgres", 420, 310, 186, 66), stripe = c("Stripe", 750, 250, 160, 66);
   const [[f1], [f2], [f3], [f4]] = [site, bot, banco, stripe];
   const id = crypto.randomUUID();
@@ -136,7 +136,52 @@ const ia = async () => {
     pc.kill();
   }
 };
-const falhas = (await Promise.allSettled([documento(), celular(), diagrama(), ia()])).filter((r) => r.status === "rejected");
+// Três contas no mesmo quadro: Caio pergunta, Ana responde, Bia comentou ao lado.
+const juntos = async () => {
+  const [bia, caio] = await Promise.all([entrar(API, "bia"), entrar(API, "caio")]);
+  const op = () => crypto.randomUUID();
+  const pasta = await ana.rpc("criar_pasta", { p_nome: `Loja ${Date.now()}` });
+  for (const quem of [bia, caio]) await quem.rpc("drawly_space_entrar", { p_codigo: await ana.rpc("drawly_space_link", { p_id: pasta.id }) });
+  for (const [quem, rosto] of [[ana, "noemi"], [bia, "maya"], [caio, "otto"]]) await quem.rpc("drawly_mudar_rosto", { p_rosto: rosto });
+  const q = await ana.rpc("criar_quadro", { p_id: op(), p_titulo: "Loja de camisetas", p_operacao_id: op(), p_pasta_id: pasta.id });
+  const estampa = caixa("Página da estampa", 110, 0, 230, 100), carrinho = caixa("Carrinho", 0, 210, 190, 84);
+  await ana.rpc("salvar_quadro_compartilhado", { p_id: q.id, p_revisao: q.revisao, p_operacao_id: op(), p_conteudo: cena([estampa, carrinho, Object.assign(seta(estampa, carrinho), { x: 196, y: 108, width: 100, height: 92, points: [[0, 0], [-22, 52], [-100, 92]] })]) });
+  const conversa = op();
+  await caio.rpc("drawly_comentar", { p_id: conversa, p_quadro: q.id, p_texto: "O carrinho já lembra o tamanho?", p_ancora: { x: 190, y: 210, elemento: carrinho[0].id, dx: 190, dy: 0 } });
+  await ana.rpc("drawly_comentar", { p_id: op(), p_quadro: q.id, p_texto: "Lembra. Falta a cor.", p_pai: conversa });
+  await bia.rpc("drawly_comentar", { p_id: op(), p_quadro: q.id, p_texto: "A foto podia vir antes do preço.", p_ancora: { x: 340, y: 0, elemento: estampa[0].id, dx: 230, dy: 0 } });
+  const TELA = { viewport: { width: 1100, height: 760 } };
+  const p = await abrir({ id: q.id, api: carrinho[0].id }, "light", TELA);
+  await p.locator(".comment-pin button").last().waitFor();
+  await p.waitForTimeout(1500);
+  const alvo = await p.locator(".comment-pin button").evaluateAll((pinos) => pinos.map((x) => x.getBoundingClientRect().toJSON()).sort((a, b) => b.y - a.y)[0]);
+  await p.mouse.click(alvo.x + 14, alvo.y + 14);
+  await p.waitForTimeout(500);
+  await guardar(p, "juntos", { clip: { x: alvo.x - 260, y: alvo.y - 235, width: 620, height: 540 } });
+};
+// A página que a pessoa recebe pelo link para ler.
+const nota = async () => {
+  const q = await quadro();
+  const { acrescentar, blocosDe, textoDe } = await import("../mcp/documento.mjs");
+  const blocos = blocosDe("O cliente compra pelo site e o dono recebe o aviso no Discord. Nada de painel complicado no começo.\n\n## Como o pedido anda\n\nO site manda o pedido para a API. Ela **cobra, guarda e avisa**.\n\n> [!nota] Se o pagamento cair, o pedido espera um dia na fila.\n\n## Antes de abrir\n\n- [x] Escolher três estampas\n- [x] Aprovar a conta de pagamento\n- [ ] Testar o aviso com um pedido de mentira");
+  await ana.rpc("drawly_documento_salvar", { p_quadro: q.id, p_revisao: 0, p_estado: acrescentar("", blocos), p_blocos: blocos, p_texto: textoDe(blocos), p_principal: false });
+  const p = await abrir(q, "light", TELA);
+  await botao(p, "Compartilhar").click();
+  await botao(p, "Criar link").click();
+  const link = p.getByLabel("Link para ler", { exact: true });
+  await link.waitFor();
+  const endereco = await link.inputValue();
+  for (const [nome, opcoes] of [["nota", TELA], ["nota-celular", { ...devices["Pixel 7"] }]]) {
+    const visita = await (await navegador.newContext({ locale: "pt-BR", deviceScaleFactor: 2, ...opcoes, ...(nome !== "nota" && { deviceScaleFactor: 2 }) })).newPage();
+    await visita.goto(endereco);
+    await visita.locator(".page").waitFor();
+    await visita.waitForTimeout(1800);
+    await guardar(visita, nome);
+  }
+};
+const todas = { documento, celular, diagrama, ia, juntos, nota };
+const pedidas = process.argv.slice(2);
+const falhas = (await Promise.allSettled(Object.entries(todas).filter(([nome]) => !pedidas.length || pedidas.includes(nome)).map(([, tirar]) => tirar()))).filter((r) => r.status === "rejected");
 await navegador.close();
 for (const f of falhas) console.error(f.reason.message);
 process.exit(falhas.length ? 1 : 0);

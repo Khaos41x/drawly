@@ -1,3 +1,4 @@
+import { FaceDialog } from "./FaceDialog";
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -13,6 +14,7 @@ import {
   Frame,
   House,
   KeyRound,
+  Smile,
   LogOut,
   MessageCircle,
   MoreHorizontal,
@@ -25,7 +27,7 @@ import {
   Users,
 } from "lucide-react";
 import { ActionDialog, type Action } from "./ActionDialog";
-import { AiMark } from "./AiMark";
+import { AiFace, Scene } from "./Art";
 import { ActionMenu, type MenuItem } from "./ActionMenu";
 import { AiPage } from "./AiPage";
 import { Avatar } from "./Avatar";
@@ -52,7 +54,6 @@ import {
   rename,
   type KanbanInfo,
 } from "./lib/kanban";
-import { colorOf } from "./lib/people";
 import { startWith } from "./lib/phone";
 import type { Found, Target } from "./lib/search";
 import { PhoneHome } from "./PhoneHome";
@@ -102,6 +103,7 @@ export function Workspace({
   const [action, setAction] = useState<Action | null>(null);
   const [people, setPeople] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
+  const [changingFace, setChangingFace] = useState(false);
   const [busy, setBusy] = useState(false);
   const importInput = useRef<HTMLInputElement>(null);
   const name: string =
@@ -436,14 +438,7 @@ export function Workspace({
               aria-label={`${friends.length} online`}
             >
               {friends.slice(0, 3).map((person) => (
-                <Avatar
-                  key={person.id}
-                  name={person.nome}
-                  color={colorOf(
-                    person.id,
-                    item.membros!.map((member) => member.id),
-                  )}
-                />
+                <Avatar key={person.id} id={person.id} name={person.nome} />
               ))}
             </span>
           )}
@@ -469,6 +464,11 @@ export function Workspace({
         </div>
       }
       items={[
+        {
+          icon: Smile,
+          label: "Trocar meu rosto",
+          onSelect: () => setChangingFace(true),
+        },
         {
           icon: KeyRound,
           label: "Alterar senha",
@@ -553,7 +553,7 @@ export function Workspace({
             aria-current={showAi ? "page" : undefined}
             onClick={() => selectFolder("ia")}
           >
-            <AiMark size={17} />
+            <AiFace size={20} />
             Sua IA
             {aiOn && (
               <span className="nav-count nav-on">
@@ -604,7 +604,7 @@ export function Workspace({
         {accountMenu(
           "account-button",
           <>
-            <Avatar name={name} />
+            <Avatar id={userId} name={name} />
             <span className="truncate">{name}</span>
             <ChevronsUpDown size={14} aria-hidden="true" />
           </>,
@@ -621,7 +621,7 @@ export function Workspace({
             <Search size={19} />
           </button>
           {themeButton}
-          {accountMenu("icon-button", <Avatar name={name} />)}
+          {accountMenu("icon-button", <Avatar id={userId} name={name} />)}
         </div>
         {folder && (
           <div className="mobile-folders">
@@ -654,7 +654,6 @@ export function Workspace({
           <KanbanPage
             key={kanbanId}
             id={kanbanId}
-            userId={userId}
             place={kanbanFolder?.nome}
             people={kanbanFolder?.membros ?? [{ id: userId, nome: name }]}
             boards={boards.filter((board) => board.estado === "ativo")}
@@ -681,15 +680,8 @@ export function Workspace({
                           {folder.membros.slice(0, 5).map((member) => (
                             <Avatar
                               key={member.id}
+                              id={member.id}
                               name={member.nome}
-                              color={
-                                member.id === userId
-                                  ? undefined
-                                  : colorOf(
-                                      member.id,
-                                      folder.membros!.map((one) => one.id),
-                                    )
-                              }
                               offline={
                                 member.id !== userId &&
                                 !online(folder).has(member.id)
@@ -797,8 +789,7 @@ export function Workspace({
                   onOpen={openKanban}
                 />
               ) : (
-                <div className="empty-state">
-                  <h2>O que falta fazer?</h2>
+                <Scene art="kanban" title="O que falta fazer?">
                   <p>
                     Um Kanban criado aqui também entra nos seus quadros. Mudou
                     em um lugar, mudou no outro.
@@ -806,7 +797,7 @@ export function Workspace({
                   <button onClick={() => void newKanban()} disabled={busy}>
                     Novo Kanban
                   </button>
-                </div>
+                </Scene>
               )
             ) : (
                 folder
@@ -829,23 +820,21 @@ export function Workspace({
                 onOpenKanban={openKanban}
               />
             ) : (
-              <div className="empty-state">
-                <h2>
-                  {folder
-                    ? "Nada aqui ainda"
-                    : "Comece com um quadro em branco"}
-                </h2>
+              <Scene
+                art={folder?.membros ? "junto" : folder ? "nada" : "primeiro"}
+                title={folder ? "Nada aqui ainda" : "Pendure o primeiro quadro"}
+              >
                 <p>
                   {folder?.membros
                     ? "Crie o primeiro quadro. Quem está no Space vê na hora."
                     : folder
                       ? "Crie um quadro ou mova um dos seus para cá."
-                      : "Ele é salvo sozinho e abre em qualquer computador."}
+                      : "Um rabisco já basta para começar."}
                 </p>
                 <button onClick={() => void newBoard()} disabled={busy}>
                   Novo quadro
                 </button>
-              </div>
+              </Scene>
             )}
           </>
         )}
@@ -886,6 +875,9 @@ export function Workspace({
           onChanged={reload}
           onClose={() => setPeople("")}
         />
+      )}
+      {changingFace && (
+        <FaceDialog userId={userId} onClose={() => setChangingFace(false)} />
       )}
       {changingPassword && (
         <PasswordDialog

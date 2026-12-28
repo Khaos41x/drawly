@@ -30,6 +30,7 @@
   --accent: #2b6cff;
   --accent-soft: #2b6cff26;
   --shadow: 0 0 0 1px #0000000d, 0 12px 40px #00000024;
+  --island: 0 0 0 1px #0000000a, 0 4px 16px #0000000f;
   --scroll: #c7c7cc;
   --scroll-hover: #8e8e93;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -60,6 +61,7 @@
   --accent: #6c9bff;
   --accent-soft: #6c9bff3d;
   --shadow: 0 0 0 1px #ffffff14, 0 12px 40px #000000a6;
+  --island: 0 0 0 1px #ffffff12, 0 4px 16px #00000066;
   --scroll: #48484a;
   --scroll-hover: #7c7c80;
 }
@@ -102,10 +104,18 @@ body {
 }
 
 /* Controls. :where() keeps the native editor untouched and easy to override. */
-:is(button, input, select):where(:not(.excalidraw *), .canvas-kanban *) {
+:is(button, input, select):where(
+  :not(.excalidraw *),
+  .canvas-kanban *,
+  .excalidraw .action-menu *
+) {
   font: inherit;
 }
-button:where(:not(.excalidraw *), .canvas-kanban *) {
+button:where(
+  :not(.excalidraw *),
+  .canvas-kanban *,
+  .excalidraw .action-menu *
+) {
   min-height: 38px;
   border: 1px solid transparent;
   border-radius: 10px;
@@ -130,24 +140,38 @@ button:where(:not(.excalidraw *), .canvas-kanban *) {
 :is(button, .cta):active:not(:disabled, .excalidraw .layer-ui__wrapper *) {
   scale: 0.97;
 }
-button:where(:not(.excalidraw *), .canvas-kanban *):hover {
+button:where(
+    :not(.excalidraw *),
+    .canvas-kanban *,
+    .excalidraw .action-menu *
+  ):hover {
   background: var(--primary-hover);
 }
-button:where(:not(.excalidraw *), .canvas-kanban *):disabled {
+button:where(
+    :not(.excalidraw *),
+    .canvas-kanban *,
+    .excalidraw .action-menu *
+  ):disabled {
   opacity: 0.45;
   cursor: default;
 }
-button:where(:not(.excalidraw *), .canvas-kanban *) svg {
+button:where(:not(.excalidraw *), .canvas-kanban *, .excalidraw .action-menu *)
+  svg {
   flex-shrink: 0;
 }
 :is(button, input, select):where(
     :not(.excalidraw *),
-    .canvas-kanban *
+    .canvas-kanban *,
+    .excalidraw .action-menu *
   ):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-:is(input, select):where(:not(.excalidraw *), .canvas-kanban *) {
+:is(input, select):where(
+  :not(.excalidraw *),
+  .canvas-kanban *,
+  .excalidraw .action-menu *
+) {
   color: var(--ink);
   caret-color: var(--ink);
   background: var(--panel);
@@ -161,10 +185,14 @@ input::placeholder {
   color: var(--muted);
   opacity: 1;
 }
-:is(h1, h2, h3, p, ul):where(:not(.excalidraw *), .canvas-kanban *) {
+:is(h1, h2, h3, p, ul):where(
+  :not(.excalidraw *),
+  .canvas-kanban *,
+  .excalidraw .action-menu *
+) {
   margin: 0;
 }
-small:where(:not(.excalidraw *), .canvas-kanban *) {
+small:where(:not(.excalidraw *), .canvas-kanban *, .excalidraw .action-menu *) {
   color: var(--muted);
   font-size: 12px;
   font-weight: 400;
@@ -254,6 +282,11 @@ small:where(:not(.excalidraw *), .canvas-kanban *) {
   letter-spacing: -0.02em;
   color: var(--ink);
 }
+.center-state a {
+  color: var(--ink);
+  text-underline-offset: 4px;
+  text-decoration-color: var(--accent);
+}
 .center-state p {
   max-width: 560px;
   line-height: 1.6;
@@ -284,20 +317,147 @@ small:where(:not(.excalidraw *), .canvas-kanban *) {
   filter: brightness(0) invert(1);
 }
 .avatar {
-  display: grid;
-  place-items: center;
+  display: block;
   flex-shrink: 0;
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: 11px;
-  font-weight: 600;
+  background: #efeff1;
+}
+.avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.avatar[data-peer] {
+  outline: 2px solid var(--peer);
+  outline-offset: -1px;
 }
 .avatar.offline {
-  background: var(--tint);
+  opacity: 0.55;
+}
+.nav-item .ai-face {
+  margin: -2px;
+}
+.ai-face {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+}
+
+/* A scene of the brand with what happened and what to do */
+.art {
+  display: block;
+  max-width: 100%;
+}
+.art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.art .on-dark,
+:root[data-theme="dark"] .art .on-light {
+  display: none;
+}
+:root[data-theme="dark"] .art .on-dark {
+  display: block;
+}
+.scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 9vh 20px;
+  text-align: center;
+}
+.scene h2 {
+  margin: 20px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.scene p {
+  margin: 8px 0 0;
+  max-width: 42ch;
+  line-height: 1.6;
   color: var(--muted);
+  text-wrap: balance;
+}
+.scene > button {
+  margin-top: 24px;
+}
+.scene.small {
+  padding: 28px 12px;
+}
+.scene.small h2 {
+  margin-top: 12px;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.scene.small p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.waiting {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.waiting path {
+  stroke: var(--accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: scribble 1.6s var(--ease-out) infinite;
+}
+@keyframes scribble {
+  from {
+    stroke-dashoffset: 1;
+  }
+  60%,
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waiting path {
+    animation: none;
+  }
+}
+.face-now {
+  display: block;
+  width: 132px;
+  margin: 4px auto 20px;
+  border-radius: 50%;
+}
+.face-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.face-grid button {
+  padding: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.face-grid img {
+  display: block;
+  width: 100%;
+  border-radius: 50%;
+}
+.face-grid button:hover {
+  background: none;
+  scale: 1.05;
+}
+.face-grid button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 /* Sign in */
@@ -834,7 +994,6 @@ small:where(:not(.excalidraw *), .canvas-kanban *) {
 .board-live .avatar {
   width: 22px;
   height: 22px;
-  font-size: 10px;
 }
 .board-live .avatar + .avatar {
   margin-left: -10px;
@@ -865,24 +1024,6 @@ small:where(:not(.excalidraw *), .canvas-kanban *) {
   min-width: 32px;
   min-height: 32px;
   padding: 6px;
-}
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 14vh 20px;
-  text-align: center;
-}
-.empty-state h2 {
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.empty-state p {
-  margin: 8px 0 24px;
-  color: var(--muted);
-  line-height: 1.6;
-  max-width: 42ch;
 }
 
 /* Home */
@@ -928,7 +1069,6 @@ strong.nav-count {
 .nav-item .avatar-stack .avatar {
   width: 20px;
   height: 20px;
-  font-size: 9px;
   box-shadow: 0 0 0 2px var(--sidebar);
 }
 .page-note {
@@ -1130,6 +1270,7 @@ strong.nav-count {
   background: #00000059;
 }
 .search-dialog form {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1149,6 +1290,7 @@ strong.nav-count {
   font-size: 18px;
 }
 .search-dialog ul {
+  min-height: 0;
   padding: 8px;
   overflow-y: auto;
   list-style: none;
@@ -1192,6 +1334,7 @@ mark {
   color: var(--ink);
 }
 .search-filters {
+  flex: none;
   display: flex;
   gap: 4px;
   margin: 0 8px;
@@ -1394,7 +1537,6 @@ mark {
 .people-list .avatar {
   width: 34px;
   height: 34px;
-  font-size: 13px;
 }
 .people-name {
   flex: 1;
@@ -1461,7 +1603,6 @@ mark {
 .ranking .avatar {
   width: 38px;
   height: 38px;
-  font-size: 14px;
 }
 .ranking-person {
   flex: 1;
@@ -1559,6 +1700,59 @@ mark {
   :is(.dropdown-menu-button, .HelpDialog__btn):hover {
   --background: #323235;
 }
+/* The native bar keeps only the tools: letters, lock and laser stay in the
+   keyboard and in the menu; the corner is ours. */
+.studio .excalidraw :is(.HintViewer, .ToolIcon__keybinding, .ToolIcon__lock),
+.studio .excalidraw .ToolIcon__lock + .App-toolbar__divider,
+.studio .excalidraw .layer-ui__wrapper__top-right > *,
+.studio .excalidraw .sidebar-trigger__label-element,
+.studio .excalidraw .ToolIcon__LaserPointer {
+  display: none;
+}
+.studio.quadro .excalidraw--mobile .App-top-bar {
+  margin-top: 52px;
+}
+.studio .excalidraw--mobile :is(.toolbar-extras, .main-menu-trigger) {
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--island);
+}
+.studio .excalidraw--mobile .main-menu-trigger {
+  width: 36px;
+  height: 36px;
+}
+.studio .excalidraw:not(.excalidraw--mobile) .App-menu_top {
+  margin-top: -6px;
+}
+.studio .excalidraw:not(.excalidraw--mobile) .main-menu-trigger {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--island);
+}
+/* Beside the way back and the three modes. With less room, the tools go to
+   a row of their own, as when the text is beside them. */
+.studio.quadro
+  :not([data-room="small"])
+  > .excalidraw:not(.excalidraw--mobile)
+  .main-menu-trigger {
+  margin-left: 168px;
+}
+.studio.quadro
+  [data-room="small"]
+  > .excalidraw:not(.excalidraw--mobile)
+  .App-menu_top {
+  margin-top: 46px;
+}
+.studio .excalidraw .App-toolbar__extra-tools-trigger {
+  display: grid;
+  place-items: center;
+}
+.studio .excalidraw .App-toolbar.App-toolbar {
+  border-radius: 12px;
+  box-shadow: var(--island);
+}
 .excalidraw .drawly-welcome-brand .brand {
   gap: 8px;
 }
@@ -1575,7 +1769,7 @@ mark {
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--panel);
+  background: var(--paper, var(--bg));
 }
 .editor-canvas {
   flex: 1;
@@ -1598,7 +1792,7 @@ mark {
   padding: 0 10px;
   border: 0;
   border-radius: 10px;
-  background: var(--color-surface-low);
+  background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: 13px;
@@ -1607,7 +1801,7 @@ mark {
   transition: background-color 150ms;
 }
 .chrome-button:hover {
-  background: var(--color-surface-high);
+  background: var(--tint);
 }
 .chrome-button:focus-visible {
   outline: 2px solid var(--focus);
@@ -1781,6 +1975,22 @@ mark {
   padding-inline: 18px;
   border-radius: 99px;
 }
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.share-row .select {
+  margin-right: auto;
+}
+.share-row .text-button {
+  padding-inline: 8px;
+}
+.share-row .danger-text {
+  margin: 0 -8px 0 auto;
+}
 .share-link {
   display: flex;
   align-items: center;
@@ -1840,85 +2050,207 @@ mark {
   inset: 0;
   visibility: hidden;
 }
-.editor-canvas[data-room~="tight"] .sharing-controls .chrome-button span {
-  display: none;
+/* The place of the document while it arrives. */
+.doc-wait {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  margin: auto;
+  color: var(--muted);
 }
-/* No room above: timer and calculator go down, beside the help button. */
-.editor-canvas[data-room~="tight"] .chrome-button[data-tool] {
-  position: fixed;
-  right: calc(106px + var(--beside, 0px));
-  bottom: 14px;
+/* A quick opening shows no spinner at all. */
+.doc-wait > svg {
+  animation:
+    spin 1s linear infinite,
+    doc-appear 200ms 300ms both;
 }
-.editor-canvas[data-room~="tight"] .chrome-button[data-tool] ~ [data-tool] {
-  right: calc(62px + var(--beside, 0px));
+.studio.dividido > .doc-wait {
+  flex: 0 0 var(--doc);
 }
-/* The theme is also in the menu. */
-.editor-canvas[data-room~="tight"] [data-tool] ~ [data-tool] ~ [data-tool] {
-  display: none;
-}
-/* The toolbar takes the whole first row: the corner goes to the second. */
-@media (min-width: 768px) {
-  .editor-canvas[data-room~="small"] .board-controls {
-    position: absolute;
-    top: 64px;
-    right: 14px;
-  }
-  .editor-canvas[data-room~="small"] .HintViewer {
-    display: none;
+@keyframes doc-appear {
+  from {
+    opacity: 0;
   }
 }
-/* On the phone the toolbar is below. */
-@media (max-width: 767px) {
-  .editor-canvas[data-room~="tight"] .chrome-button[data-tool] {
-    bottom: 76px;
-    right: 58px;
-  }
-  .editor-canvas[data-room~="tight"] .chrome-button[data-tool] ~ [data-tool] {
-    right: 14px;
-  }
-}
-.studio.dividido .editor-canvas .board-controls {
-  display: none;
-}
+/* Text and board are one sheet: the fold only shows up under the mouse. */
 .studio-divider {
+  position: relative;
   flex: none;
-  width: 9px;
-  margin: 0 -4px;
+  width: 13px;
+  margin: 0 -6px;
   z-index: 6;
   cursor: col-resize;
   touch-action: none;
-  background: linear-gradient(var(--line), var(--line)) center / 1px 100%
-    no-repeat;
 }
-.studio-divider:hover {
-  background-size: 3px 100%;
+.studio-divider::before {
+  content: "";
+  position: absolute;
+  inset: 0 6px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
-.document-bar {
+.studio-divider::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 22px);
+  left: 4px;
+  width: 5px;
+  height: 44px;
+  border-radius: 3px;
+  background: var(--scroll);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.studio-divider:is(:hover, :active, :focus-visible)::after {
+  opacity: 1;
+}
+.studio-divider:focus-visible {
+  outline: 0;
+}
+.two-papers .studio-divider::before {
+  background: var(--line);
+}
+
+/* One bar for the three modes: where you are on the left, people on the right.
+   Over the board it floats, with the drawing tools between the two. */
+.studio-bar {
   flex: none;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  position: relative;
+  z-index: 5;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  height: 56px;
+  justify-content: space-between;
+  gap: 16px;
+  height: 60px;
   padding: 0 14px;
-  border-bottom: 1px solid var(--line);
-  --color-surface-low: var(--subtle);
-  --color-surface-high: var(--tint);
+  background: var(--paper, var(--bg));
+  color: var(--ink);
 }
-.document-bar .board-controls {
-  justify-content: flex-end;
+.studio-bar.quadro {
+  position: absolute;
+  inset: 0 var(--beside, 0px) auto var(--before, 0px);
+  background: none;
+  pointer-events: none;
 }
-.document-bar .sharing-controls .chrome-button {
-  background: var(--subtle);
+.studio-bar > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 44px;
+  padding: 4px;
+  border-radius: 12px;
+}
+.studio-bar > .board-controls {
+  flex: none;
+}
+.studio-bar.quadro > div {
+  background: var(--panel);
+  box-shadow: var(--island);
+  pointer-events: auto;
+}
+.studio-bar strong {
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.title-away .studio-bar strong {
+  opacity: 1;
+}
+.studio-bar .sharing-controls {
+  gap: 4px;
+}
+/* Who is here */
+button.doc-people {
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+}
+.studio-bar.quadro {
+  --paper: var(--panel);
+}
+.doc-people .avatar {
+  box-shadow: none;
+}
+.doc-people .avatar + .avatar {
+  box-shadow: 0 0 0 2px var(--paper, var(--bg));
+}
+button.doc-people:hover {
+  background: var(--tint);
+}
+.doc-people .avatar {
+  animation: doc-arrive 180ms var(--ease-out);
+}
+@keyframes doc-arrive {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+.action-menu .avatar {
+  width: 22px;
+  height: 22px;
+  margin-inline: -3px;
+}
+@media (max-width: 600px) {
+  .mode-switch button[aria-label="Lado a lado"],
+  .studio-bar .ask-button span {
+    display: none;
+  }
+}
+.board-tools {
+  display: flex;
+  gap: 4px;
 }
 .chrome-button[aria-pressed="true"] {
-  background: var(--color-surface-primary-container, var(--tint));
+  background: var(--tint);
 }
-.toolbar-extras,
-.mode-switch {
+.toolbar-extras {
   display: flex;
   align-items: center;
   gap: 2px;
+}
+.mode-switch {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--subtle);
+}
+.mode-switch button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+}
+.mode-switch button:hover {
+  background: none;
+  color: var(--ink);
+}
+.mode-switch button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #0000001f;
+}
+.mode-switch button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+[data-theme="dark"] .mode-switch {
+  background: #ffffff12;
+}
+[data-theme="dark"] .mode-switch button[aria-pressed="true"] {
+  background: #48484a;
 }
 .toolbar-button {
   display: inline-grid;
@@ -1936,7 +2268,7 @@ mark {
   background: var(--tint);
 }
 .toolbar-button[aria-pressed="true"] {
-  background: var(--color-surface-primary-container, var(--tint));
+  background: var(--tint);
 }
 .toolbar-button:focus-visible {
   outline: 2px solid var(--focus);
@@ -2054,6 +2386,7 @@ mark {
   align-items: start;
 }
 .thread-row > span > span {
+  white-space: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -2366,17 +2699,6 @@ mark {
 }
 .ask-button:hover {
   background: var(--primary-hover);
-}
-.ai-mark {
-  flex: none;
-  stroke: var(--accent);
-}
-/* On the dark button the lighter blue; on the light one, the deeper. */
-.ask-button .ai-mark {
-  stroke: #6c9bff;
-}
-:root[data-theme="dark"] .ask-button .ai-mark {
-  stroke: #2b6cff;
 }
 .ask-button:focus-visible {
   outline: 2px solid var(--focus);
@@ -2808,8 +3130,11 @@ input[role="switch"]:focus-visible {
   padding: 0;
   border: 0;
   border-radius: 16px 16px 16px 3px;
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 2px 8px rgb(0 0 0 / 14%);
   cursor: pointer;
   transform-origin: 0 100%;
   transition: scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -2820,11 +3145,6 @@ input[role="switch"]:focus-visible {
 .comment-drop .avatar {
   width: 32px;
   height: 32px;
-  background: transparent !important;
-  color: inherit;
-}
-.comment-drop[style*="background"] {
-  color: #fff;
 }
 .comment-drop > span:not(.avatar) {
   padding-right: 10px;
@@ -3528,10 +3848,12 @@ input[role="switch"]:focus-visible {
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1360px) {
   .sharing-controls > button span {
     display: none;
   }
+}
+@media (max-width: 1100px) {
   .sidebar {
     width: 220px;
   }
@@ -3540,17 +3862,7 @@ input[role="switch"]:focus-visible {
   }
 }
 @media (max-width: 840px) {
-  /* The native toolbar leaves little room here: the ring alone tells the time
-     and the theme stays in the board menu. */
-  .excalidraw:not(.excalidraw--mobile) .chrome-time {
-    display: none;
-  }
-  .excalidraw:not(.excalidraw--mobile) .board-controls {
-    gap: 4px;
-  }
-}
-@media (max-width: 740px) {
-  .excalidraw:not(.excalidraw--mobile) .theme-toggle {
+  .chrome-time {
     display: none;
   }
 }

@@ -3,6 +3,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CloudError, rpc } from "./cloud";
 import { client, friendlyError } from "./supabase";
 
+// On a board, a Kanban is a native embed; the link says which one it shows.
+export const kanbanAddress = "https://usedrawly.vercel.app/#kanban=";
+export const isKanbanLink = (link: string) =>
+  link.startsWith(kanbanAddress) ? true : undefined;
+export const kanbanOf = (element: { link?: string | null }) =>
+  element.link?.startsWith(kanbanAddress)
+    ? element.link.slice(kanbanAddress.length)
+    : "";
+
 export interface Card {
   id: string;
   titulo: string;

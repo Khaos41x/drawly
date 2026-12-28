@@ -1,3 +1,4 @@
+import { moodOf } from "./lib/ai";
 import {
   lazy,
   Suspense,
@@ -12,13 +13,15 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import {
   ArrowLeft,
   GitBranch,
-  History,
   LoaderCircle,
   MessageCircle,
 } from "lucide-react";
 import { IconCommand } from "./IconCommand";
-import { AiMark } from "./AiMark";
+import { AiFace } from "./Art";
 import { AiPanel } from "./AiPanel";
+import { ActionMenu } from "./ActionMenu";
+import { Avatar } from "./Avatar";
+import { BoardTools } from "./BoardTools";
 import { CommentLayer } from "./CommentLayer";
 import { CommentsPanel } from "./CommentsPanel";
 import { CloudIndicator } from "./EditorChrome";
@@ -28,18 +31,21 @@ import { LayersPanel, PhotoAction } from "./LayersPanel";
 import { PhoneSheet } from "./PhoneSheet";
 import { PhoneStudio } from "./PhoneStudio";
 import { ProposalBar, ProposalLayer } from "./ProposalLayer";
-import { ShareControls, ThemeToggle } from "./Sharing";
+import { ShareControls } from "./Sharing";
 import { ModeSwitch, ToolbarExtras } from "./ToolbarExtras";
 import type { Collaboration } from "./lib/collaboration";
 import {
   readThread,
+  isConversation,
   threadsOf,
   useComments,
   type Thread,
 } from "./lib/comments";
 import { showElements } from "./lib/diagramScene";
+import { paperOf } from "./lib/paper";
 import type { Blocks } from "./lib/document";
 import type { Board } from "./lib/model";
+import { colorOf } from "./lib/people";
 import { usePhone } from "./lib/phone";
 import { fold, type Target } from "./lib/search";
 import {
@@ -47,6 +53,7 @@ import {
   useStudio,
   type Mode,
   type PanelName,
+  type Person,
   type Studio as StudioValue,
 } from "./studioContext";
 import type { AiRequest, Proposal } from "./lib/ai";
@@ -133,7 +140,13 @@ export function Studio({
   const [preview, setPreview] = useState<AiRequest | null>(null);
   const [news, setNews] = useState(0);
   const { comments, error, reload } = useComments(board.id, news);
-  const threads = useMemo(() => threadsOf(comments), [comments]);
+  const threads = useMemo(
+    () =>
+      threadsOf(comments).filter(
+        (thread) => isConversation(thread) || thread.id === openThread,
+      ),
+    [comments, openThread],
+  );
   const setMode = useCallback(
     (next: Mode) => {
       setModeState(next);
@@ -226,16 +239,28 @@ export function Studio({
     api.selection.select([found[0]]);
   }, [target, api, threads, showThread]);
 
-  // With less room the corner keeps only what matters most.
+  // The page and the bar take the color of the board: one sheet of paper.
+  useEffect(() => {
+    const page = canvas?.closest<HTMLElement>(".editor-page");
+    if (!api || !page) return;
+    const paint = () => {
+      const paper = paperOf(api.getAppState().viewBackgroundColor, theme);
+      if (paper) page.style.setProperty("--paper", paper);
+      else page.style.removeProperty("--paper");
+      page.classList.toggle("two-papers", !paper);
+    };
+    paint();
+    return api.onChange(paint);
+  }, [api, canvas, theme]);
+  // What floats over the board keeps clear of what sits beside it.
   useEffect(() => {
     if (!canvas) return;
     const size = new ResizeObserver(() => {
-      const { width, right } = canvas.getBoundingClientRect();
-      canvas
-        .closest<HTMLElement>(".editor-page")
-        ?.style.setProperty("--beside", `${innerWidth - right}px`);
-      canvas.dataset.room =
-        width < 1200 ? "tight small" : width < 1420 ? "tight" : "";
+      const { left, right, width } = canvas.getBoundingClientRect();
+      const page = canvas.closest<HTMLElement>(".editor-page");
+      page?.style.setProperty("--before", `${left}px`);
+      page?.style.setProperty("--beside", `${innerWidth - right}px`);
+      canvas.dataset.room = width < 1240 ? "small" : "";
     });
     size.observe(canvas);
     return () => size.disconnect();
@@ -243,15 +268,25 @@ export function Studio({
   // The board opened, or got narrower or wider: show the drawing again.
   const before = useRef<Mode | null>(target ? mode : null);
   useEffect(() => {
-    if (before.current === mode || !api || phone) return;
+    if (before.current === mode || !api || !canvas || phone) return;
     before.current = mode;
     if (mode === "documento") return;
-    const timer = setTimeout(() => {
-      const elements = api.getSceneElements();
-      if (elements.length) showElements(api, elements);
-    }, 80);
-    return () => clearTimeout(timer);
-  }, [mode, api, phone]);
+    // The document arrives late and takes its share: wait for the last size.
+    let timer: ReturnType<typeof setTimeout>;
+    const size = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        size.disconnect();
+        const elements = api.getSceneElements();
+        if (elements.length) showElements(api, elements, false);
+      }, 160);
+    });
+    size.observe(canvas);
+    return () => {
+      size.disconnect();
+      clearTimeout(timer);
+    };
+  }, [mode, api, phone, canvas]);
   useEffect(() => {
     if (!commenting && !openThread) return;
     const key = (event: KeyboardEvent) => {
@@ -264,7 +299,7 @@ export function Studio({
       const spot = event.target as Element;
       if (
         !spot.closest(
-          ".comment-pin, .doc-comment, .side-panel, .action-menu, dialog, .toolbar-extras",
+          ".comment-pin, .doc-comment, .side-panel, .action-menu, dialog, .toolbar-extras, .studio-bar",
         )
       )
         setOpenThread(null);
@@ -276,6 +311,23 @@ export function Studio({
       window.removeEventListener("pointerdown", click, true);
     };
   }, [commenting, openThread]);
+
+  // Nobody holds the keyboard, as when the board opens or a menu closes: the
+  // shortcuts of the tools belong to the board.
+  useEffect(() => {
+    if (!canvas || mode === "documento" || phone) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.target !== document.body || event.defaultPrevented) return;
+      if (document.querySelector("dialog[open]")) return;
+      const board = canvas.querySelector<HTMLElement>(".excalidraw-container");
+      if (!board) return;
+      board.focus();
+      if (!board.dispatchEvent(new KeyboardEvent("keydown", event)))
+        event.preventDefault();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [canvas, mode, phone]);
 
   const addToDocument = useCallback(
     (markdown: string) => {
@@ -336,11 +388,12 @@ export function Studio({
   const wait = <LoaderCircle className="spin doc-wait" aria-label="Abrindo" />;
   return (
     <StudioContext.Provider value={value}>
-      {mode !== "quadro" && !phone && (
-        <DocumentBar
+      {!phone && (
+        <StudioBar
           onBack={onBack}
           openCount={openCount}
           peopleRef={setPeopleSlot}
+          requests={ai.requests}
         />
       )}
       <div className={`studio ${mode} ${phone ? `phone ${phone}` : ""}`}>
@@ -473,7 +526,7 @@ function PanelButton({
   );
 }
 /** The one dark button: it asks the AI of the person. */
-export function AskButton() {
+function AskButton({ requests }: { requests: AiRequest[] }) {
   const { panel, setPanel, readOnly } = useStudio();
   if (readOnly) return null;
   return (
@@ -483,66 +536,117 @@ export function AskButton() {
       aria-pressed={panel === "ia"}
       onClick={() => setPanel(panel === "ia" ? null : "ia")}
     >
-      <AiMark />
+      <AiFace mood={moodOf(requests)} size={24} />
       <span>Pedir à IA</span>
     </button>
   );
 }
-/** What the corner of the board and the bar of the document have in common. */
-export function StudioButtons() {
-  const { codeNews } = useStudio();
-  return (
-    <>
-      {codeNews !== null && (
-        <span className="code-button">
-          <PanelButton
-            name="github"
-            label={codeNews ? "GitHub: o código mudou" : "GitHub"}
-          >
-            <GitBranch size={16} />
-          </PanelButton>
-          {codeNews > 0 && <i className="new-dot" />}
-        </span>
-      )}
-      <PanelButton name="historico" label="Histórico">
-        <History size={16} />
-      </PanelButton>
-      <PanelButton name="comentarios" label="Comentários">
-        <MessageCircle size={16} />
-      </PanelButton>
-    </>
-  );
-}
-
-function DocumentBar({
+function StudioBar({
   onBack,
   openCount,
   peopleRef,
+  requests,
 }: {
   onBack: () => void;
   openCount: number;
   /** The document fills this place: it knows where each person is writing. */
   peopleRef: React.Ref<HTMLSpanElement>;
+  requests: AiRequest[];
 }) {
-  const { board, mode } = useStudio();
+  const { board, mode, codeNews } = useStudio();
   return (
-    <header className="document-bar">
-      <button className="icon-button" aria-label="Voltar" onClick={onBack}>
-        <ArrowLeft size={18} />
-      </button>
-      <strong className="truncate">{board.titulo}</strong>
-      <ModeSwitch />
+    <header className={`studio-bar ${mode}`}>
+      <div className="bar-start">
+        <button
+          className="chrome-button"
+          aria-label="Voltar"
+          title="Voltar"
+          onClick={onBack}
+        >
+          <ArrowLeft size={17} />
+        </button>
+        <ModeSwitch />
+        {mode !== "quadro" && (
+          <strong className="truncate">{board.titulo}</strong>
+        )}
+      </div>
       <div className="board-controls">
-        <span className="doc-people-slot" ref={peopleRef} />
+        {mode === "quadro" ? (
+          <BoardPeople />
+        ) : (
+          <span className="doc-people-slot" ref={peopleRef} />
+        )}
         {mode === "documento" && <CloudIndicator />}
-        <ThemeToggle />
-        <StudioButtons />
+        {!!codeNews && (
+          <span className="code-button">
+            <PanelButton name="github" label="GitHub: o código mudou">
+              <GitBranch size={16} />
+            </PanelButton>
+            <i className="new-dot" />
+          </span>
+        )}
+        <PanelButton name="comentarios" label="Comentários">
+          <MessageCircle size={16} />
+        </PanelButton>
+        <BoardTools />
         {openCount > 0 && (
           <span className="sr-only">{openCount} conversas</span>
         )}
-        <ShareControls onPrint={() => print()} />
-        <AskButton />
+        <ShareControls
+          onPrint={mode === "quadro" ? undefined : () => print()}
+        />
+        <AskButton requests={requests} />
       </div>
     </header>
+  );
+}
+
+/** Who else is on the board now; choosing someone goes to where they are. */
+function BoardPeople() {
+  const { room, api, userId, people } = useStudio();
+  const live = useSyncExternalStore<ReturnType<
+    Collaboration["getState"]
+  > | null>(room?.subscribe ?? noSubscribe, room?.getState ?? noState);
+  const together = people.map((person) => person.id);
+  const here = people.filter(
+    (person) => person.id !== userId && live?.online.includes(person.id),
+  );
+  if (!here.length) return null;
+  const face = (person: Person) => (
+    <Avatar
+      key={person.id}
+      id={person.id}
+      name={person.nome}
+      color={colorOf(person.id, together)}
+    />
+  );
+  return (
+    <ActionMenu
+      className="doc-people"
+      label={`Aqui agora: ${here.map((person) => person.nome).join(", ")}`}
+      items={here.map((person) => ({
+        lead: face(person),
+        label: person.nome,
+        hint: "Ir até lá",
+        onSelect: () => {
+          const pointer = [
+            ...(api?.getAppState().collaborators.values() ?? []),
+          ].find((item) => item.id === person.id)?.pointer;
+          if (pointer)
+            api?.setViewport({
+              target: {
+                x: pointer.x - 300,
+                y: pointer.y - 200,
+                width: 600,
+                height: 400,
+              },
+              fit: "none",
+              animation: true,
+            });
+        },
+      }))}
+    >
+      <span className="avatar-stack">{here.slice(0, 4).map(face)}</span>
+    </ActionMenu>
   );
 }

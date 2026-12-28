@@ -5,11 +5,9 @@ import {
   Footer,
   WelcomeScreen,
 } from "@excalidraw/excalidraw";
-import { BoardTools } from "./BoardTools";
 import { Brand } from "./Brand";
-import { ShareControls, ThemeToggle } from "./Sharing";
-import { AskButton, StudioButtons } from "./Studio";
-import { isKanbanLink, renderKanban } from "./BoardKanban";
+import { renderKanban } from "./BoardKanban";
+import { isKanbanLink } from "./lib/kanban";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import type { Collaboration } from "./lib/collaboration";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
@@ -18,15 +16,6 @@ import type { Snapshot } from "./lib/model";
 
 import { CloudMenu, CloudIndicator } from "./EditorChrome";
 
-const renderSharing = () => (
-  <div className="board-controls">
-    <BoardTools />
-    <ThemeToggle />
-    <StudioButtons />
-    <ShareControls />
-    <AskButton />
-  </div>
-);
 const nativeUIOptions = { canvasActions: { toggleTheme: true } };
 
 // Persistence feedback never becomes an editor prop. The scene is supplied once
@@ -94,7 +83,6 @@ export const NativeCanvas = memo(function NativeCanvas({
       onExcalidrawAPI={onReady}
       onPointerUpdate={collaboration?.pointer}
       isCollaborating={!!collaboration}
-      renderTopRightUI={renderSharing}
       onChange={change}
       theme={theme}
       onThemeChange={(next) => {

@@ -268,7 +268,6 @@
   width: 22px;
   height: 22px;
   margin-left: auto;
-  font-size: 10px;
 }
 .kanban-link {
   min-width: 0;
@@ -536,7 +535,6 @@
 .action-menu .avatar {
   width: 22px;
   height: 22px;
-  font-size: 10px;
 }
 .card-date {
   position: relative;

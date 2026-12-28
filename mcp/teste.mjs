@@ -67,8 +67,10 @@ test("desfazer volta a cena e recusa se o quadro mudou depois", async () => {
   await usar("desenhar", { quadro: id, apagar: [refs.a] });
   await usar("desfazer", { quadro: id });
   assert.ok(vivos(await cena(id)).some((e) => e.id === refs.a));
+  await usar("desfazer", { quadro: id });
+  assert.equal(vivos(await cena(id)).length, 0);
   await assert.rejects(usar("desfazer", { quadro: id }), /Não há alteração/);
-  await usar("desenhar", { quadro: id, apagar: [refs.a] });
+  await usar("desenhar", { quadro: id, adicionar: DUPLA });
   await usar("organizar_quadro", { quadro: id, titulo: "Mudou" });
   await assert.rejects(usar("desfazer", { quadro: id }), /mudou depois/);
 });

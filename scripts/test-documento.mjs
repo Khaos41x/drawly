@@ -146,7 +146,7 @@ const partes = {
     await bia.waitForFunction(() => document.querySelector(".doc-peer-text")?.textContent === "Primeira frase"); const marca = await bia.locator(".doc-peer-text").evaluateAll((l) => l.map((e) => [e.textContent, e.style.getPropertyValue("--peer"), getComputedStyle(e).backgroundColor]));
     assert.deepEqual(marca.map(([t]) => t), ["Primeira frase", "Terceira"]); assert.ok(marca.every(([, c, f]) => c === "#b3372f" && !/, 0\)$|transparent/.test(f)), "seleção na cor dela");
     assert.ok((await bia.locator(".doc-peer-line .bn-inline-content").boundingBox()).width >= 8, "a linha vazia também aparece");
-    assert.equal(await bia.locator(".doc-people .avatar").first().evaluate((e) => getComputedStyle(e).backgroundColor), cor, "mesma cor no avatar");
+    assert.equal(await bia.locator(".doc-people .avatar").first().evaluate((e) => getComputedStyle(e).outlineColor), cor, "mesma cor no contorno do rosto");
     // O mesmo no quadro: o cursor desenhado tem a cor da pessoa.
     const quadro = await ana.locator(".excalidraw canvas.interactive").boundingBox(); await ana.mouse.move(quadro.x + 300, quadro.y + 500); await ana.mouse.move(quadro.x + 310, quadro.y + 510);
     await bia.waitForFunction(() => { const c = document.querySelector(".excalidraw canvas.interactive"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 179 && d[i + 1] === 55 && d[i + 2] === 47 && d[i + 3] === 255) n++; return n > 60; }, null, { timeout: 9000 });

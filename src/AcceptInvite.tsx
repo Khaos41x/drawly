@@ -1,3 +1,4 @@
+import { Art } from "./Art";
 import { useState } from "react";
 import { Brand } from "./Brand";
 import { client } from "./lib/supabase";
@@ -22,7 +23,7 @@ export function AcceptInvite({
       onDone(data as string);
     } catch {
       setError(
-        "Este convite expirou, foi revogado ou já foi utilizado. Peça um novo convite ao proprietário.",
+        "Este convite não vale mais ou já foi usado. Peça um novo ao dono do quadro.",
       );
     } finally {
       setBusy(false);
@@ -31,11 +32,11 @@ export function AcceptInvite({
   return (
     <main className="center-state">
       <Brand />
-      <h1>Você recebeu um convite</h1>
+      <Art name="convite" width={260} />
+      <h1>Guardaram uma cadeira para você</h1>
       <p>
-        Aceite para abrir o quadro compartilhado com sua conta atual. O
-        proprietário poderá consultar seu nome de exibição e administrar seu
-        acesso.
+        Aceite para abrir o quadro com a sua conta. O dono vê o seu nome e pode
+        mudar ou tirar o seu acesso.
       </p>
       <button disabled={busy} onClick={() => void accept()}>
         {busy ? "Verificando convite…" : "Aceitar convite"}

@@ -1,3 +1,4 @@
+import { Scene } from "./Art";
 import { useState } from "react";
 import {
   ArrowDownUp,
@@ -15,7 +16,6 @@ import { BoardPreview } from "./BoardPreview";
 import { KanbanSketch } from "./KanbanList";
 import type { KanbanInfo } from "./lib/kanban";
 import type { Board, Folder } from "./lib/model";
-import { colorOf } from "./lib/people";
 import { lastBoard, savedSpot, usePhone } from "./lib/phone";
 import { when } from "./lib/when";
 
@@ -137,22 +137,8 @@ export function Home({
     userId
       ? [{ id: userId, nome: userName }]
       : []);
-  const face = (
-    person: { id: string; nome: string },
-    room: { id: string }[],
-  ) => (
-    <Avatar
-      key={person.id}
-      name={person.nome}
-      color={
-        person.id === userId
-          ? undefined
-          : colorOf(
-              person.id,
-              room.map((one) => one.id),
-            )
-      }
-    />
+  const face = (person: { id: string; nome: string }) => (
+    <Avatar key={person.id} id={person.id} name={person.nome} />
   );
   const status = (item: Item) => {
     if (item.kind === "kanban") return when(item.at);
@@ -223,9 +209,7 @@ export function Home({
             <p className="truncate">{status(item)}</p>
           </div>
           {here.length > 0 && (
-            <span className="avatar-stack">
-              {here.slice(0, 3).map((person) => face(person, people(item)))}
-            </span>
+            <span className="avatar-stack">{here.slice(0, 3).map(face)}</span>
           )}
           {menu(item)}
         </div>
@@ -280,7 +264,7 @@ export function Home({
         </button>
       </div>
       {!visible.length ? (
-        <p className="list-empty">Nada aqui ainda.</p>
+        <Scene art="nada" title="Nada aqui ainda" />
       ) : layout === "cartoes" ? (
         <div className="board-grid">{visible.map(cardOf)}</div>
       ) : (
@@ -317,7 +301,7 @@ export function Home({
                     )}
                   </span>
                   <span className="avatar-stack">
-                    {room.slice(0, 4).map((person) => face(person, room))}
+                    {room.slice(0, 4).map(face)}
                   </span>
                 </button>
                 <span className="item-menu">{menu(item)}</span>

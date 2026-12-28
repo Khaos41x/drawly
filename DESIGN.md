@@ -2,7 +2,13 @@
 
 Marca fornecida pelo usuário em 03/12/2026: ícone preto com lápis branco e traço azul; wordmark Drawly. O PNG original fica em `public/brand/drawly-icon-original.png`. `scripts/build-brand.mjs` traz o mesmo desenho em vetor e gera todos os ícones e as prévias de link, sem sobra transparente em volta. Letra: San Francisco nos aparelhos da Apple e Inter nos outros (`public/fonts`); a SF Pro não é redistribuída. A letra do quadro (Excalifont) é a segunda e última família: nomes de coluna e notas, o que alguém escreveria à mão.
 
-A marca registrada é o traço azul feito à mão: embaixo do título, uma vez por tela, e como símbolo da IA (`src/AiMark.tsx`), no lugar da estrela.
+A marca registrada é o traço azul feito à mão: embaixo do título, uma vez por tela.
+
+Desenhos próprios (`public/identidade`, gerados por `scripts/exportar-identidade.mjs`): 30 rostos, 18 cenas e a IA. Grade de 200 por 200, um traço só de 5,4, preto entre 13% e 26% da área e azul `#2b6cff` até 3%, sempre como um ponto. Fundo `#efeff1`. O rosto é igual no claro e no escuro; a cena tem versão escura. Cada pessoa tem um rosto (`src/Avatar.tsx`), sorteado pela conta até ela escolher outro; onde precisa saber de quem é o cursor, o contorno leva a cor dele. A IA é uma cabeça de folha de papel, e o rabisco azul do cabelo mostra o estado: parada, pensando, desenhando, pronta, erro. Uma cena por tela, só em tela vazia, espera ou convite. As mesmas regras estão no MCP (`guia` identidade) e nas instruções da IA do site.
+
+Quadro: os modos (Documento, Lado a lado, Quadro) ficam à esquerda, junto do Voltar; as ferramentas de desenho, sozinhas no centro; pessoas, comentários, Compartilhar e IA, à direita. O que se usa pouco fica no Mais e no botão de inserir. Lado a lado não tem moldura: mesmo fundo e uma linha quase invisível.
+
+Página do link (`/v/código`, `src/PublicPage.tsx`): quem mostrou, título com o traço, texto e desenho no mesmo papel, "Feito com Drawly" embaixo. Sem barra de ferramentas e sem pedir conta.
 
 Paleta (15/12/2026): somente branco, preto e cinzas neutros, definida nos tokens de `src/styles.css`. O único azul é o traço da própria marca, com foco e seleção. Notas de Kanban podem ser amarelas, azuis, rosas ou verdes (`src/kanban.css`). Vermelho aparece só em erro e exclusão. Os tons violeta padrão do Excalidraw são trocados pelos mesmos neutros; as cores dos desenhos e dos cursores dos participantes não mudam, pois identificam conteúdo e pessoas.
 

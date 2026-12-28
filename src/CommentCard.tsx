@@ -140,13 +140,7 @@ export function CommentField({
                 complete(person.nome);
               }}
             >
-              <Avatar
-                name={person.nome}
-                color={colorOf(
-                  person.id,
-                  people.map((one) => one.id),
-                )}
-              />
+              <Avatar id={person.id} name={person.nome} />
               {person.nome}
             </li>
           ))}
@@ -186,7 +180,7 @@ export function CommentCard({
   thread: Thread;
   onChanged: () => void;
 }) {
-  const { board, people, userId } = useStudio();
+  const { board, people, userId, readOnly } = useStudio();
   const [editing, setEditing] = useState("");
   const [error, setError] = useState("");
   const room = people.map((person) => person.id);
@@ -202,10 +196,7 @@ export function CommentCard({
     return (
       <div className="comment" key={comment.id}>
         <header>
-          <Avatar
-            name={comment.autor}
-            color={mine ? undefined : colorOf(comment.autor_id, room)}
-          />
+          <Avatar id={comment.autor_id} name={comment.autor} />
           <strong className="truncate">{mine ? "Você" : comment.autor}</strong>
           <time dateTime={comment.criado_em}>{when(comment.criado_em)}</time>
           {(mine || board.proprietario_id === userId) && (
@@ -233,7 +224,7 @@ export function CommentCard({
               <MoreHorizontal size={15} aria-hidden="true" />
             </ActionMenu>
           )}
-          {!comment.pai_id && (
+          {!comment.pai_id && (!readOnly || comment.autor_id === userId) && (
             <button
               className="icon-button"
               aria-label={thread.resolvido_em ? "Reabrir" : "Resolver"}

@@ -43,7 +43,7 @@ const untouched = (now: ExcalidrawElement, before: ExcalidrawElement) =>
  */
 export function mergeProposal(
   current: readonly ExcalidrawElement[],
-  proposal: Pick<Proposal, "adicionar" | "mudar" | "apagar">,
+  proposal: Pick<Proposal, "adicionar" | "mudar" | "apagar" | "apagados">,
 ): ExcalidrawElement[] {
   const scene = new Map(current.map((element) => [element.id, element]));
   const result: ExcalidrawElement[] = [];
@@ -69,7 +69,9 @@ export function mergeProposal(
   }
   for (const id of proposal.apagar) {
     const now = scene.get(id);
-    if (now && !now.isDeleted) result.push(touched(now, { isDeleted: true }));
+    const before = proposal.apagados?.find((element) => element.id === id);
+    if (now && !now.isDeleted && (!before || untouched(now, before)))
+      result.push(touched(now, { isDeleted: true }));
   }
   for (const element of proposal.adicionar)
     result.push({
@@ -217,6 +219,9 @@ export async function proposalFrom(
         (item) => item.isDeleted && base.get(item.id)?.isDeleted === false,
       )
       .map((item) => item.id),
+    apagados: [...base.values()].filter(
+      (item) => !item.isDeleted && scene.get(item.id)?.isDeleted,
+    ),
     kanban: kanbans.flatMap((kanban) => {
       const cards = draft.cartoes.filter((card) => card.kanban === kanban.id);
       if (!cards.length || !kanban.colunas.length) return [];

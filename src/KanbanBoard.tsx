@@ -29,7 +29,6 @@ import {
   type Change,
   type Column,
 } from "./lib/kanban";
-import { colorOf } from "./lib/people";
 import { fold } from "./lib/search";
 
 export type Person = { id: string; nome: string };
@@ -154,7 +153,6 @@ function carry(
 /** The same Kanban in its page, in a drawing and in a document. */
 export function KanbanBoard({
   id,
-  userId,
   people,
   boards = [],
   readOnly,
@@ -163,7 +161,6 @@ export function KanbanBoard({
   onOpenBoard,
 }: {
   id: string;
-  userId: string;
   people: Person[];
   boards?: BoardLink[];
   readOnly?: boolean;
@@ -215,9 +212,6 @@ export function KanbanBoard({
   const card = columns
     .flatMap((column) => column.cartoes)
     .find((item) => item.id === editing);
-  const room = people.map((person) => person.id);
-  const faceOf = (person: Person) =>
-    person.id === userId ? undefined : colorOf(person.id, room);
   const needle = highlight && fold(highlight);
 
   const remove = (item: Card, column: Column) => {
@@ -521,7 +515,7 @@ export function KanbanBoard({
                             </button>
                           )}
                           {person && (
-                            <Avatar name={person.nome} color={faceOf(person)} />
+                            <Avatar id={person.id} name={person.nome} />
                           )}
                         </footer>
                       )}
@@ -632,7 +626,6 @@ export function KanbanBoard({
           people={people}
           boards={boards}
           readOnly={readOnly}
-          faceOf={faceOf}
           onChange={apply}
           onDelete={() =>
             remove(

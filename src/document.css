@@ -14,13 +14,18 @@
   --doc-selection: color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
+/* Only on paper */
+.doc-mark {
+  display: none;
+}
+
 /* Page */
 .doc-scroll {
   flex: 1;
   min-width: 0;
   overflow: auto;
   position: relative;
-  background: var(--bg);
+  background: var(--paper, var(--bg));
 }
 .doc-scroll.dividido {
   flex: 0 0 var(--doc);
@@ -28,27 +33,6 @@
 /* The board's own undo buttons would show through the page. */
 .studio.documento .editor-canvas {
   opacity: 0;
-}
-.doc-wait {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  margin: auto;
-  color: var(--muted);
-}
-/* A quick opening shows no spinner at all. */
-.doc-wait > svg {
-  animation:
-    spin 1s linear infinite,
-    doc-appear 200ms 300ms both;
-}
-.studio.dividido > .doc-wait {
-  flex: 0 0 var(--doc);
-}
-@keyframes doc-appear {
-  from {
-    opacity: 0;
-  }
 }
 .doc-page {
   position: relative;
@@ -589,17 +573,6 @@
 .doc-people-slot:empty {
   display: none;
 }
-.doc-people {
-  min-height: 36px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-}
-/* The bar already shows who is here. */
-.studio.dividido .UserList {
-  display: none;
-}
 .excalidraw .UserList .Avatar {
   color: #fff;
 }
@@ -608,30 +581,6 @@
 }
 .doc-by > .action-menu + span {
   margin-left: 4px;
-}
-.doc-people .avatar {
-  box-shadow: none;
-}
-.doc-people .avatar + .avatar {
-  box-shadow: 0 0 0 2px var(--panel);
-}
-.doc-people:hover {
-  background: var(--tint);
-}
-.doc-people .avatar {
-  animation: doc-arrive 180ms var(--ease-out);
-}
-@keyframes doc-arrive {
-  from {
-    opacity: 0;
-    scale: 0.8;
-  }
-}
-.action-menu .avatar {
-  width: 22px;
-  height: 22px;
-  margin-inline: -3px;
-  font-size: 10px;
 }
 
 /* Who wrote each part */
@@ -688,7 +637,7 @@
 
 /* The "/" menu */
 .doc-menu {
-  width: 300px;
+  width: 324px;
   max-width: calc(100vw - 20px);
   max-height: 364px;
   padding: 6px;
@@ -1134,6 +1083,26 @@
   .doc-page.doc-page.doc-page {
     max-width: none;
     padding: 0;
+  }
+  .doc-mark {
+    display: block;
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding-bottom: 6px;
+    color: var(--muted);
+    font-size: 10pt;
+  }
+  .doc-mark strong {
+    color: var(--ink);
+  }
+  .doc-mark .doc-stroke {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 46px;
+    margin: 0;
   }
   .doc-page > h1 {
     font-size: 28pt;

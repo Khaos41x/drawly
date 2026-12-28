@@ -7,6 +7,18 @@ export const novasColunas = (colunas) =>
     cartoes: cartoes.map((c) => ({ id: randomUUID(), ...c })),
   }));
 
+/** Nome ou id de alguém que abre o Kanban vira o id; vazio tira a pessoa do cartão. */
+export function comPessoas(itens, pessoas) {
+  return itens.map((item) => {
+    if (!item.pessoa) return item;
+    const alvo = item.pessoa.toLowerCase();
+    const achadas = pessoas.filter((p) => p.id === item.pessoa || p.nome.toLowerCase() === alvo);
+    const uma = achadas.length ? achadas : pessoas.filter((p) => p.nome.toLowerCase().startsWith(alvo));
+    if (uma.length !== 1) throw new Error(`Não sei quem é "${item.pessoa}". Aqui estão: ${pessoas.map((p) => p.nome).join(", ")}.`);
+    return { ...item, pessoa: uma[0].id };
+  });
+}
+
 /** Troca nomes por ids e confere se tudo existe, antes de qualquer gravação. */
 export function prepararMudancas(colunas, mudancas) {
   const conhecidas = colunas.map(({ id, nome }) => ({ id, nome }));
@@ -43,7 +55,9 @@ export function aplicarMudancas(colunas, mudancas) {
   };
   for (const { acao, id, cartao, coluna, nome, ...dados } of mudancas) {
     const destino = nova.find((c) => c.id === coluna);
-    if (acao === "criar_coluna") nova.push({ id, nome, cartoes: [] });
+    if (acao === "renomear_coluna") {
+      if (destino) destino.nome = nome;
+    } else if (acao === "criar_coluna") nova.push({ id, nome, cartoes: [] });
     else if (acao === "criar") destino?.cartoes.push({ id, ...dados });
     else {
       const achado = achar(cartao);

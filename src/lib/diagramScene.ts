@@ -196,9 +196,9 @@ export async function buildDiagram(
           : { type: node.shape === "diamond" ? 2 : 3 },
       strokeWidth: 2,
       // Colors chosen by hand survive the next line of text.
-      strokeColor: old?.strokeColor ?? (node.strong ? "#1971c2" : "#1e1e1e"),
+      strokeColor: old?.strokeColor ?? (node.strong ? "#2b6cff" : "#1e1e1e"),
       backgroundColor:
-        old?.backgroundColor ?? (node.strong ? "#dbe4ff" : "transparent"),
+        old?.backgroundColor ?? (node.strong ? "#e6eeff" : "transparent"),
       fillStyle: "solid",
       groupIds,
       customData: mark(node.key, {
@@ -447,13 +447,14 @@ function erased(element: ExcalidrawElement): ExcalidrawElement {
 export const showElements = (
   api: ExcalidrawImperativeAPI,
   elements: readonly ExcalidrawElement[],
+  animation = true,
 ) => {
   const target = elements.filter((element) => !element.isDeleted);
   if (target.length)
     api.setViewport({
       target,
       fit: "scale-down",
-      animation: true,
+      animation,
       offsets: { top: 90, bottom: 70, left: 40, right: 40 },
     });
 };

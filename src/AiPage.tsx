@@ -1,3 +1,4 @@
+import { Art } from "./Art";
 import { useState } from "react";
 import { Copy } from "lucide-react";
 import { AgentLogo } from "./AgentLogo";
@@ -80,6 +81,7 @@ export function AiPage({ userId }: { userId: string }) {
   return (
     <div className="ai-page">
       <header>
+        <Art name={computers.length ? "pedir" : "dormindo"} width={220} />
         <h1>Use a IA que você já tem</h1>
         <p>
           O Drawly conversa com o programa instalado no seu computador. Sua

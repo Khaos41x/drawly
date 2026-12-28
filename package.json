@@ -21,7 +21,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:db:local": "node scripts/test-db-local.mjs && node scripts/test-drawly2-db.mjs",
+    "test:db:local": "node scripts/test-db-local.mjs && node scripts/test-drawly2-db.mjs && node scripts/test-drawly4-db.mjs",
     "test:estudio": "node scripts/test-estudio.mjs",
     "servidor:local": "node scripts/servidor-local.mjs",
     "test:cloud": "node --env-file=.env.test scripts/test-cloud.mjs",
@@ -38,7 +38,7 @@
     "mcp": "node mcp/servidor.mjs",
     "mcp:entrar": "node mcp/entrar.mjs",
     "mcp:pacote": "node scripts/empacotar-mcp.mjs",
-    "test:mcp": "node --test --test-timeout=60000 --test-force-exit mcp/teste.mjs mcp/teste-funcoes.mjs mcp/teste-novidades.mjs",
+    "test:mcp": "node --test --test-timeout=60000 --test-force-exit mcp/teste.mjs mcp/teste-funcoes.mjs mcp/teste-novidades.mjs mcp/teste-identidade.mjs",
     "prebuild": "node scripts/patch-editor-reserve.mjs && node scripts/patch-editor-colors.mjs"
   },
   "dependencies": {

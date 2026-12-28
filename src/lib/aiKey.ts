@@ -10,6 +10,7 @@ Regras:
 - Se houver peças selecionadas, o pedido é sobre elas.
 - Para mudar um diagrama que já existe, devolva o texto inteiro dele com o mesmo id. Para um novo, deixe o id vazio.
 - Para corrigir palavras de uma peça solta, use textos. Para tirar peças, use apagar.
+- Num diagrama, destaque uma peça só: a principal. Comentário e dúvida são notas soltas, não caixas.
 - Tarefas viram cartões em um Kanban existente; título com verbo no começo.
 - Texto corrido vai em documento, em Markdown simples.
 - Se vier a foto de um papel, passe para o quadro o que está nele: caixas e setas viram um diagrama, o resto vira notas. Copie as palavras como estão e não invente.

@@ -3,7 +3,6 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { Avatar } from "./Avatar";
 import { CommentCard, NewComment } from "./CommentCard";
 import type { Anchor, Thread } from "./lib/comments";
-import { colorOf } from "./lib/people";
 import { useStudio } from "./studioContext";
 import { useView } from "./useView";
 
@@ -32,7 +31,7 @@ export function CommentLayer({
   onChanged: () => void;
 }) {
   const studio = useStudio();
-  const { api, commenting, openThread, people, userId } = studio;
+  const { api, commenting, openThread } = studio;
   const view = useView(api);
   const [, setScene] = useState(0);
   const [draft, setDraft] = useState<BoardAnchor | null>(null);
@@ -66,7 +65,6 @@ export function CommentLayer({
       "x" in thread.ancora &&
       (!thread.resolvido_em || thread.id === openThread),
   );
-  const room = people.map((person) => person.id);
   const { width, height } = api.getAppState();
   return (
     <div className="comment-layer">
@@ -103,8 +101,6 @@ export function CommentLayer({
         )
           return null;
         const open = openThread === thread.id;
-        const mine = thread.autor_id === userId;
-        const color = mine ? undefined : colorOf(thread.autor_id, room);
         return (
           <div
             key={thread.id}
@@ -123,11 +119,10 @@ export function CommentLayer({
             ) : (
               <button
                 className="comment-drop"
-                style={{ background: color }}
                 aria-label={`Conversa de ${thread.autor}`}
                 onClick={() => studio.setOpenThread(thread.id)}
               >
-                <Avatar name={thread.autor} color={color} />
+                <Avatar id={thread.autor_id} name={thread.autor} />
                 {thread.respostas.length > 0 && (
                   <span>{thread.respostas.length + 1}</span>
                 )}

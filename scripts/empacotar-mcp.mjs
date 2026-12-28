@@ -15,6 +15,7 @@ cpSync("mcp", `${destino}/mcp`, {
 });
 writeFileSync(`${destino}/mcp/pagina.pronta.js`, await empacotar());
 for (const lista of ["icons.json", "icons-mais.json"]) cpSync(`src/lib/${lista}`, `${destino}/mcp/${lista}`);
+for (const parte of ["rostos/grandes", "ia/grande", "artes/quadro"]) cpSync(`public/identidade/${parte}`, `${destino}/mcp/identidade/${parte}`, { recursive: true });
 // Xiaolai tem 13 MB e só serve para chinês.
 cpSync(`${sdk}/dist/prod/fonts`, `${destino}/mcp/fontes`, { recursive: true, filter: (a) => !a.includes("Xiaolai") });
 cpSync(".env.vercel", `${destino}/.env.vercel`);
@@ -45,7 +46,7 @@ writeFileSync(
   `${destino}/README.md`,
   `# drawly-mcp
 
-A IA lê, desenha e pinta nos seus quadros do [Drawly](https://usedrawly.vercel.app/).
+A IA lê, desenha e pinta nos seus quadros do [Drawly](https://usedrawly.vercel.app/): diagramas, telas, plantas, rostos e cenas da identidade do Drawly, documento, Kanban e comentários.
 
 Requer Node 22.12 ou mais novo e Chrome ou Edge.
 

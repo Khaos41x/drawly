@@ -1,3 +1,4 @@
+import { Scene } from "./Art";
 import { useEffect, useState } from "react";
 import { MoreHorizontal, UserMinus, UserPlus } from "lucide-react";
 import { ActionMenu } from "./ActionMenu";
@@ -92,7 +93,7 @@ export function Friends({
           <ul className="people-list">
             {friends.pedidos.map((person) => (
               <li key={person.id}>
-                <Avatar name={person.nome} />
+                <Avatar id={person.id} name={person.nome} />
                 <span className="people-name truncate">{person.nome}</span>
                 <button
                   className="text-button"
@@ -130,11 +131,20 @@ export function Friends({
             ))}
           </div>
         </div>
+        {ranking.length === 1 && (
+          <Scene small art="estudar" title="Estudar junto rende mais">
+            <p>Convide alguém e vejam aqui quem estudou mais.</p>
+          </Scene>
+        )}
         <ol className="ranking" aria-busy={!friends}>
           {ranking.map((person, index) => (
             <li key={person.id}>
               <span className="ranking-place">{index + 1}</span>
-              <Avatar name={person.nome} offline={!person.estudando} />
+              <Avatar
+                id={person.id}
+                name={person.nome}
+                offline={!person.estudando}
+              />
               <div className="ranking-person">
                 <div>
                   <span className="truncate">
@@ -175,9 +185,6 @@ export function Friends({
         </ol>
         {ranking.length > 0 && (
           <p className="friends-hint">
-            {ranking.length === 1
-              ? "Convide alguém para ver quem estuda mais. "
-              : ""}
             O tempo vem do timer dos quadros. Pausas não contam.
           </p>
         )}
@@ -189,7 +196,7 @@ export function Friends({
           <ul className="people-list">
             {friends.colegas.map((person) => (
               <li key={person.id}>
-                <Avatar name={person.nome} offline />
+                <Avatar id={person.id} name={person.nome} offline />
                 <span className="people-name truncate">{person.nome}</span>
                 <button
                   className={person.pedido ? "text-button" : "secondary"}

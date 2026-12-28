@@ -4,13 +4,16 @@ import {
   Columns2,
   FileText,
   Frame,
-  MessageCircle,
+  Library,
+  MessageCirclePlus,
+  Plus,
   Shapes,
   SquareKanban,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
-import type { Mode } from "./studioContext";
+import { ActionMenu } from "./ActionMenu";
+import type { Mode, PanelName } from "./studioContext";
 import { useStudio } from "./studioContext";
 
 const modes: [Mode, string, LucideIcon][] = [
@@ -26,22 +29,26 @@ export function ModeSwitch() {
         <button
           key={value}
           type="button"
-          className="toolbar-button"
           aria-label={label}
           aria-pressed={mode === value}
           title={label}
           onClick={() => setMode(value)}
         >
-          <Icon size={16} strokeWidth={1.6} />
+          <Icon size={16} strokeWidth={1.7} />
         </button>
       ))}
     </span>
   );
 }
 
-/** Our tools live inside the editor's own bar, next to square and arrow. */
+const inserts: [PanelName, string, LucideIcon][] = [
+  ["icones", "Ícones", Shapes],
+  ["kanban", "Kanban", SquareKanban],
+  ["diagrama", "Texto vira diagrama", Workflow],
+];
+/** What we add to the editor's own bar: everything to insert, and comments. */
 export function ToolbarExtras({ canvas }: { canvas: HTMLElement | null }) {
-  const studio = useStudio();
+  const { api, setPanel, commenting, setCommenting, readOnly } = useStudio();
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
     if (!canvas) return;
@@ -50,7 +57,7 @@ export function ToolbarExtras({ canvas }: { canvas: HTMLElement | null }) {
     // The editor rebuilds its bar when the size changes; follow it.
     const place = () => {
       const bar = canvas.querySelector(
-        ":scope > .excalidraw .App-toolbar .Stack_horizontal",
+        ":scope > .excalidraw :is(.App-toolbar .Stack_horizontal, .excalidraw-ui-top-right)",
       );
       if (bar && slot.parentElement !== bar) bar.append(slot);
       setHost(bar ? slot : null);
@@ -64,48 +71,38 @@ export function ToolbarExtras({ canvas }: { canvas: HTMLElement | null }) {
     };
   }, [canvas]);
   if (!host) return null;
-  const { panel, setPanel, commenting, setCommenting, readOnly } = studio;
-  const tool = (
-    label: string,
-    Icon: LucideIcon,
-    pressed: boolean,
-    onClick: () => void,
-  ) => (
-    <button
-      type="button"
-      className="toolbar-button"
-      aria-label={label}
-      aria-pressed={pressed}
-      title={label}
-      onClick={onClick}
-    >
-      <Icon size={16} strokeWidth={1.6} />
-    </button>
-  );
   return createPortal(
     <>
-      <div className="App-toolbar__divider" />
+      <button
+        type="button"
+        className="toolbar-button"
+        aria-label="Comentar"
+        aria-pressed={commenting}
+        title="Comentar"
+        onClick={() => setCommenting(!commenting)}
+      >
+        <MessageCirclePlus size={16} strokeWidth={1.6} />
+      </button>
       {!readOnly && (
-        <>
-          {tool("Ícones", Shapes, panel === "icones", () =>
-            setPanel(panel === "icones" ? null : "icones"),
-          )}
-          {tool("Kanban", SquareKanban, panel === "kanban", () =>
-            setPanel(panel === "kanban" ? null : "kanban"),
-          )}
-          {tool("Texto vira diagrama", Workflow, panel === "diagrama", () =>
-            setPanel(panel === "diagrama" ? null : "diagrama"),
-          )}
-        </>
-      )}
-      {tool("Comentar", MessageCircle, commenting, () =>
-        setCommenting(!commenting),
-      )}
-      {studio.mode === "quadro" && (
-        <>
-          <div className="App-toolbar__divider" />
-          <ModeSwitch />
-        </>
+        <ActionMenu
+          className="toolbar-button"
+          label="Inserir"
+          items={[
+            ...inserts.map(([name, label, icon]) => ({
+              icon,
+              label,
+              onSelect: () => setPanel(name),
+            })),
+            {
+              icon: Library,
+              label: "Biblioteca",
+              onSelect: () =>
+                api?.toggleSidebar({ name: "default", tab: "library" }),
+            },
+          ]}
+        >
+          <Plus size={18} strokeWidth={1.6} />
+        </ActionMenu>
       )}
     </>,
     host,

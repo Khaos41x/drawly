@@ -8,7 +8,7 @@ import {
 } from "react";
 import { SideMenuExtension } from "@blocknote/core/extensions";
 import { useBlockNoteEditor, useExtensionState } from "@blocknote/react";
-import { PenLine } from "lucide-react";
+import { PenLine, Users } from "lucide-react";
 import { ActionMenu } from "./ActionMenu";
 import { Avatar } from "./Avatar";
 import { documentSchema, type DocumentEditor } from "./documentBlocks";
@@ -132,6 +132,7 @@ export function PeopleMenu({
   const face = (person: { id: string; nome: string }) => (
     <Avatar
       key={person.id}
+      id={person.id}
       name={person.nome}
       offline={person.id !== userId && !online.includes(person.id)}
       color={person.id === userId ? undefined : colorOf(person.id, together)}
@@ -172,9 +173,11 @@ export function PeopleMenu({
         },
       ]}
     >
-      <span className="avatar-stack">
-        {(here.length ? here : others).slice(0, 4).map(face)}
-      </span>
+      {here.length ? (
+        <span className="avatar-stack">{here.slice(0, 4).map(face)}</span>
+      ) : (
+        <Users size={18} aria-hidden="true" />
+      )}
     </ActionMenu>
   );
 }

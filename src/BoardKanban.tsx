@@ -12,6 +12,8 @@ import { CloudError } from "./lib/cloud";
 import { freeSpot, putElements, showElements } from "./lib/diagramScene";
 import {
   bringKanban,
+  kanbanAddress,
+  kanbanOf,
   createKanban,
   kanbanInfo,
   type KanbanInfo,
@@ -19,19 +21,12 @@ import {
 import { client, friendlyError } from "./lib/supabase";
 import { useStudio } from "./studioContext";
 
-// The element is a native embed; the link says which Kanban it shows.
-const address = "https://usedrawly.vercel.app/#kanban=";
-export const isKanbanLink = (link: string) =>
-  link.startsWith(address) ? true : undefined;
-const kanbanOf = (element: ExcalidrawElement) =>
-  element.link?.startsWith(address) ? element.link.slice(address.length) : "";
-
 export function renderKanban(element: ExcalidrawEmbeddableElement) {
   const id = kanbanOf(element);
   return id ? <EmbeddedKanban id={id} /> : null;
 }
 function EmbeddedKanban({ id }: { id: string }) {
-  const { userId, people, readOnly, onOpenBoard } = useStudio();
+  const { people, readOnly, onOpenBoard } = useStudio();
   return (
     <div
       className="canvas-kanban"
@@ -43,7 +38,6 @@ function EmbeddedKanban({ id }: { id: string }) {
     >
       <KanbanBoard
         id={id}
-        userId={userId}
         people={people}
         readOnly={readOnly}
         onOpenBoard={onOpenBoard}
@@ -58,7 +52,7 @@ export function placeKanban(api: ExcalidrawImperativeAPI, id: string) {
   const elements = convertToExcalidrawElements([
     {
       type: "embeddable",
-      link: address + id,
+      link: kanbanAddress + id,
       ...spot,
       ...size,
       strokeColor: "#ced4da",

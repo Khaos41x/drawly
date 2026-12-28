@@ -2,7 +2,7 @@
   "source": {
     "engine": "PostgreSQL/PGlite",
     "environment": "local: schemas auth/storage substitutos; não é validação Supabase remoto",
-    "appliedAt": "2026-12-27T04:38:44.144Z",
+    "appliedAt": "2026-12-28T21:54:54.935Z",
     "migrations": [
       {
         "name": "202611270001_cloud.sql",
@@ -35,6 +35,10 @@
       {
         "name": "202612270001_drawly_2.sql",
         "sha256": "598e08d6c2c0900542d56faf40bb106b6180f2498f32bc62c318f1961824fe0e"
+      },
+      {
+        "name": "202612290001_drawly_4.sql",
+        "sha256": "505620f4bef0d0db78d9b81556f16fda3ee4b5bf041759da7ceaeeb985d743cc"
       }
     ]
   },
@@ -79,6 +83,13 @@
           "nullable": true,
           "default": null,
           "description": "Nome de usuário opcional e único, em minúsculas; obrigatório no cadastro convencional da interface. Perfis anteriores são preservados."
+        },
+        {
+          "name": "rosto",
+          "type": "character varying(12)",
+          "nullable": true,
+          "default": null,
+          "description": "Nome do desenho escolhido como rosto; nulo usa o rosto sorteado pelo id."
         }
       ],
       "constraints": [
@@ -112,6 +123,17 @@
           "definition": "PRIMARY KEY (id)",
           "columns": [
             "id"
+          ],
+          "referencedSchema": null,
+          "referencedTable": null,
+          "referencedColumns": []
+        },
+        {
+          "name": "perfis_rosto_check",
+          "type": "c",
+          "definition": "CHECK (((rosto)::text ~ '^[a-z]{2,12}$'::text))",
+          "columns": [
+            "rosto"
           ],
           "referencedSchema": null,
           "referencedTable": null,
@@ -1245,6 +1267,18 @@
       "tablename": "mencoes",
       "indexname": "mencoes_pkey",
       "indexdef": "CREATE UNIQUE INDEX mencoes_pkey ON public.mencoes USING btree (comentario_id, perfil_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "paginas_publicas",
+      "indexname": "paginas_publicas_codigo_key",
+      "indexdef": "CREATE UNIQUE INDEX paginas_publicas_codigo_key ON public.paginas_publicas USING btree (codigo)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "paginas_publicas",
+      "indexname": "paginas_publicas_pkey",
+      "indexdef": "CREATE UNIQUE INDEX paginas_publicas_pkey ON public.paginas_publicas USING btree (quadro_id)"
     },
     {
       "schemaname": "public",

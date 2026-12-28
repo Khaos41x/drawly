@@ -64,3 +64,18 @@ Migration `202612150002_link_do_space.sql`: nova tabela `convites_pasta(pasta_id
 | `drawly_space_entrar` | `p_codigo text` | `uuid` da pasta; idempotente; limite de dez pessoas |
 
 `drawly_sala` acrescenta `pela_pasta` a cada participante. Canais privados: `drawly-pasta:<pasta>:<época>` e `drawly-perfil:<perfil>`, evento `mudou`.
+
+## Evolução incremental — Drawly 4.0 (29/12/2026)
+
+Migration `202612290001_drawly_4.sql`. `perfis` acrescenta `rosto`; nova tabela `paginas_publicas`, sem leitura direta pela API.
+
+| Função | Argumentos | Retorno |
+|---|---|---|
+| `drawly_mudar_rosto` | `p_rosto text` | troca o próprio rosto; nulo volta ao sorteado |
+| `drawly_rostos` | `p_ids uuid[]` | `jsonb`; rosto escolhido de cada pessoa que o chamador pode ver |
+| `drawly_pagina_publicar` | `p_quadro uuid, p_mostra text, p_conteudo jsonb` | `jsonb`; só o dono; publicar de novo mantém o código |
+| `drawly_pagina_do_quadro` | `p_quadro uuid` | `jsonb` ou null; link atual, só para o dono |
+| `drawly_pagina_desligar` | `p_quadro uuid` | apaga a cópia; o próximo link terá outro código |
+| `drawly_pagina_ler` | `p_codigo text` | `jsonb` ou null; aberta a visitantes, devolve só a cópia publicada |
+
+`drawly_comentar` avisa também o dono do quadro, menos em citação dentro do documento (`ancora.citacao`), que avisa só a pessoa citada. `drawly_comentario_resolver` recusa quem só vê, a não ser na própria conversa. `drawly_contagem_comentarios` ignora citação sem resposta.

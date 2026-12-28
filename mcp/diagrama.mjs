@@ -1,12 +1,13 @@
 import { Graph, layout } from "@dagrejs/dagre";
 import { afastar, caixaDe, encaixarPerto, envolver, lugarLivre, quebrar, rotear } from "./composicao.mjs";
+import { AZUL } from "./identidade.mjs";
 
-const DESTAQUE = { cor: "#e8590c", fundo: "#ffe8cc", preenchimento: "solido" };
+const DESTAQUE = { cor: AZUL, fundo: "#e6eeff", preenchimento: "solido" };
 const FORMAS = {
   sistema: { tipo: "retangulo", arredondado: true, folga: [44, 34] },
   pessoa: { tipo: "elipse", folga: [40, 34], fator: Math.SQRT2 },
   banco: { tipo: "retangulo", folga: [48, 40], fundo: "#dee2e6", preenchimento: "hachura" },
-  fila: { tipo: "retangulo", folga: [60, 26], fundo: "#e7f5ff", preenchimento: "solido", arredondado: true },
+  fila: { tipo: "retangulo", folga: [60, 26], fundo: "#efeff1", preenchimento: "solido", arredondado: true },
   externo: { tipo: "retangulo", folga: [44, 34], tracado: "tracejado" },
   decisao: { tipo: "losango", folga: [30, 24], fator: 2 },
 };

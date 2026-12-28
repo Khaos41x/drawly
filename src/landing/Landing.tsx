@@ -4,6 +4,8 @@ import celular from "./celular.webp";
 import diagrama from "./diagrama.webp";
 import juntos from "./juntos.webp";
 import ladoALado from "./lado-a-lado.webp";
+import notaCelular from "./nota-celular.webp";
+import nota from "./nota.webp";
 import suaIaCelular from "./sua-ia-celular.webp";
 import suaIa from "./sua-ia.webp";
 import "./landing.css";
@@ -77,6 +79,7 @@ export default function Landing() {
           <a href="#diagramas">Diagramas</a>
           <a href="#ia">Sua IA</a>
           <a href="#juntos">Juntos</a>
+          <a href="#link">Link para ler</a>
         </nav>
         <div className="enter">
           <a href="#entrar">Entrar</a>
@@ -204,7 +207,7 @@ export default function Landing() {
             width="1240"
             height="1080"
             loading="lazy"
-            alt="Ana e Caio comentam no desenho enquanto Bia mexe nele."
+            alt="Caio pergunta no desenho e Ana responde ali mesmo. Bia deixou outro comentário."
           />
           <div>
             <h2>
@@ -213,7 +216,7 @@ export default function Landing() {
               no mesmo traço.
             </h2>
             <dl>
-              <dt>Comentários com a cor de cada um</dt>
+              <dt>Comentários com o rosto de cada um</dt>
               <dd>Você bate o olho e sabe quem falou.</dd>
               <dt>Kanban dentro do desenho</dt>
               <dd>A tarefa fica ao lado da ideia que criou ela.</dd>
@@ -224,6 +227,35 @@ export default function Landing() {
             </dl>
           </div>
         </section>
+        <div className="soft" id="link">
+          <section className="wide">
+            <div className="pair">
+              <h2>
+                Mande o link.
+                <br />É só ler.
+              </h2>
+              <p>
+                O texto e o desenho viram uma página limpa. Quem recebe abre sem
+                criar conta, e você desliga quando quiser.
+              </p>
+            </div>
+            <picture className="window">
+              <source
+                media="(max-width: 700px)"
+                srcSet={notaCelular}
+                width="824"
+                height="1678"
+              />
+              <img
+                src={nota}
+                width="2880"
+                height="1720"
+                loading="lazy"
+                alt="A página que a pessoa recebe: o texto da loja de um lado, o desenho do outro."
+              />
+            </picture>
+          </section>
+        </div>
         <section className="wide last">
           <h2>Só falta a sua ideia.</h2>
           <Stroke

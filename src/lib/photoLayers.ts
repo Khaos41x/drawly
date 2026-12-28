@@ -20,7 +20,7 @@ export const isPhoto = (
   element?.type === "image" &&
   !element.isDeleted &&
   !!element.fileId &&
-  !element.fileId.startsWith("icone-");
+  !/^(icone|rosto|ia|arte)-/.test(element.fileId);
 export const layerOf = (
   element: ExcalidrawElement,
 ): { foto: string; camada: string } | null =>

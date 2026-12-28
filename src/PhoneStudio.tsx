@@ -1,3 +1,4 @@
+import { AiFace, Art } from "./Art";
 import {
   useCallback,
   useEffect,
@@ -19,7 +20,6 @@ import {
   Wrench,
 } from "lucide-react";
 import { ActionMenu } from "./ActionMenu";
-import { AgentLogo } from "./AgentLogo";
 import { CloudIndicator } from "./EditorChrome";
 import { PaperCamera } from "./PaperCamera";
 import { Listening, PhoneBar, PhoneWriter } from "./PhoneBar";
@@ -528,7 +528,10 @@ export function PhoneStudio({
         <section className="phone-card" aria-live="polite">
           <blockquote>“{busy.texto}”</blockquote>
           <div className="phone-worker">
-            <AgentLogo agent={busy.agente} size={24} />
+            <AiFace
+              mood={busy.situacao === "fila" ? "pensando" : "desenhando"}
+              size={40}
+            />
             <div>
               <strong>
                 {busy.situacao === "fila"
@@ -573,6 +576,10 @@ export function PhoneStudio({
       )}
       {answer && !heard && !waiting && (
         <section className="phone-card" aria-live="polite">
+          <AiFace
+            mood={answer.situacao === "erro" ? "erro" : "pronta"}
+            size={48}
+          />
           <blockquote>“{answer.texto}”</blockquote>
           <p>{answer.resposta.replaceAll("**", "")}</p>
           <button onClick={() => setSeenAnswer(answer.id)}>Certo</button>
@@ -584,6 +591,7 @@ export function PhoneStudio({
           role="dialog"
           aria-label="Computador desligado"
         >
+          <Art name="dormindo" width={200} />
           <h2>Seu computador está dormindo</h2>
           <p>
             Mover, ligar, apagar e escrever funcionam sem ele. Este pedido pode

@@ -1,11 +1,10 @@
+import { AiFace, Scene } from "./Art";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowUp,
-  CircleAlert,
   Eye,
   FileText,
   Frame,
-  LoaderCircle,
   PencilLine,
   Shapes,
   SquareDashedMousePointer,
@@ -13,8 +12,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { AgentLogo } from "./AgentLogo";
-import { agentNames, type AiRequest } from "./lib/ai";
+import { agentNames, moodOf, type AiRequest } from "./lib/ai";
 import type { Ai } from "./useAi";
 import { useStudio } from "./studioContext";
 
@@ -80,11 +78,10 @@ function Answer({ request, ai }: { request: AiRequest; ai: Ai }) {
       )}
       {busy && (
         <p className="ai-now" role="status">
-          {request.situacao === "fila" && !ai.who.online ? (
-            <CircleAlert size={15} aria-hidden="true" />
-          ) : (
-            <LoaderCircle className="spin" size={15} aria-hidden="true" />
-          )}
+          <AiFace
+            mood={request.situacao === "fila" ? "pensando" : "desenhando"}
+            size={24}
+          />
           <span>
             {request.situacao === "fila"
               ? ai.who.online
@@ -216,7 +213,7 @@ export function AiPanel({ ai }: { ai: Ai }) {
     >
       <header>
         <div className="ai-who">
-          <AgentLogo agent={ai.who.agent} size={22} />
+          <AiFace mood={moodOf(ai.requests)} size={40} />
           <div>
             <h2>{agentNames[ai.who.agent]}</h2>
             <p>
@@ -238,10 +235,12 @@ export function AiPanel({ ai }: { ai: Ai }) {
       </header>
       <div className="ai-talk" ref={list}>
         {!ai.requests.length && (
-          <p className="panel-hint">
-            Peça do seu jeito: “põe um cache aí”, “vira tarefa”, “resume no
-            documento”. Com peças selecionadas, o pedido vale só para elas.
-          </p>
+          <Scene small art="pedir" title="Peça do seu jeito">
+            <p>
+              “Põe um cache aí”, “vira tarefa”, “resume no documento”. Com peças
+              selecionadas, o pedido vale só para elas.
+            </p>
+          </Scene>
         )}
         {ai.requests.map((request) => (
           <Answer key={request.id} request={request} ai={ai} />

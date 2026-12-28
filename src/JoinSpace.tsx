@@ -1,3 +1,4 @@
+import { Art, Waiting } from "./Art";
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Brand } from "./Brand";
@@ -22,13 +23,13 @@ export function JoinSpace({
   if (invite === undefined)
     return (
       <main className="center-state">
-        <LoaderCircle className="spin" />
-        <p>Abrindo convite…</p>
+        <Waiting>Abrindo convite…</Waiting>
       </main>
     );
   return (
     <main className="center-state join-space">
       <Brand />
+      <Art name={invite ? "convite" : "conexao"} width={260} />
       <h1>
         {invite
           ? (invite.nome ?? `${invite.dono} quer adicionar você`)

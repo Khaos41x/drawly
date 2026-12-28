@@ -8,6 +8,7 @@ import {
   editCard,
   moveCard,
   removeCard,
+  renameColumn,
   type Card,
   type Change,
   type Column,
@@ -26,7 +27,8 @@ export type KanbanEdit =
   | ({ acao: "editar"; cartao: string } & Partial<Omit<Card, "id">>)
   | { acao: "mover"; cartao: string; coluna: string }
   | { acao: "apagar"; cartao: string }
-  | { acao: "criar_coluna"; id: string; nome: string };
+  | { acao: "criar_coluna"; id: string; nome: string }
+  | { acao: "renomear_coluna"; coluna: string; nome: string };
 /** Outlines go from 0 to 1 across the photo, from the front object to the back. */
 export interface Cut {
   foto: string;
@@ -37,6 +39,8 @@ export interface Proposal {
   /** `antes` is the piece as the AI saw it. */
   mudar: { antes: ExcalidrawElement; elemento: ExcalidrawElement }[];
   apagar: string[];
+  /** The pieces to erase as the AI saw them: who edited one keeps it. */
+  apagados?: ExcalidrawElement[];
   kanban: { kanban: string; titulo: string; mudancas: KanbanEdit[] }[];
   kanbans: { titulo: string; colunas: Column[] }[];
   documento: string;
@@ -54,6 +58,14 @@ export interface AiRequest {
   contexto?: AiContext;
   criado_em: string;
 }
+/** The face of the AI: how the last request is going. */
+export function moodOf(requests: AiRequest[]) {
+  const last = requests.at(-1)?.situacao;
+  if (last === "fila") return "pensando";
+  if (last === "fazendo") return "desenhando";
+  if (last === "proposta") return "pronta";
+  return last === "erro" ? "erro" : "parada";
+}
 export interface AiContext {
   selecionados?: string[];
   conversa?: { pedido: string; resposta: string }[];
@@ -70,8 +82,16 @@ export const kanbanChange = (edits: KanbanEdit[]): Change => {
   const steps = edits.map((edit): Change => {
     switch (edit.acao) {
       case "criar": {
-        const { id, titulo, descricao, prazo } = edit;
-        return addCard(edit.coluna, { id, titulo, descricao, prazo });
+        const { id, titulo, descricao, prazo, pessoa, cor, quadro } = edit;
+        return addCard(edit.coluna, {
+          id,
+          titulo,
+          descricao,
+          prazo,
+          pessoa,
+          cor,
+          quadro,
+        });
       }
       case "editar": {
         const patch: Partial<Card> & { acao?: string; cartao?: string } = {
@@ -87,6 +107,8 @@ export const kanbanChange = (edits: KanbanEdit[]): Change => {
         return removeCard(edit.cartao);
       case "criar_coluna":
         return addColumn({ id: edit.id, nome: edit.nome, cartoes: [] });
+      case "renomear_coluna":
+        return renameColumn(edit.coluna, edit.nome);
     }
   });
   return (state) => steps.reduce((value, step) => step(value), state);
@@ -138,7 +160,7 @@ export function describe(
   }).length;
   const edits = proposal.kanban.flatMap((item) => item.mudancas);
   const cards =
-    edits.filter((edit) => edit.acao !== "criar_coluna").length +
+    edits.filter((edit) => !edit.acao.endsWith("_coluna")).length +
     proposal.kanbans
       .flatMap((kanban) => kanban.colunas)
       .reduce((sum, column) => sum + column.cartoes.length, 0);

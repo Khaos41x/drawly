@@ -34,13 +34,13 @@ O login abre em `http://127.0.0.1:5173/`, endereço já autorizado no Supabase; 
 | `estudar_estilo` | Aprende cor, fonte e traço da pessoa e usa como padrão |
 | `apresentar` | Molduras 16:9 numeradas e PDF |
 | `buscar_imagens`, `colocar_imagens` | Imagens livres do Openverse ou do computador, com crédito |
-| `buscar_icones` | Logos e ícones do Drawly, usados em `desenhar` com tipo `icone` |
+| `buscar_icones` | Logos, ícones, 30 rostos, 18 cenas e o personagem da IA, usados em `desenhar` com tipo `icone` |
 | `listar_kanbans`, `ler_kanban`, `criar_kanban`, `mudar_kanban` | Kanban, o mesmo do quadro e da página Kanban |
-| `ler_documento`, `escrever_documento` | Documento ao lado do quadro; escrever só acrescenta |
+| `ler_documento`, `escrever_documento`, `mudar_documento` | Documento ao lado do quadro: acrescentar no fim, ou trocar, inserir, marcar e apagar um bloco pelo id |
 | `ler_comentarios`, `comentar` | Conversas presas ao quadro |
 | `buscar` | Palavras em quadros, documentos, Kanbans e comentários |
 | `ver_foto`, `separar_foto` | Só em pedidos do site: papel fotografado e foto em camadas |
-| `desfazer` | Reverte a última alteração feita pelo MCP, se ninguém mudou o quadro depois |
+| `desfazer` | Volta até cinco desenhos feitos pelo MCP, se ninguém mudou o quadro depois |
 
 ## Sua IA dentro do site
 
@@ -51,7 +51,8 @@ O login abre em `http://127.0.0.1:5173/`, endereço já autorizado no Supabase; 
 - `pagina.js` roda o SDK oficial em um navegador invisível e sem internet. Ele mede o texto e gera as imagens. Fecha após cinco minutos parado.
 - `revisao.mjs` avisa sobre sobreposições, setas que atravessam blocos e composição mecânica (caixas iguais, grade, todo texto em caixa). São avisos, não bloqueios. O essencial para a IA está em `INSTRUCOES`, em `servidor.mjs`; as técnicas ficam em `guia.mjs`, e o teste roda cada exemplo dele.
 - Em conflito de revisão, o desenho é recomposto sobre a cena nova, até três tentativas.
-- Quadro compartilhado atualiza ao vivo. Quadro pessoal aberto no navegador precisa ser recarregado.
+- Quadro compartilhado atualiza ao vivo. Quadro pessoal aberto no navegador busca a novidade em até cinco segundos e junta com o que a pessoa ainda não salvou.
+- `identidade.mjs` traz os desenhos de `public/identidade` e o risco azul da marca (tipo `marca`). As regras de uso estão em `guia` identidade e nas instruções do servidor.
 - `cursiva.mjs` escreve letra cursiva com traços de caneta (EMS Allure, SIL OFL). O resultado é desenho, não texto editável.
 
 - `pintura.mjs` alisa a textura da foto e une regiões vizinhas até sobrar o número de peças pedido (padrão 1.200). Cada peça é uma linha fechada do editor, empilhada da maior para a menor. A foto não é enviada nem guardada; só o desenho vai para o quadro.

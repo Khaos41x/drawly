@@ -1,7 +1,10 @@
+import { Art, Waiting } from "./Art";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  CaptureUpdateAction,
   getSceneVersion,
   hashElementsVersion,
+  reconcileElements,
   restoreElements,
   restoreAppState,
 } from "@excalidraw/excalidraw";
@@ -17,7 +20,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import "@excalidraw/excalidraw/index.css";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
-import { Cloud, CloudOff, Copy, Download, LoaderCircle } from "lucide-react";
+import { Copy, Download } from "lucide-react";
 import type { Board, Draft, Snapshot } from "./lib/model";
 import {
   createBoard,
@@ -26,10 +29,14 @@ import {
   updateBoard,
   CloudError,
 } from "./lib/cloud";
-import { friendlyError } from "./lib/supabase";
+import { client, friendlyError } from "./lib/supabase";
 import { captureScene, exportScene, fingerprint } from "./lib/scene";
 import { discardDraft, readDrafts, writeDraft } from "./lib/cache";
 
+const stampOf = (item: ExcalidrawElement) =>
+  `${item.version}:${item.versionNonce}`;
+const stampsOf = (snapshot: Snapshot) =>
+  new Map(snapshot.scene.elements.map((item) => [item.id, stampOf(item)]));
 type Status = "synced" | "pending" | "saving" | "error" | "conflict";
 interface Props {
   id: string;
@@ -98,6 +105,8 @@ export default function Editor({
     return current.current;
   }, []);
   const baseline = useRef("");
+  /** Pieces as the cloud has them, to tell what changed on each side. */
+  const inCloud = useRef(new Map<string, string>());
   // Snapshot and its canonical comparison value advance together. Snapshots
   // are detached by captureScene, so an unchanged snapshot needs no new scan.
   const comparison = useRef<{ snapshot: Snapshot | null; value: string }>({
@@ -184,6 +193,7 @@ export default function Editor({
         board.current = result.board;
         current.current = result.snapshot;
         baseline.current = fingerprint(result.snapshot);
+        inCloud.current = stampsOf(result.snapshot);
         comparison.current = {
           snapshot: result.snapshot,
           value: baseline.current,
@@ -258,6 +268,87 @@ export default function Editor({
     };
   }, [shared, id, userId]);
 
+  /**
+   * The AI, or another tab, saved this personal board: what they did enters
+   * here, together with what is not saved yet. False when nothing came.
+   */
+  const pull = useCallback(async (): Promise<boolean> => {
+    const api = nativeApi.current;
+    if (!api || !board.current || collaboration.current) return false;
+    const mine = board.current;
+    const result = await loadBoard(id, api.getFiles());
+    if (
+      !alive.current ||
+      board.current !== mine ||
+      inFlight.current ||
+      result.board.colaborativo ||
+      result.board.revisao <= mine.revisao
+    )
+      return false;
+    const cloud = captureScene(
+      restoreElements(result.snapshot.scene.elements, null, {
+        repairBindings: true,
+      }),
+      restoreAppState(result.snapshot.scene.appState, null),
+      result.snapshot.files,
+      false,
+    );
+    const arrived = new Set(cloud.scene.elements.map((item) => item.id));
+    const kept = api.getSceneElementsIncludingDeleted().filter(
+      (item) =>
+        arrived.has(item.id) ||
+        // Gone from the cloud and not touched here: it was erased there.
+        inCloud.current.get(item.id) !== stampOf(item),
+    );
+    const elements = reconcileElements(
+      kept as Parameters<typeof reconcileElements>[0],
+      cloud.scene.elements as Parameters<typeof reconcileElements>[1],
+      api.getAppState(),
+    );
+    board.current = result.board;
+    baseline.current = fingerprint(cloud);
+    inCloud.current = stampsOf(cloud);
+    pending.current = null;
+    api.addFiles(Object.values(cloud.files));
+    api.updateScene({ elements, captureUpdate: CaptureUpdateAction.NEVER });
+    return true;
+  }, [id]);
+  useEffect(() => {
+    if (!loaded || shared || drafts?.length) return;
+    let busy = false;
+    const look = async () => {
+      if (
+        busy ||
+        document.hidden ||
+        !navigator.onLine ||
+        !board.current ||
+        inFlight.current ||
+        conflict.current
+      )
+        return;
+      busy = true;
+      try {
+        const { data } = await client()
+          .from("quadros")
+          .select("revisao")
+          .eq("id", id)
+          .maybeSingle();
+        if (data && data.revisao > (board.current?.revisao ?? 0)) await pull();
+      } catch {
+        /* The next look tries again. */
+      } finally {
+        busy = false;
+      }
+    };
+    const timer = setInterval(() => void look(), 5000);
+    const back = () => void look();
+    window.addEventListener("focus", back);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", back);
+    };
+  }, [id, loaded, shared, drafts, pull]);
+
   const save = useCallback(async (): Promise<boolean> => {
     // A pending request already owns its immutable snapshot. Re-entry must not
     // serialize the live scene or cancel its independent recovery-cache timer.
@@ -301,6 +392,7 @@ export default function Editor({
       );
       board.current = result;
       baseline.current = request.fingerprint;
+      inCloud.current = stampsOf(request.snapshot);
       pending.current = null;
       retryAttempts.current = 0;
       dirty.current = currentFingerprint() !== baseline.current;
@@ -355,6 +447,15 @@ export default function Editor({
       // A retry must replace, rather than orphan, the timer queued during RPC.
       clearTimeout(cloudTimer.current);
       const isConflict = error instanceof CloudError && error.code === "40001";
+      if (isConflict && !recovered.current) {
+        inFlight.current = false;
+        if (await pull().catch(() => false)) {
+          clearTimeout(cloudTimer.current);
+          cloudTimer.current = setTimeout(() => void saveRef.current(), 500);
+          if (alive.current) setStatus("pending");
+          return false;
+        }
+      }
       conflict.current = isConflict;
       if (alive.current) {
         setStatus(isConflict ? "conflict" : "error");
@@ -377,7 +478,7 @@ export default function Editor({
     } finally {
       inFlight.current = false;
     }
-  }, [cache, currentFingerprint, currentSnapshot]);
+  }, [cache, currentFingerprint, currentSnapshot, pull]);
   useEffect(() => {
     saveRef.current = save;
   }, [save]);
@@ -607,8 +708,8 @@ export default function Editor({
   if (fatal)
     return (
       <main className="center-state">
-        <CloudOff size={36} />
-        <h1>Não foi possível abrir o quadro</h1>
+        <Art name="conexao" width={260} />
+        <h1>Não deu para abrir o quadro</h1>
         <p>{fatal}</p>
         {offlineDrafts.length > 0 && (
           <>
@@ -646,14 +747,13 @@ export default function Editor({
   if (!loaded || drafts === null)
     return (
       <main className="center-state">
-        <LoaderCircle className="spin" />
-        <p>Recuperando desenho e imagens…</p>
+        <Waiting>Abrindo o quadro…</Waiting>
       </main>
     );
   if (drafts.length)
     return (
       <main className="center-state recovery">
-        <Cloud size={36} />
+        <Art name="salvo" width={240} />
         <h1>Há um rascunho neste navegador</h1>
         <p>
           Encontramos alterações ainda não sincronizadas de{" "}

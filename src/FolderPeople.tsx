@@ -85,7 +85,11 @@ export function FolderPeople({
         <ul className="people-list">
           {folder.membros.map((member) => (
             <li key={member.id}>
-              <Avatar name={member.nome} offline={!online.has(member.id)} />
+              <Avatar
+                id={member.id}
+                name={member.nome}
+                offline={!online.has(member.id)}
+              />
               <span className="people-name">
                 <span className="truncate">
                   {member.nome}

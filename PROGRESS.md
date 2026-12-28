@@ -400,3 +400,15 @@ Entrou: Kanban refeito (colunas da altura da tela, arrastar cartão e coluna, me
 Testado localmente: Vitest, typecheck, lint, build, PostgreSQL/PGlite, 32 casos do MCP, os percursos de `scripts/test-estudio.mjs`, `scripts/test-documento.mjs` e 12 de `scripts/test-friends-browser.mjs`, no Chrome, com Auth, Storage e Realtime substitutos. `celularInicio` precisa rodar separado de `celular`: os dois usam a mesma conta. Outros percursos podem estourar o tempo se três grupos rodarem juntos.
 
 Não testado: site publicado com esta versão, celular real, Safari e Firefox, repositório privado real no GitHub, `scripts/test-collaboration-browser.mjs` e `scripts/test-sharing-transition.mjs` (pedem o Supabase remoto; só os nomes dos botões foram atualizados).
+
+### Drawly 4.0 — 29/12/2026
+
+Branch `versao-4`, ainda não publicada. Migration nova `202612290001_drawly_4.sql`, **não aplicada no Supabase remoto**; precisa entrar antes do site. MCP 0.4.0, ainda não publicado no npm.
+
+Entrou: barra do quadro separada (modos à esquerda, desenho no centro), lado a lado sem moldura, identidade visual em todo o app (rostos, cenas, IA), link para ler com página própria, aviso ao dono quando comentam e a quem é citado com @ no documento. MCP: identidade nas instruções e em `guia`, rostos, cenas e marcas nos desenhos, documento mudado por bloco, tabelas e listas dentro de listas, pessoa e cor no cartão, renomear coluna e desfazer até cinco passos.
+
+Correções: quadro só seu, aberto no navegador, agora recebe o que a IA ou outra aba salvou e junta com o que falta salvar; aceitar uma proposta da IA não apaga mais uma peça que alguém editou depois do pedido; atalhos de desenho funcionam ao abrir, sem clicar antes; quem só vê não encerra conversa alheia.
+
+Testado localmente: 114 Vitest, typecheck, lint, build; PostgreSQL/PGlite com as migrations reais (incluindo Spaces, amigos e colaboração); 36 casos do MCP; todos os percursos de `scripts/test-estudio.mjs` (novos: `pessoal`, `link`, `rosto`), `scripts/test-documento.mjs` e 12 de `scripts/test-friends-browser.mjs`, no Chrome, com Auth, Storage e Realtime substitutos. `camadas`, `celular` e `celularInicio` precisam rodar um de cada vez: usam a mesma conta. `estados` caiu duas vezes com a máquina carregada e passou duas vezes sozinho.
+
+Não testado: esta versão no Supabase remoto, celular real, Safari e Firefox, repositório privado real no GitHub. Limites: o link para ler não aceita comentário de visitante e a prévia do link é a mesma para todas as notas; o MCP não cria esse link.

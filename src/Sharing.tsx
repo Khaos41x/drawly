@@ -1,22 +1,19 @@
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { SharingContext } from "./sharingContext";
-import { EditorChromeContext } from "./editorChromeContext";
 import {
   Check,
   ChevronDown,
   Copy,
   Download,
   Link2,
-  Moon,
   Share2,
-  Sun,
   UserMinus,
 } from "lucide-react";
 import { ActionMenu } from "./ActionMenu";
 import { Avatar } from "./Avatar";
 import { Dialog } from "./Dialog";
+import { PublicLink } from "./PublicLink";
 import { Select } from "./Select";
-import { colorOf } from "./lib/people";
 import { friendlyError } from "./lib/supabase";
 import {
   collaborationEnabled,
@@ -34,21 +31,6 @@ type Invite = {
   revogado: boolean;
   aceito_por: string | null;
 };
-export function ThemeToggle() {
-  const { theme, onToggleTheme } = useContext(EditorChromeContext);
-  const label = theme === "dark" ? "Usar tema claro" : "Usar tema escuro";
-  return (
-    <button
-      className="chrome-button theme-toggle"
-      data-tool
-      aria-label={label}
-      title={label}
-      onClick={onToggleTheme}
-    >
-      {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-    </button>
-  );
-}
 export function ShareControls({ onPrint }: { onPrint?: () => void }) {
   const config = useContext(SharingContext);
   const state = useSyncExternalStore(
@@ -198,7 +180,6 @@ function ShareDialog({
       !item.aceito_por &&
       new Date(item.expira_em) > new Date(),
   );
-  const ids = room?.participantes.map((person) => person.id) ?? [];
   return (
     <Dialog
       title="Compartilhar quadro"
@@ -257,6 +238,13 @@ function ShareDialog({
           {error}
         </p>
       )}
+      {owner && (
+        <PublicLink
+          id={config.id}
+          onPrepare={config.onPrepare}
+          onSettled={config.onSettled}
+        />
+      )}
       <section>
         <h3>Quem tem acesso</h3>
         {!room && !error && <small role="status">Carregando…</small>}
@@ -271,14 +259,7 @@ function ShareDialog({
                   : "Pode ver";
           return (
             <div key={person.id} className="share-member">
-              <Avatar
-                name={person.nome}
-                color={
-                  person.id === config.userId
-                    ? undefined
-                    : colorOf(person.id, ids)
-                }
-              />
+              <Avatar id={person.id} name={person.nome} />
               <span>
                 {person.nome}
                 {person.id === config.userId && <small> (você)</small>}

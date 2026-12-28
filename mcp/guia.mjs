@@ -1,5 +1,50 @@
 /** O que um bom desenhista sabe, dividido por assunto. Os exemplos são chamadas prontas: teste-novidades.mjs roda todas. */
 export const GUIAS = {
+  identidade: {
+    para: "a cara do Drawly: cores, traço, marcas, rostos, cenas e a IA. Leia no primeiro desenho da conversa",
+    texto: `Todo quadro do Drawly parece feito pela mesma mão. Se o quadro já tem um estilo da pessoa, siga o dela; esta é a cara para o que nasce do zero.
+
+CORES
+- Preto #1e1e1e em quase tudo. Cinza #868e96 no texto de apoio. Cinza claro #efeff1 em fundo de área.
+- Azul #2b6cff é um ponto, não um tema: a caixa principal (com fundo #e6eeff), uma marca, uma palavra. Se há azul em mais de três lugares, tire.
+- Vermelho #e03131 só para erro ou perigo. Verde, amarelo, roxo, degradê e brilho não fazem parte.
+- Escreva as cores do tema claro. O quadro se adapta sozinho ao escuro.
+
+TRAÇO
+- espessura 2, rugosidade 1, letra mao. Cantos arredondados. Sem sombra.
+- Título de 48 a 64, com o risco azul embaixo: tipo marca, marca sublinhado, da largura de meia palavra a uma palavra, 6 abaixo do texto.
+
+MARCAS (tipo marca, no máximo duas por quadro)
+- sublinhado: título. circulo: o número ou a palavra que decide. seta: "olhe aqui". visto: feito, escolhido.
+
+DESENHOS (tipo icone; ache com buscar_icones)
+- rosto-*: uma pessoa. 72 a 96 de largura, nome embaixo em 18. A mesma pessoa tem sempre o mesmo rosto. Não use para retratar alguém real nem escolha pelo nome da pessoa.
+- arte-*: um momento da história. Uma por quadro, 240 a 320, perto do título ou num canto vazio. Não é enfeite: se não ajuda a contar, tire.
+- ia-*: a IA, um agente ou uma automação. O estado muda o cabelo: parada, pensando, desenhando, pronta, erro.
+- Logo de marca só quando a tecnologia é citada, ao lado do nome.
+
+O MESMO JEITO NO RESTO
+- Diagrama: destaque em um nó só; ele já sai no azul certo.
+- Kanban: cartão sem cor, a não ser que a cor queira dizer algo.
+- Documento: frases curtas, um título que conclui, um aviso no máximo.
+- Texto na tela: português simples, sem ponto de exclamação e sem emoji.
+
+CONFERIR: olhe a imagem com os olhos quase fechados. O que salta primeiro é o que importa? Tem ar em volta? O azul aparece uma ou duas vezes?`,
+    exemplo: ["desenhar", {
+      adicionar: [
+        { tipo: "texto", x: 0, y: 0, texto: "O pedido chega sozinho", tamanho_fonte: 56 },
+        { tipo: "marca", marca: "sublinhado", x: 4, y: 76, largura: 190 },
+        { tipo: "icone", ref: "cliente", icone: "rosto-nina", x: 20, y: 190, tamanho: 92 },
+        { tipo: "texto", x: 34, y: 290, texto: "cliente", tamanho_fonte: 18, cor: "#868e96" },
+        { tipo: "icone", ref: "ia", icone: "ia-desenhando", x: 300, y: 250, tamanho: 92 },
+        { tipo: "texto", x: 292, y: 350, texto: "a IA separa\no que é urgente", tamanho_fonte: 18, cor: "#868e96" },
+        { tipo: "retangulo", ref: "fila", x: 540, y: 160, largura: 240, altura: 110, texto: "Fila da loja", tamanho_fonte: 28, arredondado: true, cor: "#2b6cff", fundo: "#e6eeff", preenchimento: "solido" },
+        { tipo: "seta", de: "cliente", para: "ia", curva: 0.2, texto: "escreve" },
+        { tipo: "seta", de: "ia", para: "fila", curva: -0.18 },
+        { tipo: "icone", icone: "arte-salvo", x: 560, y: 340, tamanho: 260 },
+      ],
+    }],
+  },
   composicao: {
     para: "qualquer quadro feito com desenhar: resumo, brainstorm, linha do tempo, comparação, explicação",
     texto: `O dono do Drawly não gosta de desenho simétrico e perfeito demais: fileiras de caixas iguais, colunas espelhadas, uma cor por coluna, tudo ligado por setas retas. Desenhe como alguém pensando num quadro.
@@ -12,8 +57,8 @@ REGRAS
 - Caixas com tamanhos diferentes, conforme a importância.
 - Junte o que é do mesmo assunto (20 a 40 entre eles) e deixe 100 a 200 entre assuntos. Os vazios são desiguais.
 - Seta com curva de 0.1 a 0.35, ora positiva, ora negativa.
-- Quase tudo em #1e1e1e. Um destaque, no máximo dois, que signifiquem algo.
-- Um risco à mão para sublinhar ou circular o principal.
+- Quase tudo em #1e1e1e, com #2b6cff em um ou dois lugares que signifiquem algo.
+- tipo marca para sublinhar o título ou circular o principal. Pessoa, IA e cenas: guia identidade.
 - Irregular não é bagunçado: nada sobreposto sem querer. Não trema posições ao acaso.
 
 ESTRUTURA PELA IDEIA
@@ -30,12 +75,12 @@ CONFERIR: leia os avisos e olhe a imagem. Algo sobreposto, cortado ou pequeno? C
     exemplo: ["desenhar", {
       adicionar: [
         { tipo: "texto", x: 0, y: 0, texto: "Vender pelo\nWhatsApp?", tamanho_fonte: 56 },
-        { tipo: "linha", pontos: [[4, 152], [120, 144], [270, 156]], arredondado: true, cor: "#1971c2", espessura: 4 },
+        { tipo: "marca", marca: "sublinhado", x: 4, y: 146, largura: 200 },
         { tipo: "retangulo", ref: "sim", x: 60, y: 240, largura: 330, altura: 130, texto: "Todo cliente já usa", tamanho_fonte: 28, arredondado: true },
         { tipo: "texto", x: 84, y: 388, texto: "ninguém baixa app\npara comprar camiseta", tamanho_fonte: 18, cor: "#868e96" },
         { tipo: "elipse", ref: "mas", x: 540, y: 170, largura: 190, altura: 90, texto: "vira bagunça" },
         { tipo: "seta", de: "sim", para: "mas", curva: -0.22, texto: "mas" },
-        { tipo: "texto", x: 580, y: 330, texto: "testar 2 semanas\ncom 10 clientes", tamanho_fonte: 26, cor: "#1971c2" },
+        { tipo: "texto", x: 580, y: 330, texto: "testar 2 semanas\ncom 10 clientes", tamanho_fonte: 26, cor: "#2b6cff" },
         { tipo: "seta", de: "mas", pontos: [[634, 268], [640, 322]], curva: 0.15 },
       ],
     }],
@@ -165,7 +210,7 @@ As notas continuam sendo as da pessoa: nunca reescreva nem apague.`,
     para: "tarefas, plano de trabalho, sprint",
     texto: `- Já existe um? listar_kanbans antes de criar. Um Kanban é o mesmo no quadro e na página Kanban.
 - Cartão é uma tarefa que alguém termina em até dois dias: verbo no começo, uma ideia só. "Fotografar as três estampas", não "Fotos".
-- Detalhe vai em descricao. prazo só se a pessoa disse.
+- Detalhe vai em descricao. prazo e pessoa só se alguém disse. pessoa pode ser o nome; ler_kanban mostra quem existe.
 - Três colunas bastam. Crie outra só se o trabalho para nela.
 - De brainstorm para tarefas: ler_como_texto, separe decisão de dúvida, e só a decisão vira cartão.
 - Para mudar: ler_kanban e depois mudar_kanban com tudo de uma vez. Só apague o que foi pedido.`,
@@ -173,7 +218,8 @@ As notas continuam sendo as da pessoa: nunca reescreva nem apague.`,
   },
   documento: {
     para: "texto corrido ao lado do desenho: decisão, resumo, ata, especificação",
-    texto: `- ler_documento antes; escrever_documento só acrescenta no fim.
+    texto: `- ler_documento antes. escrever_documento acrescenta no fim; mudar_documento troca, insere, marca ou apaga um bloco pelo id.
+- Aceita tabela, > [!nota] aviso, listas dentro de listas, links e \`\`\`diagrama com "Cliente > Site", que vira desenho.
 - Comece pela conclusão, em uma frase. Depois o porquê. Depois os detalhes.
 - Títulos que dizem algo ("O frete fica com o cliente"), não rótulos ("Frete").
 - Lista só para itens de verdade; tarefas com "- [ ] ".

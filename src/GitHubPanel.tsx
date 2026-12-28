@@ -1,3 +1,4 @@
+import { Scene } from "./Art";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -153,7 +154,9 @@ export function GitHubPanel({
           </form>
         )}
         {link === null && readOnly && (
-          <p className="panel-hint">Nenhum repositório ligado.</p>
+          <Scene small art="github" title="Nenhum repositório ligado">
+            <p>Quem edita o quadro pode ligar um.</p>
+          </Scene>
         )}
         {link && (
           <>

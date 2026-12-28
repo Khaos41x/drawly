@@ -213,16 +213,46 @@ export function askedIcon(text: string): Icon | undefined {
 export const iconName = (fileId: string | null) =>
   icons.find((icon) => `icone-${icon.id}` === fileId)?.nome;
 
+/** Faces, scenes and the AI, drawn by us: the ids mcp/identidade.mjs uses. */
+const folders = {
+  rosto: "rostos/grandes/*.webp",
+  ia: "ia/grande/*.webp",
+  arte: "artes/quadro/*.svg",
+};
+async function pictureFile(id: string): Promise<BinaryFileData[]> {
+  const [, kind, name] = /^(rosto|ia|arte)-([a-z]+)$/.exec(id) ?? [];
+  if (!kind) return [];
+  const path = folders[kind as keyof typeof folders].replace("*", name);
+  const answer = await fetch(`/identidade/${path}`).catch(() => null);
+  if (!answer?.ok) return [];
+  const mimeType = kind === "arte" ? "image/svg+xml" : "image/webp";
+  const bytes = new Uint8Array(await answer.arrayBuffer());
+  const text = bytes.reduce((all, byte) => all + String.fromCharCode(byte), "");
+  return [
+    {
+      id: id as BinaryFileData["id"],
+      mimeType,
+      dataURL:
+        `data:${mimeType};base64,${btoa(text)}` as BinaryFileData["dataURL"],
+      created: 1,
+    },
+  ];
+}
 /** Pictures of the icons in a drawing, which nobody has to send. */
 export async function filesOf(elements: readonly ExcalidrawElement[]) {
-  const ids = new Set(
+  const used = new Set(
     elements.flatMap((element) =>
-      element.type === "image" && element.fileId?.startsWith("icone-")
-        ? [element.fileId.slice(6)]
-        : [],
+      element.type === "image" && element.fileId ? [element.fileId] : [],
     ),
+  );
+  const ids = new Set(
+    [...used].flatMap((id) => (id.startsWith("icone-") ? [id.slice(6)] : [])),
   );
   if (ids.size > icons.filter((icon) => ids.has(icon.id)).length)
     await loadIcons().catch(() => undefined);
-  return icons.filter((icon) => ids.has(icon.id)).map(iconFile);
+  const pictures = await Promise.all([...used].map(pictureFile));
+  return [
+    ...icons.filter((icon) => ids.has(icon.id)).map(iconFile),
+    ...pictures.flat(),
+  ];
 }

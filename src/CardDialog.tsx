@@ -49,7 +49,6 @@ export function CardDialog({
   people,
   boards,
   readOnly,
-  faceOf,
   onChange,
   onDelete,
   onClose,
@@ -59,7 +58,6 @@ export function CardDialog({
   people: Person[];
   boards: BoardLink[];
   readOnly?: boolean;
-  faceOf: (person: Person) => string | undefined;
   onChange: (change: Change) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -121,7 +119,7 @@ export function CardDialog({
             ...people.map((person) => ({
               value: person.id,
               label: person.nome,
-              lead: <Avatar name={person.nome} color={faceOf(person)} />,
+              lead: <Avatar id={person.id} name={person.nome} />,
             })),
           ]}
           onChange={(id) => edit({ pessoa: id || undefined })}

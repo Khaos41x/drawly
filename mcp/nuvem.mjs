@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
-import { acrescentar, blocosDe, textoDe } from "./documento.mjs";
+import { acrescentar, blocosDe, mudarBlocos, textoDe } from "./documento.mjs";
 import { aplicarMudancas } from "./kanban.mjs";
 
 export const PASTA = process.env.DRAWLY_MCP_PASTA || path.join(homedir(), ".drawly-mcp");
@@ -185,6 +185,12 @@ export class Nuvem {
         kanban = await this.kanban(kanban.id);
       }
   }
+  /** Quem pode cuidar de um cartão: todos que abrem o quadro do Kanban. */
+  async pessoas(quadro) {
+    const { id, user_metadata: dados } = await this.conta();
+    if (!quadro) return [{ id, nome: dados?.nome_exibicao ?? "eu" }];
+    return (await this.#rpc("drawly_sala", { p_id: quadro })).participantes.map((p) => ({ id: p.id, nome: p.nome }));
+  }
   async documento(quadro) {
     await this.conta();
     const [documento] = await this.#pedir(this.cliente.from("documentos").select("*").eq("quadro_id", quadro));
@@ -204,6 +210,26 @@ export class Nuvem {
           p_texto: [atual?.texto, textoDe(novos)].filter(Boolean).join("\n"),
           p_principal: false,
         });
+      } catch (erro) {
+        if (erro.code !== "40001" || tentativa >= 5) throw erro;
+      }
+    }
+  }
+  async documentoMudar(quadro, mudancas) {
+    for (let tentativa = 1; ; tentativa++) {
+      const atual = await this.documento(quadro);
+      if (!atual?.estado) throw new Error("O documento está vazio. Use escrever_documento.");
+      const { estado, blocos } = mudarBlocos(atual.estado, atual.blocos, mudancas);
+      try {
+        await this.#rpc("drawly_documento_salvar", {
+          p_quadro: quadro,
+          p_revisao: atual.revisao,
+          p_estado: estado,
+          p_blocos: blocos,
+          p_texto: textoDe(blocos),
+          p_principal: atual.principal,
+        });
+        return blocos;
       } catch (erro) {
         if (erro.code !== "40001" || tentativa >= 5) throw erro;
       }

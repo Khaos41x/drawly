@@ -6,7 +6,8 @@ import { Avatar } from "./Avatar";
 import type { DocumentEditor } from "./documentBlocks";
 import type { SlashItem } from "./DocumentMenus";
 import { listTitles } from "./lib/cloud";
-import { matchItems } from "./lib/document";
+import { addComment, mention } from "./lib/comments";
+import { matchItems, textOf } from "./lib/document";
 import { boardHref, dateItems, personHref, readHref } from "./lib/mentions";
 import { colorOf } from "./lib/people";
 import { useStudio } from "./studioContext";
@@ -34,6 +35,28 @@ const putLink = (editor: DocumentEditor, href: string, content: string) =>
     updateSelection: true,
   });
 
+const warned = new Set<string>();
+/** Waits for the rest of the sentence; an @ taken back warns nobody. */
+function warn(
+  editor: DocumentEditor,
+  board: string,
+  person: { id: string; nome: string },
+) {
+  const { id } = editor.getTextCursorPosition().block;
+  const key = `${id}:${person.id}`;
+  if (warned.has(key)) return;
+  warned.add(key);
+  setTimeout(() => {
+    const block = editor.getBlock(id);
+    if (!JSON.stringify(block ?? "").includes(`pessoa=${person.id}`))
+      return warned.delete(key);
+    const text = textOf(block).trim().slice(0, 1500);
+    addComment(board, text.replace(`@${person.nome}`, mention(person)), {
+      anchor: { bloco: id, trecho: text.slice(0, 140), citacao: true },
+    }).catch(() => warned.delete(key));
+  }, 6000);
+}
+
 /** The address of a board becomes its name. */
 export function pasteBoardLink(event: ClipboardEvent, editor: DocumentEditor) {
   const text = event.clipboardData?.getData("text/plain").trim() ?? "";
@@ -54,23 +77,17 @@ export function useMentions(editor: DocumentEditor) {
   const { board, people, userId, onOpenBoard } = useStudio();
   const items = useCallback(
     async (query: string): Promise<SlashItem[]> => {
-      const together = people.map((person) => person.id);
       const persons = people.map((person) => ({
         id: person.id,
         title: person.nome,
         aliases: person.id === userId ? ["eu", "mim"] : [],
         hint: person.id === userId ? "Você" : undefined,
-        lead: (
-          <Avatar
-            name={person.nome}
-            color={
-              person.id === userId ? undefined : colorOf(person.id, together)
-            }
-          />
-        ),
+        lead: <Avatar id={person.id} name={person.nome} />,
         group: "Pessoas",
-        onItemClick: () =>
-          putLink(editor, personHref(board.id, person.id), `@${person.nome}`),
+        onItemClick: () => {
+          putLink(editor, personHref(board.id, person.id), `@${person.nome}`);
+          if (person.id !== userId) warn(editor, board.id, person);
+        },
       }));
       const dates = dateItems(query)
         .filter((item) => query || !item.rare)

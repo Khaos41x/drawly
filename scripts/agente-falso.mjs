@@ -28,6 +28,7 @@ if (/cache/.test(pedir)) {
     adicionar: [
       { tipo: "retangulo", ref: "r", grupo: "g", x: api.x + 280, y: api.y - 130, largura: 170, altura: 70, texto: "Redis" },
       { tipo: "icone", icone: "redis", grupo: "g", x: api.x + 290, y: api.y - 112, tamanho: 32 },
+      ...(/só/.test(pedir) ? [] : [{ tipo: "icone", icone: "rosto-nina", grupo: "g", x: api.x + 470, y: api.y - 134, tamanho: 80 }]),
       { tipo: "seta", de: api.id, para: "r", curva: 0.2 },
     ],
     ...(!/só/.test(pedir) && { editar: [{ id: elementos.find((e) => e.texto === "Stripe").id, texto: "Pagamento" }] }),

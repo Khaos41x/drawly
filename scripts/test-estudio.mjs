@@ -54,6 +54,10 @@ async function ligarComputador(nome) {
   for (const fio of [filho.stdout, filho.stderr]) fio.on("data", (d) => (saida += d));
   return { desligar: () => filho.kill(), saida: () => saida };
 }
+const noMenu = async (p, menu, nome) => {
+  await botao(p, menu).click();
+  await p.getByRole("menuitem", { name: nome, exact: true }).click();
+};
 const botao = (p, nome) => p.getByRole("button", { name: nome, exact: true });
 
 /** Um celular com microfone de mentira: o teste decide o que ele ouviu. */
@@ -82,6 +86,89 @@ async function celular() {
     return { ana, foto, falar };
 }
 const partes = {
+  // Quem recebe o link lê sem conta, vê só a cópia e perde o acesso quando o dono desliga.
+  async link(loja) {
+    const ana = await entrar("ana");
+    await abrir(ana, loja);
+    await botao(ana, "Compartilhar").click();
+    await botao(ana, "Criar link").click();
+    const campo = ana.getByRole("textbox", { name: "Link para ler", exact: true });
+    await campo.waitFor();
+    const endereco = await campo.inputValue();
+    const visita = await (await navegador.newContext({ locale: "pt-BR", viewport: { width: 1280, height: 800 } })).newPage();
+    visita.on("pageerror", (e) => erros.push(`visita: ${e.message}`));
+    await visita.goto(endereco);
+    await visita.getByRole("heading", { name: "Loja de camisetas" }).waitFor();
+    await visita.locator(".page-board canvas").first().waitFor({ state: "attached" });
+    await visita.getByText("mostrou isto para você").waitFor();
+    assert.equal(await visita.locator(".comment-pin").count(), 0);
+    assert.equal(await visita.evaluate(() => Object.keys(localStorage).some((c) => c.includes("auth-token"))), false);
+    await visita.screenshot({ path: "outputs/estudio-link.png" });
+    await botao(ana, "Desligar").click();
+    await botao(ana, "Criar link").waitFor();
+    await visita.reload();
+    await visita.getByText("mostrou isto para você").waitFor({ state: "detached" });
+    await visita.waitForTimeout(1200);
+    assert.equal(await visita.getByRole("heading", { name: "Loja de camisetas" }).count(), 0);
+  },
+  // O rosto escolhido por um aparece para o outro.
+  async rosto(loja) {
+    const bia = await entrar("bia");
+    await bia.goto(SITE);
+    await botao(bia, "Menu da conta").first().click();
+    await bia.getByRole("menuitem", { name: "Trocar meu rosto" }).click();
+    const atual = await bia.locator(".face-grid [aria-pressed=true]").getAttribute("aria-label");
+    const novo = atual === "Rosto maya" ? "Rosto yuki" : "Rosto maya";
+    await botao(bia, novo).click();
+    await bia.locator(`.face-grid [aria-pressed=true][aria-label="${novo}"]`).waitFor();
+    await bia.screenshot({ path: "outputs/estudio-rosto.png" });
+    const ana = await entrar("ana");
+    await abrir(ana, loja);
+    await botao(ana, "Compartilhar").click();
+    await ana.locator(`dialog img[src*="${novo.split(" ")[1]}"]`).first().waitFor();
+  },
+  // A IA, ou outra aba, desenha num quadro só seu enquanto ele está aberto.
+  async pessoal() {
+    const aba = await entrar("ana");
+    await aba.goto(SITE);
+    const [{ id }] = await lerConta(aba, "quadros?select=id&titulo=eq.Ideias de estampa&order=criado_em.desc&limit=1");
+    const outra = await entrar("ana");
+    await Promise.all([abrir(aba, id), abrir(outra, id)]);
+    const caixas = async (p) => {
+      const [{ conteudo }] = await lerConta(p, `quadros?select=conteudo&id=eq.${id}`);
+      return conteudo.elements.filter((e) => !e.isDeleted && e.type === "rectangle").length;
+    };
+    const desenhar = async (p, x, y) => {
+      await p.keyboard.press("Escape");
+      await p.keyboard.press("r");
+      await p.mouse.move(x, y);
+      await p.mouse.down();
+      await p.mouse.move(x + 120, y + 70, { steps: 4 });
+      await p.mouse.up();
+    };
+    const esperar = async (p, total) => {
+      for (let i = 0; (await caixas(p)) !== total; i++) {
+        assert.ok(i < 24, `esperava ${total} retângulos, há ${await caixas(p)}`);
+        await p.waitForTimeout(500);
+      }
+    };
+    await desenhar(outra, 300, 620);
+    await esperar(outra, 1);
+    await aba.waitForTimeout(6000);
+    await Promise.all([desenhar(aba, 560, 620), desenhar(outra, 820, 620)]);
+    await esperar(aba, 3);
+    await aba.waitForTimeout(6000);
+    assert.equal(await aba.getByText("Conflito de edição").count(), 0);
+    // O que uma aba apaga some da outra, e não volta quando ela salva.
+    await outra.keyboard.press("Escape");
+    await outra.mouse.click(300, 655);
+    await outra.keyboard.press("Delete");
+    await esperar(outra, 2);
+    await aba.waitForTimeout(6000);
+    await desenhar(aba, 1080, 620);
+    await esperar(aba, 3);
+    await Promise.all([aba.screenshot({ path: "outputs/estudio-pessoal.png" }), outra.screenshot({ path: "outputs/estudio-pessoal-2.png" })]);
+  },
   async documento(loja) {
     const [ana, bia] = await Promise.all([entrar("ana"), entrar("bia")]);
     await Promise.all([abrir(ana, loja), abrir(bia, loja)]);
@@ -122,11 +209,23 @@ const partes = {
     await ana.getByLabel("Texto do diagrama").fill("Site > API: pedido");
     await ana.locator(".doc-drawing svg").waitFor();
     await bia.locator(".doc-drawing svg").waitFor();
+    // O @ avisa a pessoa, sem virar conversa solta no quadro.
+    await texto(ana).press("Control+End");
+    await ana.keyboard.press("Enter");
+    await ana.keyboard.type("@Bia");
+    await ana.getByRole("option", { name: /Bia/ }).first().waitFor();
+    await ana.keyboard.press("Enter");
+    await ana.keyboard.type("confere o frete");
+    await ana.waitForTimeout(7500);
+    await bia.goto(SITE);
+    await bia.getByRole("navigation", { name: "Organização" }).getByRole("button", { name: /Comentários/ }).click();
+    await bia.locator(".inbox-list button", { hasText: "@Bia confere o frete" }).click();
+    await bia.locator(".comment-card", { hasText: "confere o frete" }).first().waitFor();
   },
   async kanban(loja) {
     const [ana, bia] = await Promise.all([entrar("ana"), entrar("bia")]);
     await Promise.all([abrir(ana, loja), abrir(bia, loja)]);
-    await botao(ana, "Kanban").click();
+    await noMenu(ana, "Inserir", "Kanban");
     await botao(ana, "Novo Kanban").click();
     const quadro = ana.locator(".canvas-kanban");
     await quadro.waitFor();
@@ -151,7 +250,7 @@ const partes = {
   async historico(loja) {
     const ana = await entrar("ana");
     await abrir(ana, loja);
-    await botao(ana, "Histórico").click();
+    await noMenu(ana, "Mais", "Histórico");
     await botao(ana, "Guardar com um nome").click();
     await ana.getByLabel("Nome da versão").fill("Antes de apagar");
     await botao(ana, "Guardar").click();
@@ -212,7 +311,10 @@ const partes = {
       await ana.waitForTimeout(2500);
       const depois = (await lerConta(ana, `quadros?select=conteudo&id=eq.${loja}`))[0].conteudo.elements.filter((e) => !e.isDeleted);
       for (const texto of ["Redis", "Pagamento"]) assert.ok(depois.some((e) => e.text === texto), `faltou ${texto}`);
-      assert.ok(depois.some((e) => e.fileId === "icone-redis"));
+      for (const desenho of ["icone-redis", "rosto-nina"]) {
+        assert.ok(depois.some((e) => e.fileId === desenho), `faltou ${desenho}`);
+        assert.equal((await lerConta(ana, `arquivos_quadro?select=file_id&quadro_id=eq.${loja}&file_id=eq.${desenho}`)).length, 1);
+      }
       await ana.screenshot({ path: "outputs/estudio-ia-ficou.png" });
       await pedir("Boa. Agora vira tarefa.");
       await ana.getByText(/colocou 1 cartão e texto no documento/).waitFor({ timeout: 30000 });
@@ -516,8 +618,7 @@ const partes = {
       return rota.fulfill({ body: ref === "abc" ? compose.replace("[postgres]", "[postgres, cache]") + "  cache:\n    image: redis:7\n" : compose, headers: { "access-control-allow-origin": "*" } });
     });
     await abrir(ana, loja);
-    await ana.getByTestId("main-menu-trigger").click();
-    await ana.getByText("Ligar ao GitHub").click();
+    await noMenu(ana, "Mais", "Ligar ao GitHub");
     await ana.getByLabel("Repositório").fill("https://github.com/loja/api");
     await botao(ana, "Ligar repositório").click();
     await ana.getByText("O desenho ainda não.").waitFor();
@@ -538,21 +639,24 @@ const partes = {
     assert.equal(elementos.find((e) => e.containerId === seta.startBinding.elementId).text, "API da loja");
     await ana.screenshot({ path: "outputs/estudio-github-ficou.png" });
     await ana.reload();
-    await botao(ana, "GitHub").waitFor();
+    await botao(ana, "Mais").click();
+    await ana.getByRole("menuitem", { name: "GitHub", exact: true }).waitFor();
   },
   async mcp(loja) {
     // O que o MCP escreve no documento precisa abrir no editor de verdade.
-    const { acrescentar, blocosDe, textoDe } = await import("../mcp/documento.mjs");
+    const { acrescentar, blocosDe, mudarBlocos, textoDe } = await import("../mcp/documento.mjs");
     const { entrar: conta } = await import("./dados-locais.mjs");
     const conectada = await conta(API, "ana");
-    const blocos = blocosDe("# Entrega\n\nSai **toda sexta**, `sem falta`.\n\n- [x] Embalar\n- [ ] Postar\n\n1. Etiqueta\n2. Correio\n\n> Promessa é dívida\n\n```js\nconst dia = 5;\n```");
+    const blocos = blocosDe("# Entrega\n\nSai **toda sexta**, `sem falta`.\n\n- [x] Embalar\n- [ ] Postar\n\n1. Etiqueta\n2. Correio\n\n> Promessa é dívida\n\n```js\nconst dia = 5;\n```\n\n- fora\n  - dentro\n\n| Item | Preço |\n| --- | --- |\n| Caixa | R$ 4 |\n\n> [!nota] Fecha às 18\n\nVeja o [mapa](https://example.com).\n\n---\n\n```diagrama\nLoja > Correio\n```");
     await conectada.rpc("drawly_documento_salvar", { p_quadro: loja, p_revisao: 0, p_estado: acrescentar("", blocos), p_blocos: blocos, p_texto: textoDe(blocos), p_principal: false });
     const ana = await entrar("ana");
     await abrir(ana, loja);
     await botao(ana, "Lado a lado").click();
     const pagina = ana.locator(".doc-page");
-    for (const texto of ["Entrega", "toda sexta", "sem falta", "Embalar", "Correio", "Promessa é dívida"]) await pagina.getByText(texto, { exact: true }).first().waitFor();
+    for (const texto of ["Entrega", "toda sexta", "sem falta", "Embalar", "Correio", "Promessa é dívida", "dentro", "R$ 4", "Fecha às 18", "mapa"]) await pagina.getByText(texto, { exact: true }).first().waitFor();
     assert.equal(await pagina.locator("input[type=checkbox]:checked").count(), 1);
+    await pagina.locator(".doc-drawing svg").waitFor();
+    assert.equal(await pagina.locator("a[href='https://example.com']").count(), 1);
     await ana.screenshot({ path: "outputs/estudio-mcp-documento.png" });
     // E continua editável, sem perder o que já estava.
     await pagina.getByText("Embalar", { exact: true }).click();
@@ -562,6 +666,14 @@ const partes = {
     const [doc] = await lerConta(ana, `documentos?select=texto&quadro_id=eq.${loja}`);
     assert.match(doc.texto, /Embalar com carinho/);
     assert.match(doc.texto, /Correio/);
+    // A IA troca um bloco e apaga outro com o documento aberto.
+    const [atual] = await lerConta(ana, `documentos?select=*&quadro_id=eq.${loja}`);
+    const bloco = (texto) => atual.blocos.find((b) => JSON.stringify(b.content ?? "").includes(texto)).id;
+    const novo = mudarBlocos(atual.estado, atual.blocos, [{ acao: "trocar", bloco: bloco("Promessa"), texto: "> Combinado não sai caro" }, { acao: "apagar", bloco: bloco("Fecha às") }]);
+    await conectada.rpc("drawly_documento_salvar", { p_quadro: loja, p_revisao: atual.revisao, p_estado: novo.estado, p_blocos: novo.blocos, p_texto: textoDe(novo.blocos), p_principal: false });
+    await pagina.getByText("Combinado não sai caro").waitFor();
+    assert.equal(await pagina.getByText("Fecha às 18").count(), 0);
+    await pagina.getByText("Embalar com carinho").waitFor();
   },
 };
 const pedidas = process.argv.slice(2);

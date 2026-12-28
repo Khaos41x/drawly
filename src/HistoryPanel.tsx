@@ -1,3 +1,4 @@
+import { Scene } from "./Art";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -20,15 +21,14 @@ import {
   restoredElements,
   type Version,
 } from "./lib/history";
-import type { Scene } from "./lib/model";
-import { colorOf } from "./lib/people";
+import type { Scene as BoardScene } from "./lib/model";
 import { friendlyError } from "./lib/supabase";
 import { dayOf, hourOf } from "./lib/when";
 import { useStudio } from "./studioContext";
 
 type Opened = {
   version: Version;
-  scene: Scene;
+  scene: BoardScene;
   files: BinaryFiles;
   blocks: Blocks | null;
 };
@@ -115,12 +115,8 @@ export function HistoryPanel({ canvas }: { canvas: HTMLElement | null }) {
     const day = dayOf(version.criado_em);
     days.set(day, [...(days.get(day) ?? []), version]);
   }
-  const room = people.map((person) => person.id);
   const face = (id: string | null, name: string) => (
-    <Avatar
-      name={name}
-      color={!id || id === userId ? undefined : colorOf(id, room)}
-    />
+    <Avatar id={id ?? name} name={name} />
   );
   return (
     <>
@@ -149,10 +145,12 @@ export function HistoryPanel({ canvas }: { canvas: HTMLElement | null }) {
             <LoaderCircle className="spin panel-wait" aria-label="Abrindo" />
           )}
           {versions?.length === 0 && (
-            <p className="panel-hint">
-              O Drawly guarda um ponto a cada dez minutos de trabalho. Os
-              primeiros aparecem aqui daqui a pouco.
-            </p>
+            <Scene small art="historico" title="O filme começa agora">
+              <p>
+                O Drawly guarda um ponto a cada dez minutos de trabalho. Os
+                primeiros aparecem aqui daqui a pouco.
+              </p>
+            </Scene>
           )}
           {[...days].map(([day, list]) => (
             <section key={day}>

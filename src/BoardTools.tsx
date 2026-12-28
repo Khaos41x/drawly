@@ -1,6 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Calculator as CalculatorIcon } from "lucide-react";
+import {
+  Calculator as CalculatorIcon,
+  Ellipsis,
+  GitBranch,
+  History,
+  Moon,
+  Sun,
+} from "lucide-react";
+import { ActionMenu } from "./ActionMenu";
+import { EditorChromeContext } from "./editorChromeContext";
+import { useStudio } from "./studioContext";
 import { Calculator } from "./Calculator";
 import { StudyTimer } from "./StudyTimer";
 import { TimerRing } from "./TimerRing";
@@ -18,7 +28,7 @@ function Panel({
 }: {
   label: string;
   open: boolean;
-  anchor: React.RefObject<HTMLButtonElement | null>;
+  anchor: React.RefObject<HTMLElement | null>;
   onClose: () => void;
   children: React.ReactNode;
 }) {
@@ -26,18 +36,10 @@ function Panel({
   useEffect(() => {
     if (!open || !panel.current || !anchor.current) return;
     // The right edge lines up with the last button of the corner.
-    const button = anchor.current.getBoundingClientRect();
-    const below = button.top > innerHeight / 2;
-    const corner = below
-      ? button
-      : (
-          anchor.current.closest(".board-controls") ?? anchor.current
-        ).getBoundingClientRect();
-    const { bottom, right } = corner;
-    panel.current.style.top = below ? "auto" : `${bottom + 10}px`;
-    panel.current.style.bottom = below
-      ? `${innerHeight - button.top + 10}px`
-      : "auto";
+    const { bottom, right } = (
+      anchor.current.closest(".board-controls") ?? anchor.current
+    ).getBoundingClientRect();
+    panel.current.style.top = `${bottom + 10}px`;
     panel.current.style.right = `${Math.max(8, document.documentElement.clientWidth - right)}px`;
     panel.current.querySelector<HTMLElement>("[data-autofocus]")?.focus();
   }, [open, anchor]);
@@ -55,7 +57,7 @@ function Panel({
         event.stopPropagation();
         if (event.key !== "Escape") return;
         onClose();
-        anchor.current?.focus();
+        anchor.current?.querySelector("button")?.focus();
       }}
       onCopy={contain}
       onCut={contain}
@@ -72,44 +74,59 @@ function Panel({
   );
 }
 
+/** The timer, and the menu with what is used now and then. */
 export function BoardTools() {
   const [open, setOpen] = useState<Tool | null>(null);
-  const calculator = useRef<HTMLButtonElement>(null);
-  const timer = useRef<HTMLButtonElement>(null);
+  const place = useRef<HTMLSpanElement>(null);
   const view = useTimer();
-  const toggle = (tool: Tool) =>
-    setOpen((current) => (current === tool ? null : tool));
+  const { codeNews, setPanel } = useStudio();
+  const { theme, onToggleTheme } = useContext(EditorChromeContext);
   const close = () => setOpen(null);
   const time = clock(secondsOf(view.timer, view.now));
   return (
-    <>
+    <span className="board-tools" ref={place}>
       <button
-        ref={timer}
         className="chrome-button"
-        data-tool
         aria-label={view.timer.active ? `Timer, ${time}` : "Timer"}
         title="Timer"
         aria-expanded={open === "timer"}
-        onClick={() => toggle("timer")}
+        onClick={() => setOpen(open === "timer" ? null : "timer")}
       >
         <TimerRing timer={view.timer} now={view.now} size={16} />
         {view.timer.active && <span className="chrome-time">{time}</span>}
       </button>
-      <button
-        ref={calculator}
+      <ActionMenu
         className="chrome-button"
-        data-tool
-        aria-label="Calculadora"
-        title="Calculadora"
-        aria-expanded={open === "calculator"}
-        onClick={() => toggle("calculator")}
+        label="Mais"
+        items={[
+          {
+            icon: History,
+            label: "Histórico",
+            onSelect: () => setPanel("historico"),
+          },
+          {
+            icon: GitBranch,
+            label: codeNews === null ? "Ligar ao GitHub" : "GitHub",
+            onSelect: () => setPanel("github"),
+          },
+          {
+            icon: CalculatorIcon,
+            label: "Calculadora",
+            onSelect: () => setOpen("calculator"),
+          },
+          {
+            icon: theme === "dark" ? Sun : Moon,
+            label: theme === "dark" ? "Usar tema claro" : "Usar tema escuro",
+            onSelect: onToggleTheme,
+          },
+        ]}
       >
-        <CalculatorIcon size={16} />
-      </button>
+        <Ellipsis size={18} />
+      </ActionMenu>
       <Panel
         label="Timer"
         open={open === "timer"}
-        anchor={timer}
+        anchor={place}
         onClose={close}
       >
         <StudyTimer />
@@ -117,11 +134,11 @@ export function BoardTools() {
       <Panel
         label="Calculadora"
         open={open === "calculator"}
-        anchor={calculator}
+        anchor={place}
         onClose={close}
       >
         <Calculator />
       </Panel>
-    </>
+    </span>
   );
 }

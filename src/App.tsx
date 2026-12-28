@@ -1,6 +1,7 @@
+import { Waiting } from "./Art";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { LoaderCircle, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { AcceptInvite } from "./AcceptInvite";
 import { AuthPanel } from "./AuthPanel";
 import { JoinSpace } from "./JoinSpace";
@@ -155,8 +156,7 @@ export default function App() {
   if (checking || (space && !session && spaceInfo === undefined))
     return (
       <main className="center-state">
-        <LoaderCircle className="spin" />
-        <p>{space ? "Abrindo convite…" : "Verificando sua sessão…"}</p>
+        <Waiting>{space ? "Abrindo convite…" : "Abrindo o Drawly…"}</Waiting>
       </main>
     );
   if (
@@ -259,7 +259,7 @@ function Home({
       <Suspense
         fallback={
           <main className="center-state">
-            <LoaderCircle className="spin" />
+            <Waiting />
           </main>
         }
       >
@@ -277,8 +277,7 @@ function Home({
     <Suspense
       fallback={
         <main className="center-state">
-          <LoaderCircle className="spin" />
-          <p>Abrindo editor…</p>
+          <Waiting>Abrindo o quadro…</Waiting>
         </main>
       }
     >

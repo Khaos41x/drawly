@@ -12,7 +12,13 @@ export type Anchor =
       dx?: number;
       dy?: number;
     }
-  | { bloco: string; trecho: string };
+  | {
+      bloco: string;
+      trecho: string;
+      /** Born from an @ in the text: it warns the person, and only becomes a
+       *  conversation of the board when someone answers. */
+      citacao?: true;
+    };
 export interface Comment {
   id: string;
   pai_id: string | null;
@@ -84,6 +90,9 @@ export const threadsOf = (comments: Comment[]): Thread[] =>
       ...item,
       respostas: comments.filter((other) => other.pai_id === item.id),
     }));
+
+export const isConversation = ({ ancora, respostas }: Thread) =>
+  !(ancora && "citacao" in ancora) || respostas.length > 0;
 
 export const addComment = (
   board: string,
