@@ -25,7 +25,7 @@ import { juntarPecas, resumir, revisar } from "./revisao.mjs";
 import { desenharTelas, TIPOS_DE_BLOCO } from "./wireframe.mjs";
 
 const SITE = "https://usedrawly.vercel.app/";
-export const VERSAO = "0.2.0";
+export const VERSAO = "0.3.0";
 
 // Alguns programas cortam este texto perto de 2 mil letras: aqui fica só o essencial, e o resto em guia.
 const INSTRUCOES = `Drawly é um quadro branco (editor Excalidraw) com documento e Kanban. Estas ferramentas leem e desenham na conta conectada.

@@ -52,6 +52,7 @@ test("ícone vira imagem com o mesmo id do site", async () => {
   const { id } = await usar("criar_quadro", { titulo: "Ícones" });
   const { icones } = await usar("buscar_icones", { termo: "redis" });
   assert.equal(icones[0].id, "redis");
+  assert.equal((await usar("buscar_icones", { termo: "uber eats" })).icones[0].id, "ubereats");
   await usar("desenhar", { quadro: id, adicionar: [{ tipo: "icone", icone: "redis", x: 0, y: 0 }] });
   assert.equal(vivos(await cena(id))[0].fileId, "icone-redis");
   await assert.rejects(usar("desenhar", { quadro: id, adicionar: [{ tipo: "icone", icone: "nao-existe", x: 0, y: 0 }] }));

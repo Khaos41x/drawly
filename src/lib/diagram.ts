@@ -48,9 +48,9 @@ const markIcons = (line: string) =>
     const [without, plural, sideA, iconA, iconB, sideB] = found;
     const icon = plural ?? iconA ?? iconB ?? "";
     const place = without ? "none" : placeOf(sideA ?? sideB ?? "");
-    return `\u0001${/s$/i.test(icon) ? "all-" : ""}${place}\u0002`;
+    return `\uE000${/s$/i.test(icon) ? "all-" : ""}${place}\uE001`;
   });
-const mark = /\u0001(all-)?(\w+)\u0002/g;
+const mark = /\uE000(all-)?(\w+)\uE001/g;
 const keyOf = (text: string) =>
   text.toLocaleLowerCase("pt-BR").replace(/\s+/g, " ");
 

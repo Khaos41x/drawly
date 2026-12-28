@@ -1,8 +1,10 @@
 # Identidade visual Drawly
 
-Marca fornecida pelo usuário em 03/12/2026: ícone preto com lápis branco e traço azul; wordmark Drawly. O PNG original fica em `public/brand/drawly-icon-original.png`. `scripts/build-brand.mjs` traz o mesmo desenho em vetor e gera todos os ícones e as prévias de link, sem sobra transparente em volta. Fontes SF Pro não são redistribuídas; a interface usa fontes de sistema.
+Marca fornecida pelo usuário em 03/12/2026: ícone preto com lápis branco e traço azul; wordmark Drawly. O PNG original fica em `public/brand/drawly-icon-original.png`. `scripts/build-brand.mjs` traz o mesmo desenho em vetor e gera todos os ícones e as prévias de link, sem sobra transparente em volta. Letra: San Francisco nos aparelhos da Apple e Inter nos outros (`public/fonts`); a SF Pro não é redistribuída. A letra do quadro (Excalifont) é a segunda e última família: nomes de coluna e notas, o que alguém escreveria à mão.
 
-Paleta (15/12/2026): somente branco, preto e cinzas neutros, definida nos tokens de `src/styles.css`. O único azul é o traço da própria marca. Vermelho aparece só em erro e exclusão. Os tons violeta padrão do Excalidraw são trocados pelos mesmos neutros; as cores dos desenhos e dos cursores dos participantes não mudam, pois identificam conteúdo e pessoas.
+A marca registrada é o traço azul feito à mão: embaixo do título, uma vez por tela, e como símbolo da IA (`src/AiMark.tsx`), no lugar da estrela.
+
+Paleta (15/12/2026): somente branco, preto e cinzas neutros, definida nos tokens de `src/styles.css`. O único azul é o traço da própria marca, com foco e seleção. Notas de Kanban podem ser amarelas, azuis, rosas ou verdes (`src/kanban.css`). Vermelho aparece só em erro e exclusão. Os tons violeta padrão do Excalidraw são trocados pelos mesmos neutros; as cores dos desenhos e dos cursores dos participantes não mudam, pois identificam conteúdo e pessoas.
 
 Dashboard: barra lateral com pastas compartilhadas e pessoais, prévia real de cada quadro, um único botão principal por tela. Bordas discretas, respiro, sem gradiente, brilho ou efeito pesado. Animação apenas em transições curtas de CSS, desligadas com `prefers-reduced-motion`.
 
@@ -15,3 +17,5 @@ Acessibilidade: foco visível, nomes acessíveis, contraste, modais com foco pro
 Calculadora e timer: botões no canto superior direito do quadro, um painel por vez, sem bloquear o desenho. No celular o painel vira uma folha embaixo. Com o timer rodando, o botão mostra anel e tempo; em janelas estreitas, só o anel. O som do aviso é sintetizado em `src/lib/chime.ts`, sem arquivo de áudio.
 
 Amigos: uma coluna de leitura, sem cartões nem medalhas. A barra fina compara com quem está na frente; avatar preenchido quer dizer "estudando agora". No timer em grupo, os botões valem para todos e a chave vale só para a pessoa.
+
+Peças comuns: `ActionMenu` (reticências e botão direito abrem o mesmo menu), `Select` no lugar do seletor do navegador, `Dialog` para toda janela. Botão principal é uma cápsula preta. Barra de rolagem é uma pílula fina, igual em todo lugar. Excluir cartão não pergunta: acontece e oferece Desfazer. Movimento só com `--ease-out`, até 250 ms, e nunca em ação repetida pelo teclado.

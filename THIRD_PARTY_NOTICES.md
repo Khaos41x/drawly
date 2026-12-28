@@ -16,4 +16,6 @@ A letra cursiva do MCP usa a fonte de traço único EMS Allure (`mcp/EMSAllure.s
 
 O Drawly 2.0 usa, sem modificação, BlockNote (`@blocknote/*`, MPL-2.0; código em https://github.com/TypeCellOS/BlockNote), Mantine (MIT) e Yjs (MIT) no documento, `@dagrejs/dagre` (MIT) nos diagramas e o SDK oficial da Anthropic (`@anthropic-ai/sdk`, Apache-2.0) para quem usa a própria chave. O MCP também usa `web-push` (MPL-2.0; código em https://github.com/web-push-libs/web-push) para os avisos no celular.
 
-Os logos de `src/lib/icons.json` vêm do Simple Icons (CC0-1.0) e os ícones simples do Lucide (ISC). As marcas pertencem aos seus donos; aparecem só para identificar o serviço desenhado.
+A interface usa a fonte Inter (`public/fonts/inter.woff2`), sob SIL Open Font License 1.1; a licença está em `public/fonts/OFL-Inter.txt`.
+
+Os logos de `src/lib/icons.json` e `src/lib/icons-mais.json` vêm do Simple Icons (CC0-1.0; versões 16 e 9) e os ícones simples do Lucide (ISC). As marcas pertencem aos seus donos; aparecem só para identificar o serviço desenhado.
