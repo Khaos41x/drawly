@@ -104,6 +104,24 @@ export const shortcuts = createExtension(({ editor: any }) => {
     },
     inputRules: [
       {
+        // As in Notion: ">" folds, and a quotation mark quotes.
+        find: /^>\s$/,
+        replace: () =>
+          editor.getTextCursorPosition().block.type === "paragraph"
+            ? { type: "toggleListItem", props: {} }
+            : undefined,
+      },
+      {
+        find: /^(#{1,3})\s$/,
+        replace: ({ match }) =>
+          editor.getTextCursorPosition().block.type === "toggleListItem"
+            ? {
+                type: "heading",
+                props: { level: match[1].length, isToggleable: true },
+              }
+            : undefined,
+      },
+      {
         find: /^\s?(\d+)\)\s$/,
         replace: ({ match }) => {
           if (editor.getTextCursorPosition().block.type !== "paragraph") return;

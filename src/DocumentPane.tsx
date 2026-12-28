@@ -16,6 +16,7 @@ import { withCollaboration } from "@blocknote/core/yjs";
 import { BlockNoteView } from "@blocknote/mantine";
 import {
   FormattingToolbarController,
+  LinkToolbarController,
   SideMenuController,
   SuggestionMenuController,
   useCreateBlockNote,
@@ -36,7 +37,20 @@ import {
   type SlashItem,
   type TextAnchor,
 } from "./DocumentMenus";
-import { AuthorMarks, PeopleMenu, SyncContext } from "./DocumentPeople";
+import {
+  mentionOpens,
+  pasteBoardLink,
+  PlainLinkToolbar,
+  useMentions,
+} from "./DocumentMentions";
+import {
+  AuthorMarks,
+  AuthorNames,
+  goToPerson,
+  PeopleMenu,
+  SyncContext,
+} from "./DocumentPeople";
+import { Stroke } from "./Stroke";
 import { documentImageUrl, storeDocumentImage } from "./lib/cloud";
 import type { Thread } from "./lib/comments";
 import { DocumentSync, matchItems, type Blocks } from "./lib/document";
@@ -238,8 +252,10 @@ function DocumentText({
     }),
     [people, userId],
   );
+  const openLink = useRef<(event: MouseEvent) => void>(() => {});
   const cursors = useMemo(() => peerCursors(sync.awareness), [sync]);
   useEffect(() => cursors.listen(), [cursors]);
+  // eslint-disable-next-line react-hooks/refs -- only read on a click
   const editor: DocumentEditor = useCreateBlockNote(
     withCollaboration({
       schema: documentSchema,
@@ -248,13 +264,15 @@ function DocumentText({
       disableExtensions: ["previousBlockType"],
       extensions: [shortcuts(), peerSelections(sync.awareness)],
       pasteHandler: ({ event, editor, defaultPasteHandler }) => {
-        const text =
-          editor.getTextCursorPosition().block.type !== "codeBlock" &&
-          pastedLines(event);
+        const code = editor.getTextCursorPosition().block.type === "codeBlock";
+        if (!code && pasteBoardLink(event, editor as DocumentEditor))
+          return true;
+        const text = !code && pastedLines(event);
         if (!text) return defaultPasteHandler();
         editor.pasteMarkdown(text);
         return true;
       },
+      links: { onClick: (event) => openLink.current(event) },
       dropCursor: { width: 3, color: false },
       tables: { headers: true, cellBackgroundColor: true },
       uploadFile: (file: File) => storeDocumentImage(board, file),
@@ -276,6 +294,12 @@ function DocumentText({
   useEffect(() => {
     sync.awareness.setLocalStateField("user", me);
   }, [sync, me]);
+  const mentions = useMentions(editor);
+  const follow = mentions.follow;
+  useEffect(() => {
+    openLink.current = (event) =>
+      follow(event, (person) => goToPerson(sync, editor, person));
+  }, [follow, sync, editor]);
   // Headings on the left, and where each conversation goes.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -531,6 +555,7 @@ function DocumentText({
         onCut={(event) => event.stopPropagation()}
       >
         <h1 onDoubleClick={onRename}>{board.titulo}</h1>
+        <Stroke />
         <div className="doc-by">
           {!peopleSlot && peopleMenu}
           <span role="status">
@@ -543,6 +568,10 @@ function DocumentText({
                   : `Editado ${when(sync.savedAt || board.atualizado_em)}`}
           </span>
         </div>
+        {!failed && showAuthors && (
+          <AuthorNames sync={sync} editor={editor} layout={layout} />
+        )}
+        {mentions.colors && <style>{mentions.colors}</style>}
         {failed ? (
           <button
             className="secondary"
@@ -565,6 +594,7 @@ function DocumentText({
                 formattingToolbar={false}
                 sideMenu={false}
                 emojiPicker={false}
+                linkToolbar={false}
               >
                 <SuggestionMenuController
                   triggerCharacter="/"
@@ -573,6 +603,14 @@ function DocumentText({
                   suggestionMenuComponent={SlashMenu}
                   onItemClick={(item) => item.onItemClick()}
                 />
+                <SuggestionMenuController
+                  triggerCharacter="@"
+                  shouldOpen={mentionOpens}
+                  getItems={mentions.items}
+                  suggestionMenuComponent={SlashMenu}
+                  onItemClick={(item) => item.onItemClick()}
+                />
+                <LinkToolbarController linkToolbar={PlainLinkToolbar} />
                 <FormattingToolbarController formattingToolbar={TextToolbar} />
                 <SideMenuController
                   sideMenu={BlockHandle}

@@ -20,7 +20,7 @@ const pronto = (p) => p.locator(".doc-page .bn-editor").waitFor({ timeout: 40000
 const novo = async (rotulo) => (await semear(API, `${rotulo} ${crypto.randomUUID().slice(0, 8)}`)).loja;
 /** Cada bloco como "tipo:profundidade:texto"; o parágrafo vazio do fim não conta. */
 const blocos = (p) => p.locator(".bn-editor").evaluate((e) => {
-  const nomes = { paragraph: "p", heading: "h", bulletListItem: "li", numberedListItem: "ol", checkListItem: "tarefa", quote: "citação", codeBlock: "código" };
+  const nomes = { paragraph: "p", heading: "h", bulletListItem: "li", numberedListItem: "ol", checkListItem: "tarefa", quote: "citação", codeBlock: "código", toggleListItem: "dobrável" };
   const tudo = [...e.querySelectorAll(".bn-block-content")].map((b) => {
     let nivel = -1; for (let n = b; n !== e; n = n.parentElement) if (n.classList.contains("bn-block-group")) nivel++;
     const tipo = b.dataset.contentType, copia = (b.querySelector(".bn-inline-content") ?? b).cloneNode(true);
@@ -49,7 +49,7 @@ const partes = {
     await limpar(p);
     await k.type("# Título"); await k.press("Enter"); await k.type("- um"); await k.press("Enter"); await k.type("dois");
     await k.press("Tab"); await igual(p, ["h1:0:Título", "li:0:um", "li:1:dois"], "atalhos e Tab");
-    await k.press("Shift+Tab"); await k.press("Enter"); await k.press("Enter"); await k.type("[] fazer"); await k.press("Enter"); await k.press("Enter"); await k.type("> frase");
+    await k.press("Shift+Tab"); await k.press("Enter"); await k.press("Enter"); await k.type("[] fazer"); await k.press("Enter"); await k.press("Enter"); await k.type('" frase');
     await igual(p, ["h1:0:Título", "li:0:um", "li:0:dois", "tarefa:0:fazer", "citação:0:frase"], "Enter em item vazio sai da lista");
     await k.press("Home"); await k.press("Backspace"); await igual(p, ["h1:0:Título", "li:0:um", "li:0:dois", "tarefa:0:fazer", "p:0:frase"], "Backspace no começo tira a formatação");
     await limpar(p);
@@ -127,6 +127,16 @@ const partes = {
     await k.type("[] x"); await k.press("Control+Enter"); assert.equal(await p.locator(".bn-editor input[type=checkbox]").isChecked(), true, "Ctrl+Enter marca"); await k.press("Control+Enter"); assert.equal(await p.locator(".bn-editor input[type=checkbox]").isChecked(), false);
     await k.press("Control+d"); await k.type("2"); await igual(p, ["tarefa:0:x", "tarefa:0:x2"], "Ctrl+D duplica e segue na cópia"); await limpar(p);
     await colar(p, "linha um\nlinha dois"); await igual(p, ["p:0:linha um", "p:0:linha dois"], "cada linha colada é um parágrafo");
+  },
+  async notion() {
+    const id = await novo("Notion"), p = await abrir("ana", id); await pronto(p); const k = p.keyboard; await p.locator(".bn-editor").click();
+    await k.type("> abre"); await igual(p, ["dobrável:0:abre"], "> dobra"); await limpar(p);
+    await k.type("> # t"); assert.equal(await p.locator(".bn-toggle-wrapper h1").count(), 1, "> # é título dobrável"); await limpar(p);
+    await k.type("a@b"); assert.equal(await menu(p).count(), 0, "e-mail não abre o menu"); await k.type(" @bia"); await menu(p).getByRole("option", { name: /Bia/ }).waitFor(); await k.press("Enter"); await k.type("vai");
+    const pessoa = p.locator('.bn-editor a[href*="&pessoa="]'); assert.match(await pessoa.innerText(), /^@Bia/); assert.match(await p.locator(".bn-editor").innerText(), /@Bia.* vai/);
+    await k.press("Enter"); await k.type("@hoje"); await menu(p).getByRole("option", { name: /Hoje/ }).waitFor(); await k.press("Enter"); await p.waitForTimeout(150); assert.match(await p.locator(".bn-editor").innerText(), /\d+ de [a-zç]+/);
+    await k.press("Enter"); await k.type("1. um"); await k.press("Enter"); await k.press("Tab"); await k.type("dentro"); await p.waitForTimeout(200);
+    if (process.env.FOTO) { await p.screenshot({ path: `${process.env.FOTO}/n1.png` }); await k.press("Enter"); await k.press("Shift+Tab"); await k.press("Enter"); await k.type("@"); await menu(p).waitFor(); await p.waitForTimeout(300); await p.screenshot({ path: `${process.env.FOTO}/n2.png` }); await k.press("Escape"); await p.pdf({ path: `${process.env.FOTO}/n.pdf`, preferCSSPageSize: true }); }
   },
   async pessoas() {
     const id = await novo("Pessoas"), [ana, bia] = await Promise.all([abrir("ana", id, { modo: "dividido" }), abrir("bia", id, { modo: "dividido" })]); await Promise.all([pronto(ana), pronto(bia)]); await ana.waitForTimeout(1500);

@@ -30,6 +30,15 @@ export async function rpc<T>(
   if (error) throw new CloudError(error);
   return (Array.isArray(data) ? data[0] : data) as T;
 }
+export async function listTitles() {
+  const { data, error } = await client()
+    .from("quadros")
+    .select("id,titulo")
+    .order("atualizado_em", { ascending: false })
+    .limit(200);
+  if (error) throw new CloudError(error);
+  return data as Pick<Board, "id" | "titulo">[];
+}
 export async function listWorkspace() {
   const [boards, folders, shared, documents, kanbans, comments] =
     await Promise.all([

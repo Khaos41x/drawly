@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Download,
   Link2,
   Moon,
   Share2,
@@ -48,7 +49,7 @@ export function ThemeToggle() {
     </button>
   );
 }
-export function ShareControls() {
+export function ShareControls({ onPrint }: { onPrint?: () => void }) {
   const config = useContext(SharingContext);
   const state = useSyncExternalStore(
     config.controller?.subscribe || emptySubscribe,
@@ -77,15 +78,23 @@ export function ShareControls() {
           {state.error}
         </span>
       )}
-      {open && <ShareDialog config={config} onClose={() => setOpen(false)} />}
+      {open && (
+        <ShareDialog
+          config={config}
+          onPrint={onPrint}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </div>
   );
 }
 function ShareDialog({
   config,
+  onPrint,
   onClose,
 }: {
   config: React.ContextType<typeof SharingContext>;
+  onPrint?: () => void;
   onClose: () => void;
 }) {
   const [room, setRoom] = useState<Room | null>(null);
@@ -345,6 +354,18 @@ function ShareDialog({
             </div>
           ))}
         </section>
+      )}
+      {onPrint && (
+        <button
+          className="text-button share-print"
+          onClick={() => {
+            onClose();
+            // After the dialog leaves, or it would be in the page.
+            setTimeout(onPrint, 60);
+          }}
+        >
+          <Download size={16} aria-hidden="true" /> Baixar documento em PDF
+        </button>
       )}
     </Dialog>
   );

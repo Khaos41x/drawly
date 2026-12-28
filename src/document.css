@@ -69,6 +69,16 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+.doc-stroke {
+  display: block;
+  width: 96px;
+  margin: 6px 0 0 -2px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .doc-by {
   display: flex;
   align-items: center;
@@ -246,6 +256,22 @@
 }
 
 /* Titles: more air above than below, so each one holds on to its text. */
+/* A person: their name in the color they have everywhere. */
+.doc-page .bn-inline-content a[href*="&pessoa="] {
+  color: var(--peer, var(--ink));
+  font-weight: 600;
+  text-decoration: none;
+}
+:root[data-theme="dark"] .doc-page .bn-inline-content a[href*="&pessoa="] {
+  color: color-mix(in oklab, var(--peer, #fff) 62%, #fff);
+}
+.doc-menu [role="option"] .avatar {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-inline: -1.5px;
+  font-size: 9px;
+}
 .doc-page [data-content-type="heading"] {
   --level: 17px;
   padding: 18px 0 2px;
@@ -304,6 +330,20 @@
 }
 .doc-page [data-content-type="numberedListItem"]::before {
   color: var(--muted);
+}
+/* 1, a, i, as on paper. Older browsers keep the numbers. */
+@supports (counter-set: x attr(x type(<integer>))) {
+  .doc-page
+    :is(
+      [data-content-type="numberedListItem"]
+        + .bn-block-group
+        > .bn-block-outer
+        > .bn-block
+        > [data-content-type="numberedListItem"]
+    )::before {
+    counter-set: item attr(data-index type(<integer>), 1);
+    content: counter(item, var(--doc-count, lower-alpha)) ".";
+  }
 }
 .doc-page [data-content-type="checkListItem"] > div:has(> input) {
   height: var(--doc-line);
@@ -988,9 +1028,30 @@
   color: #1d1d1f;
 }
 
-/* Phone, and the page beside the board: the line stays, the name does not fit. */
+/* Phone, and the page beside the board: the names go under the title. */
 :is(.doc-scroll.dividido, .studio.phone) .doc-author span {
   display: none;
+}
+.doc-names {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: -16px 0 28px;
+  color: var(--muted);
+  font-size: 13px;
+}
+:is(.doc-scroll.dividido, .studio.phone) .doc-names {
+  display: flex;
+}
+.doc-names span::before {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  margin-right: 8px;
+  border-radius: 1px;
+  background: var(--peer);
+  vertical-align: -2px;
 }
 
 /* Phone */
@@ -1027,4 +1088,66 @@
 }
 .studio.phone .bn-side-menu {
   display: none;
+}
+
+/* On paper and in the PDF: only the document, always light. */
+@media print {
+  @page {
+    margin: 20mm 18mm;
+  }
+  :root[data-theme]:has(.doc-scroll) {
+    --bg: #ffffff;
+    --panel: #ffffff;
+    --ink: #1d1d1f;
+    --muted: #6e6e73;
+    --line: #e3e3e8;
+    --tint: #e8e8ed;
+    --subtle: #f5f5f7;
+    --accent: #2b6cff;
+    color-scheme: light !important;
+    print-color-adjust: exact;
+  }
+  :is(html, body, body *):has(.doc-scroll),
+  .doc-scroll.doc-scroll {
+    display: block;
+    position: static;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    background: none;
+  }
+  body:has(.doc-scroll) > :not(:has(.doc-scroll)),
+  body *:has(.doc-scroll) > :not(:has(.doc-scroll), .doc-scroll),
+  .doc-outline,
+  .doc-by,
+  .doc-names,
+  .doc-author,
+  .doc-comments,
+  .doc-undated,
+  .doc-peer,
+  .doc-figure :is(button, textarea),
+  .bn-side-menu,
+  .bn-toolbar {
+    display: none !important;
+  }
+  .doc-page.doc-page.doc-page {
+    max-width: none;
+    padding: 0;
+  }
+  .doc-page > h1 {
+    font-size: 28pt;
+  }
+  .doc-stroke {
+    margin-bottom: 24px;
+  }
+  .doc-peer-text {
+    background: none !important;
+  }
+  .bn-block-content:is([data-content-type="heading"]) {
+    break-after: avoid;
+  }
+  .doc-page :is(img, svg, pre, tr) {
+    break-inside: avoid;
+  }
 }

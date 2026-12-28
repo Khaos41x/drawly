@@ -39,6 +39,64 @@ const blockOf = (range: Range) =>
     : range.startContainer.parentElement
   )?.closest<HTMLElement>(".bn-block-content");
 
+/** Where someone is writing, or the first thing they wrote. */
+export function goToPerson(
+  sync: DocumentSync,
+  editor: DocumentEditor,
+  person: string,
+) {
+  const cursor = editor.domElement?.querySelector(
+    `[data-peer="${CSS.escape(person)}"]`,
+  );
+  const run = runsOf(sync, editor).find((item) => item.person === person);
+  const range = !cursor && run && rangeOf(editor, run);
+  const place = cursor ?? (range && blockOf(range));
+  if (place) place.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+/** Where the margin has no room for names, they go under the title. */
+export function AuthorNames({
+  sync,
+  editor,
+  layout,
+}: {
+  sync: DocumentSync;
+  editor: DocumentEditor;
+  layout: number;
+}) {
+  const { people, userId } = useStudio();
+  const [authors, setAuthors] = useState<string[]>([]);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() =>
+      setAuthors([
+        ...new Set(runsOf(sync, editor).flatMap(({ person }) => person || [])),
+      ]),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [layout, sync, editor]);
+  const together = people.map((person) => person.id);
+  return (
+    <p className="doc-names">
+      {authors.map((author) => (
+        <span
+          key={author}
+          style={
+            {
+              "--peer":
+                author === userId ? "var(--ink)" : colorOf(author, together),
+            } as React.CSSProperties
+          }
+        >
+          {author === userId
+            ? "Você"
+            : (people.find((person) => person.id === author)?.nome ??
+              "Quem já saiu")}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 /** Everyone who can open the document: who is here, where, and who wrote what. */
 export function PeopleMenu({
   sync,
@@ -79,15 +137,6 @@ export function PeopleMenu({
       color={person.id === userId ? undefined : colorOf(person.id, together)}
     />
   );
-  const goTo = (person: string) => {
-    const cursor = editor.domElement?.querySelector(
-      `[data-peer="${CSS.escape(person)}"]`,
-    );
-    const run = runsOf(sync, editor).find((item) => item.person === person);
-    const place =
-      cursor ?? (run && rangeOf(editor, run) && blockOf(rangeOf(editor, run)!));
-    place?.scrollIntoView({ block: "center", behavior: "smooth" });
-  };
   const here = others.filter((person) => online.includes(person.id));
   return (
     <ActionMenu
@@ -107,13 +156,13 @@ export function PeopleMenu({
               ? "No texto"
               : "Online",
           onPeek: (on: boolean) => onPeek(on ? person.id : null),
-          onSelect: () => goTo(person.id),
+          onSelect: () => goToPerson(sync, editor, person.id),
         })),
         {
           lead: face(people.find((person) => person.id === userId)!),
           label: "Você",
           onPeek: (on: boolean) => onPeek(on ? userId : null),
-          onSelect: () => goTo(userId),
+          onSelect: () => goToPerson(sync, editor, userId),
         },
         {
           icon: PenLine,

@@ -35,6 +35,7 @@ import {
   useEditorState,
   useExtension,
   useExtensionState,
+  usePortalElement,
   type SideMenuProps,
   type SuggestionMenuProps,
 } from "@blocknote/react";
@@ -55,6 +56,7 @@ import {
   MessageCircle,
   Minus,
   Palette,
+  Repeat2,
   Table,
   TextQuote,
   Trash2,
@@ -78,8 +80,12 @@ export const CommentContext = createContext<(anchor: TextAnchor) => void>(
 
 export type NewBlock = Parameters<DocumentEditor["insertBlocks"]>[0][number];
 export interface SlashItem {
+  /** Only needed where two items may have the same title. */
+  id?: string;
   title: string;
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  /** A face in place of the icon. */
+  lead?: ReactNode;
   /** What to type for the same result, or a short explanation. */
   hint?: string;
   aliases?: string[];
@@ -149,7 +155,7 @@ export function textItems(editor: DocumentEditor): SlashItem[] {
       {
         title: "Citação",
         icon: TextQuote,
-        hint: ">",
+        hint: '"',
         aliases: ["quote", "aspas", "trecho"],
         onItemClick: put({ type: "quote" }),
       },
@@ -185,6 +191,7 @@ export function textItems(editor: DocumentEditor): SlashItem[] {
       {
         title: "Dobrável",
         icon: ListCollapse,
+        hint: ">",
         aliases: ["lista dobrável", "expansível", "esconder", "toggle"],
         onItemClick: put({ type: "toggleListItem" }),
       },
@@ -283,7 +290,7 @@ export function SlashMenu({
       ref={list}
     >
       {items.map((item, index) => (
-        <div key={item.title} role="presentation">
+        <div key={item.id ?? item.title} role="presentation">
           {item.group && item.group !== items[index - 1]?.group && (
             <p>{item.group}</p>
           )}
@@ -295,7 +302,11 @@ export function SlashMenu({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onItemClick?.(item)}
           >
-            <item.icon size={17} strokeWidth={1.7} aria-hidden="true" />
+            {item.icon ? (
+              <item.icon size={17} strokeWidth={1.7} aria-hidden="true" />
+            ) : (
+              item.lead
+            )}
             <span>{item.title}</span>
             {item.hint && <small>{item.hint}</small>}
           </div>
@@ -306,7 +317,12 @@ export function SlashMenu({
   );
 }
 
-const types = [
+const types: {
+  name: string;
+  type: string;
+  props?: Record<string, boolean | number>;
+  icon: LucideIcon;
+}[] = [
   { name: "Texto", type: "paragraph", icon: Type },
   {
     name: "Título grande",
@@ -331,14 +347,18 @@ const types = [
   { name: "Tarefas", type: "checkListItem", icon: ListChecks },
   { name: "Dobrável", type: "toggleListItem", icon: ListCollapse },
   { name: "Citação", type: "quote", icon: TextQuote },
-] as unknown as NonNullable<Parameters<typeof BlockTypeSelect>[0]["items"]>;
+];
 
 /** Stays the same component while the page updates: an open link or color
  *  form would close if this were created again on every render. */
 export function TextToolbar() {
   return (
     <FormattingToolbar>
-      <BlockTypeSelect items={types} />
+      <BlockTypeSelect
+        items={
+          types as unknown as Parameters<typeof BlockTypeSelect>[0]["items"]
+        }
+      />
       <TableCellMergeButton />
       <FileCaptionButton />
       <FileReplaceButton />
@@ -411,6 +431,47 @@ function TextActions() {
   );
 }
 
+/** The type of a block that already has words. */
+function TurnInto() {
+  const { Menu } = useComponentsContext()!.Generic;
+  const editor = useBlockNoteEditor(documentSchema);
+  const portalElement = usePortalElement();
+  const block = useExtensionState(SideMenuExtension, {
+    editor,
+    selector: (state) => (state ? editor.getBlock(state.blockId) : undefined),
+  });
+  if (!block || !Array.isArray(block.content)) return null;
+  const now = block.props as Record<string, unknown>;
+  return (
+    <Menu.Root position="right" sub portalElement={portalElement}>
+      <Menu.Trigger sub>
+        <Menu.Item className="bn-menu-item" subTrigger>
+          <Labelled icon={Repeat2}>Transformar em</Labelled>
+        </Menu.Item>
+      </Menu.Trigger>
+      <Menu.Dropdown sub className="bn-menu-dropdown">
+        {types.map(({ name, type, props = {}, icon }) => (
+          <Menu.Item
+            key={name}
+            className="bn-menu-item"
+            checked={
+              block.type === type &&
+              Object.entries(props).every(([key, value]) => now[key] === value)
+            }
+            onClick={() => {
+              editor.updateBlock(block.id, { type, props } as NewBlock);
+              editor.setTextCursorPosition(block.id, "end");
+              editor.focus();
+            }}
+          >
+            <Labelled icon={icon}>{name}</Labelled>
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu.Root>
+  );
+}
+
 function DuplicateItem() {
   const Item = useComponentsContext()!.Generic.Menu.Item;
   const editor = useBlockNoteEditor(documentSchema);
@@ -445,6 +506,7 @@ const Labelled = ({
 function BlockMenu() {
   return (
     <DragHandleMenu>
+      <TurnInto />
       <DuplicateItem />
       <BlockColorsItem>
         <Labelled icon={Palette}>Cores</Labelled>

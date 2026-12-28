@@ -540,7 +540,7 @@ function DocumentBar({
         {openCount > 0 && (
           <span className="sr-only">{openCount} conversas</span>
         )}
-        <ShareControls />
+        <ShareControls onPrint={() => print()} />
         <AskButton />
       </div>
     </header>
