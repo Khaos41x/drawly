@@ -51,6 +51,8 @@ for (const nome of Object.keys(traços)) {
   const icone = traço(nome, []);
   if (icone) junta({ ...icone, nome: pt.length === partes.length ? PT(nome, [pt.join(" ")]) : partes.join(" "), apelidos: [...new Set([partes.join(" ").toLowerCase(), ...(SINONIMOS[nome]?.split(",") ?? []), pt.join(" "), ...pt])].filter(Boolean) });
 }
+// Marcas que o simple-icons não tem, quase todas brasileiras, já no tamanho 24 e nas cores delas.
+for (const icone of JSON.parse(readFileSync("scripts/marcas-extras.json", "utf8"))) junta(icone);
 writeFileSync("src/lib/icons-mais.json", JSON.stringify(mais));
 const conta = (g) => [...base, ...mais].filter((i) => i.grupo === g).length;
 console.log(`tecnologia ${conta("tecnologia")}, serviços ${conta("servicos")}, gerais ${conta("geral")}. Fora dos pacotes: ${faltam.join(", ") || "nenhum"}`);

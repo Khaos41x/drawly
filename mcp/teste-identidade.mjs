@@ -20,6 +20,7 @@ test("identidade: instruções, guia, rosto, cena, IA e marca", async () => {
   assert.ok((await ids("tarefas")).includes("arte-kanban"));
   assert.ok((await ids("ia")).includes("ia-pensando"));
   assert.ok((await ids("redis")).includes("redis"));
+  for (const [termo, marca] of [["mercado livre", "mercadolivre"], ["itaú", "itau"], ["correios", "correios"]]) assert.ok((await ids(termo)).includes(marca));
   const id = await novo("Identidade");
   const { imagem } = await usar("desenhar", {
     quadro: id,
@@ -30,6 +31,8 @@ test("identidade: instruções, guia, rosto, cena, IA e marca", async () => {
     ],
   });
   guardar("identidade-pecas", imagem);
+  const marcas = await usar("desenhar", { quadro: await novo("Marcas"), adicionar: ["itau", "bancodobrasil", "correios", "petrobras", "mercadolivre", "disneyplus", "app99", "xpinvestimentos", "tim", "magalu"].map((icone, i) => ({ tipo: "icone", icone, x: (i % 5) * 170, y: Math.floor(i / 5) * 170, tamanho: 120 })) });
+  guardar("marcas", marcas.imagem);
   const pecas = vivos(await cena(id));
   assert.deepEqual(pecas.filter((e) => e.type === "image").map((e) => [e.fileId, e.width, e.height]), [["rosto-bia", 88, 88], ["arte-pedir", 320, 260]]);
   assert.equal(pecas.find((e) => e.type === "line").strokeColor, "#2b6cff");

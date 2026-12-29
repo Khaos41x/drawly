@@ -412,3 +412,9 @@ Correções: quadro só seu, aberto no navegador, agora recebe o que a IA ou out
 Testado localmente: 114 Vitest, typecheck, lint, build; PostgreSQL/PGlite com as migrations reais (incluindo Spaces, amigos e colaboração); 36 casos do MCP; todos os percursos de `scripts/test-estudio.mjs` (novos: `pessoal`, `link`, `rosto`), `scripts/test-documento.mjs` e 12 de `scripts/test-friends-browser.mjs`, no Chrome, com Auth, Storage e Realtime substitutos. `camadas`, `celular` e `celularInicio` precisam rodar um de cada vez: usam a mesma conta. `estados` caiu duas vezes com a máquina carregada e passou duas vezes sozinho.
 
 Não testado: celular real, Safari e Firefox, repositório privado real no GitHub. Limites: o link para ler não aceita comentário de visitante e a prévia do link é a mesma para todas as notas; o MCP não cria esse link.
+
+### Marcas que faltavam — 28/12/2026
+
+Branch `versao-4`, ainda não publicada; sem mudança no banco. Entraram 35 marcas que o Simple Icons não tem: bancos, lojas e serviços brasileiros, Disney, Gucci, Louis Vuitton e SendGrid. Falta o Rolex, sem SVG em fonte aberta. Palavras comuns ("Banco", "Caixa", "Claro", "Email") não ganham logo sozinhas no diagrama. MCP 0.4.1 leva a biblioteca nova; falta publicar no npm.
+
+Testado localmente: 116 Vitest, typecheck, lint, build, 11 casos do MCP que tocam em ícones e guias, e os percursos `ia` e `kanban` no Chrome; painel de ícones conferido no claro e no escuro.

@@ -18,6 +18,6 @@ O Drawly 2.0 usa, sem modificação, BlockNote (`@blocknote/*`, MPL-2.0; código
 
 A interface usa a fonte Inter (`public/fonts/inter.woff2`), sob SIL Open Font License 1.1; a licença está em `public/fonts/OFL-Inter.txt`.
 
-Os logos de `src/lib/icons.json` e `src/lib/icons-mais.json` vêm do Simple Icons (CC0-1.0; versões 16 e 9) e os ícones simples do Lucide (ISC). As marcas pertencem aos seus donos; aparecem só para identificar o serviço desenhado.
+Os logos de `src/lib/icons.json` e `src/lib/icons-mais.json` vêm do Simple Icons (CC0-1.0; versões 16 e 9) e os ícones simples do Lucide (ISC). Outras 35 marcas, quase todas brasileiras (`scripts/marcas-extras.json`), vêm do Wikimedia Commons (domínio público por serem só letras e formas simples), de https://github.com/Tgentil/Bancos-em-SVG, do Iconify e dos sites das próprias empresas, recortadas e reduzidas. As marcas pertencem aos seus donos; aparecem só para identificar o serviço desenhado.
 
 Os rostos, as cenas e o personagem da IA (`public/identidade`) são desenhos próprios do Drawly.

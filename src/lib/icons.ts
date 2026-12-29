@@ -10,7 +10,7 @@ export interface Icon {
   grupo: string;
   apelidos: string[];
   cor?: string;
-  /** Path of a brand, or the inside of a line icon. */
+  /** Path of a one-color brand, or the inside of any other icon. */
   d?: string;
   svg?: string;
 }
@@ -138,7 +138,7 @@ const common = new Set([
   "rails",
   "workers",
   "visa",
-  ..."abstract ada alchemy fila ana anchor bamboo beats bear box buffer c6 canvas chase chef coda consul craft crystal cursor dash delta discover drone edge elm element elo excel fork fox genius harbor honor hue immer jordan julia kick kong less line loom make man matrix max mega meta mini modal nim nomad office orange overcast packer pandora plex pocket polygon prime processing puppet ram reason ring sage salt scratch seat shell sketch smart square stimulus switch tally target temporal things threads tidal turbo vault vivo wise word".split(
+  ..."banco bb br email governo lv maquininha operadora rd abstract ada alchemy fila ana anchor bamboo beats bear box buffer c6 caixa canvas chase chef claro coda consul craft crystal cursor dash delta discover drone edge elm element elo excel fork fox genius harbor honor hue immer inter jordan julia kick kong less line loom make man matrix max mega meta mini modal natura nim nomad office orange overcast packer pandora plex pocket polygon prime processing puppet ram reason ring sage salt scratch seat shell sketch smart square stimulus stone switch tally target temporal things threads tidal turbo vault vivo wise word".split(
     " ",
   ),
 ]);
@@ -149,7 +149,11 @@ function index(list: Icon[], extra = false) {
   for (const icon of list)
     for (const name of namesOf(icon)) {
       if (!byName.has(name)) byName.set(name, icon);
-      if (icon.d && !brands.has(name) && !(extra && common.has(name)))
+      if (
+        icon.grupo !== "geral" &&
+        !brands.has(name) &&
+        !(extra && common.has(name))
+      )
         brands.set(name, icon);
     }
 }
