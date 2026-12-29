@@ -10,7 +10,7 @@ import {
   type Agent,
 } from "./lib/ai";
 
-const command = "npx drawly-mcp conectar";
+const command = "npx drawly-mcp@latest conectar";
 
 export function AiPage({ userId }: { userId: string }) {
   const settings = useAiSettings(userId);

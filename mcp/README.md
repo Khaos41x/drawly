@@ -44,7 +44,7 @@ O login abre em `http://127.0.0.1:5173/`, endereço já autorizado no Supabase; 
 
 ## Sua IA dentro do site
 
-`node mcp/bin.mjs conectar` (ou `npx -y drawly-mcp conectar`) deixa este computador atender o botão Pedir à IA com o Claude Code ou o Codex já instalados. Cada pedido abre o MCP em modo proposta: só o quadro do pedido, sem arquivos do computador, e nada é gravado antes de a pessoa aceitar.
+`node mcp/bin.mjs conectar` (ou `npx -y drawly-mcp@latest conectar`) deixa este computador atender o botão Pedir à IA com o Claude Code ou o Codex já instalados. Cada pedido abre o MCP em modo proposta: só o quadro do pedido, sem arquivos do computador, e nada é gravado antes de a pessoa aceitar.
 
 ## Como funciona
 

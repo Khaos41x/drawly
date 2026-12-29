@@ -251,7 +251,7 @@ export function AiPanel({ ai }: { ai: Ai }) {
           <div className="ai-offline">
             <strong>Ligue a sua IA</strong>
             <p>No computador, rode e deixe a janela aberta:</p>
-            <code>npx drawly-mcp conectar</code>
+            <code>npx drawly-mcp@latest conectar</code>
             <p>
               Você já pode pedir. O pedido espera na fila. Outra opção é usar
               uma chave própria, em Sua IA.

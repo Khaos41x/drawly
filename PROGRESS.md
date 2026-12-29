@@ -418,3 +418,7 @@ Não testado: celular real, Safari e Firefox, repositório privado real no GitHu
 Publicado pela `main`, com autorização do usuário; sem mudança no banco. Entraram 35 marcas que o Simple Icons não tem: bancos, lojas e serviços brasileiros, Disney, Gucci, Louis Vuitton e SendGrid. Falta o Rolex, sem SVG em fonte aberta. Palavras comuns ("Banco", "Caixa", "Claro", "Email") não ganham logo sozinhas no diagrama. MCP 0.4.1 leva a biblioteca nova; publicado no npm pelo usuário, instalado do zero e conferido.
 
 Testado localmente: 116 Vitest, typecheck, lint, build, 11 casos do MCP que tocam em ícones e guias, e os percursos `ia` e `kanban` no Chrome; painel de ícones conferido no claro e no escuro.
+
+### Comando do MCP com `@latest` — 29/12/2026
+
+Sem `@latest`, o npx fica preso na primeira versão que baixou. As instruções do site e do MCP agora usam `drawly-mcp@latest`. Publicado pela `main`, com autorização do usuário; o README do npm só muda na próxima versão. Testado localmente: typecheck, lint, build, percurso `ia` no Chrome e as telas no computador e em largura de celular.

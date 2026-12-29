@@ -53,7 +53,7 @@ Requer Node 22.12 ou mais novo e Chrome ou Edge.
 ## Sua IA dentro do Drawly
 
 \`\`\`
-npx -y drawly-mcp conectar
+npx -y drawly-mcp@latest conectar
 \`\`\`
 
 Deixe a janela aberta. O que você pedir no botão **Pedir à IA** do site é atendido pelo Claude Code ou pelo Codex deste computador, com a sua conta. Cada pedido volta como proposta, e você decide se fica.
@@ -61,8 +61,8 @@ Deixe a janela aberta. O que você pedir no botão **Pedir à IA** do site é at
 ## Como ferramenta no Claude Code
 
 \`\`\`
-npx -y drawly-mcp entrar
-claude mcp add drawly --scope user -- npx -y drawly-mcp
+npx -y drawly-mcp@latest entrar
+claude mcp add drawly --scope user -- npx -y drawly-mcp@latest
 \`\`\`
 
 ## Como ferramenta no Claude Desktop
@@ -70,10 +70,12 @@ claude mcp add drawly --scope user -- npx -y drawly-mcp
 Em Configurações > Desenvolvedor > Editar configuração:
 
 \`\`\`json
-{ "mcpServers": { "drawly": { "command": "npx", "args": ["-y", "drawly-mcp"] } } }
+{ "mcpServers": { "drawly": { "command": "npx", "args": ["-y", "drawly-mcp@latest"] } } }
 \`\`\`
 
-No Windows, use \`"command": "cmd"\` e \`"args": ["/c", "npx", "-y", "drawly-mcp"]\`.
+No Windows, use \`"command": "cmd"\` e \`"args": ["/c", "npx", "-y", "drawly-mcp@latest"]\`.
+
+Com \`@latest\`, reiniciar o aplicativo já traz a versão nova. Sem ele, o npx fica na primeira que baixou.
 
 Cada pessoa entra com a própria conta. A sessão fica em \`~/.drawly-mcp\`; não compartilhe essa pasta.
 `,
