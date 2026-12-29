@@ -403,7 +403,7 @@ Não testado: site publicado com esta versão, celular real, Safari e Firefox, r
 
 ### Drawly 4.0 — 29/12/2026
 
-Publicado pela `main`, com autorização do usuário. Migration 202612290001 aplicada antes no Supabase remoto pelo SQL Editor, com hash do texto igual ao do arquivo; quadros e documentos ficaram idênticos (mesma impressão digital antes e depois) e as permissões foram conferidas. MCP 0.4.0, ainda não publicado no npm.
+Publicado pela `main`, com autorização do usuário. Migration 202612290001 aplicada antes no Supabase remoto pelo SQL Editor, com hash do texto igual ao do arquivo; quadros e documentos ficaram idênticos (mesma impressão digital antes e depois) e as permissões foram conferidas. MCP 0.4.0 publicado no npm pelo usuário; instalado do zero e conferido no Windows.
 
 Entrou: barra do quadro separada (modos à esquerda, desenho no centro), lado a lado sem moldura, identidade visual em todo o app (rostos, cenas, IA), link para ler com página própria, aviso ao dono quando comentam e a quem é citado com @ no documento. MCP: identidade nas instruções e em `guia`, rostos, cenas e marcas nos desenhos, documento mudado por bloco, tabelas e listas dentro de listas, pessoa e cor no cartão, renomear coluna e desfazer até cinco passos.
 
