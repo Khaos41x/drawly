@@ -336,7 +336,7 @@ const partes = {
       await ana.goto(SITE);
       await ana.locator(".sidebar, nav, aside").getByText("Otto", { exact: true }).first().click();
       await ana.getByText(/Ligado em/).first().waitFor();
-      await ana.getByText("O site está lento. Põe um cache aí.").waitFor();
+      await ana.getByText("O site está lento. Põe um cache aí.").first().waitFor();
       await ana.screenshot({ path: "outputs/estudio-ia-pagina.png" });
     } catch (erro) {
       console.log(pc.saida());

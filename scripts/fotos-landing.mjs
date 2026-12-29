@@ -124,7 +124,9 @@ const ia = async () => {
     await p.getByLabel("Mensagem para o Otto").fill("O site está lento. Põe só um cache aí.");
     await p.keyboard.press("Enter");
     await p.locator(".ai-offer").getByText(/colocou/).waitFor({ timeout: 45000 });
-    await p.locator(".studio .excalidraw canvas.interactive").click({ position: { x: 200, y: 760 } });
+    // O quadro ainda desliza até a peça nova.
+    await p.waitForTimeout(1500);
+    await p.locator(".studio .excalidraw canvas.interactive").click({ position: { x: 800, y: 780 } });
     await p.keyboard.press("Shift+1");
     await p.mouse.move(5, 855);
     await p.waitForTimeout(1500);
