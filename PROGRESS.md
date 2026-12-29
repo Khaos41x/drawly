@@ -415,6 +415,6 @@ Não testado: celular real, Safari e Firefox, repositório privado real no GitHu
 
 ### Marcas que faltavam — 28/12/2026
 
-Publicado pela `main`, com autorização do usuário; sem mudança no banco. Entraram 35 marcas que o Simple Icons não tem: bancos, lojas e serviços brasileiros, Disney, Gucci, Louis Vuitton e SendGrid. Falta o Rolex, sem SVG em fonte aberta. Palavras comuns ("Banco", "Caixa", "Claro", "Email") não ganham logo sozinhas no diagrama. MCP 0.4.1 leva a biblioteca nova; falta publicar no npm.
+Publicado pela `main`, com autorização do usuário; sem mudança no banco. Entraram 35 marcas que o Simple Icons não tem: bancos, lojas e serviços brasileiros, Disney, Gucci, Louis Vuitton e SendGrid. Falta o Rolex, sem SVG em fonte aberta. Palavras comuns ("Banco", "Caixa", "Claro", "Email") não ganham logo sozinhas no diagrama. MCP 0.4.1 leva a biblioteca nova; publicado no npm pelo usuário, instalado do zero e conferido.
 
 Testado localmente: 116 Vitest, typecheck, lint, build, 11 casos do MCP que tocam em ícones e guias, e os percursos `ia` e `kanban` no Chrome; painel de ícones conferido no claro e no escuro.
