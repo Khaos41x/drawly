@@ -423,7 +423,7 @@ Testado localmente: 116 Vitest, typecheck, lint, build, 11 casos do MCP que toca
 
 Sem `@latest`, o npx fica preso na primeira versão que baixou. As instruções do site e do MCP agora usam `drawly-mcp@latest`. Publicado pela `main`, com autorização do usuário; o README do npm só muda na próxima versão. Testado localmente: typecheck, lint, build, percurso `ia` no Chrome e as telas no computador e em largura de celular.
 
-## 0.4.2 (29/12/2026, ainda não publicada)
+## 0.4.2 (29/12/2026)
 
 - Otto: conversa com histórico, modelo, esforço, busca na web e onze serviços por chave da própria pessoa, além do Claude Code e do Codex pelo computador. Pedidos prontos sobre o repositório do GitHub.
 - Documento: Kanban pelo `/`, seleção por arrasto, cores da tabela sem corte, trecho escolhido de qualquer quadro.
@@ -436,4 +436,6 @@ Tipos, lint, 23 arquivos de teste unitário, 38 testes do MCP, 37 do banco (PGli
 
 ### Não verificado
 
-Supabase remoto com a migration nova. Respostas de verdade dos serviços por chave: foram testados com servidores falsos, e o Gemini só com uma chave inválida. Safari e celular físico. `check:model` segue desatualizado desde o 2.0 (espera seis tabelas).
+Uso com conta no site publicado. Respostas de verdade dos serviços por chave: foram testados com servidores falsos, e o Gemini só com uma chave inválida. Safari e celular físico. `check:model` segue desatualizado desde o 2.0 (espera seis tabelas).
+
+Publicado pela `main`, com autorização do usuário. Migration 202612300001 aplicada antes no Supabase remoto pelo SQL Editor, com hash do texto igual ao do arquivo; os 435 quadros ficaram idênticos (mesma impressão digital antes e depois) e as permissões das funções foram conferidas. Página inicial, `/ajuda` e login conferidos no ar como visitante. `drawly-mcp` 0.4.2 empacotado; a publicação no npm é do usuário.
