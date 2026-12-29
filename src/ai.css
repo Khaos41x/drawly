@@ -1,0 +1,849 @@
+/* ---------- The chat with Otto */
+.side-panel.ai-panel {
+  width: 400px;
+}
+.side-panel.ai-panel.wide {
+  width: min(760px, 62vw);
+}
+.ai-panel > header {
+  gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ai-who {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ai-who > div {
+  min-width: 0;
+}
+.ai-panel .ai-who h2 {
+  font-size: 15px;
+  line-height: 20px;
+}
+.ai-who > div > button {
+  max-width: 100%;
+  min-height: 18px;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.ai-who > div > button:hover {
+  color: var(--ink);
+}
+.ai-who .online-dot,
+.ai-state .online-dot {
+  background: #2f9461;
+}
+.ai-who i,
+.ai-state i,
+.ai-waiting i {
+  flex: none;
+}
+.ai-tools {
+  flex: none;
+  display: flex;
+}
+.ai-tools .icon-button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px;
+}
+.ai-talk {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px 20px 28px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.ai-panel.wide .ai-talk > *,
+.ai-panel.wide > footer > * {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+.ai-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ai-turn + .ai-turn {
+  margin-top: 26px;
+}
+.ai-asked {
+  align-self: flex-end;
+  max-width: 86%;
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 18px;
+  background: var(--tint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ai-steps {
+  list-style: none;
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.ai-steps li {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  animation: ai-in 220ms var(--ease-out);
+}
+.ai-steps svg {
+  flex: none;
+}
+@keyframes ai-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+.ai-trace {
+  display: grid;
+  gap: 9px;
+}
+.ai-trace > button {
+  justify-self: start;
+  max-width: 100%;
+  min-height: 24px;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  white-space: normal;
+  text-align: left;
+}
+.ai-trace > button:hover {
+  color: var(--ink);
+}
+.ai-trace > button svg {
+  transition: rotate 160ms var(--ease-out);
+}
+.ai-trace > button[aria-expanded="true"] svg {
+  rotate: 90deg;
+}
+.ai-trace .ai-steps {
+  padding-left: 19px;
+}
+.ai-now {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ai-now span {
+  animation: ai-breathe 1.8s ease-in-out infinite;
+}
+.ai-now time {
+  font-variant-numeric: tabular-nums;
+}
+@keyframes ai-breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+.ai-after {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -6px 0 0 -7px;
+}
+.ai-after .icon-button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 5px;
+}
+.ai-after small {
+  margin-left: 6px;
+}
+.ai-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.ai-note.error {
+  color: var(--danger);
+}
+.ai-offer {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ai-offer > p {
+  margin: 0;
+}
+.ai-offer > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ai-offer .text-button {
+  margin-right: auto;
+  padding-inline: 8px;
+}
+.ai-paper {
+  max-height: 280px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--subtle);
+  font-size: 13px;
+}
+
+/* What Otto writes */
+.md {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.md > * {
+  margin: 0;
+}
+.md > * + * {
+  margin-top: 0.75em;
+}
+.md p {
+  white-space: pre-line;
+}
+:where(.md) p {
+  margin: 0;
+}
+.md li > p {
+  margin: 0;
+}
+.md h3,
+.md h4 {
+  margin: 1.35em 0 0.4em;
+  font-size: 1.1em;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.md h4 {
+  font-size: 1em;
+}
+.md > :is(h3, h4):first-child {
+  margin-top: 0;
+}
+.md > :is(h3, h4) + * {
+  margin-top: 0;
+}
+.md :is(ul, ol) {
+  padding-left: 1.35em;
+}
+.md li + li,
+.md li > :is(ul, ol) {
+  margin-top: 0.35em;
+}
+.md li::marker {
+  color: var(--muted);
+}
+.md .md-task {
+  list-style: none;
+}
+.md-task > input {
+  min-height: 0;
+  margin: 0 8px 0 -1.3em;
+  vertical-align: -1px;
+}
+.md a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+.md a:hover {
+  text-decoration-color: currentColor;
+}
+.md blockquote {
+  margin-inline: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+.md hr {
+  height: 1px;
+  border: 0;
+  background: var(--line);
+}
+.md :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--tint);
+  font-size: 0.88em;
+}
+.md-code {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+}
+.md-code header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 5px 0 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.md-code button {
+  min-height: 28px;
+  padding: 6px;
+  background: none;
+  color: inherit;
+}
+.md-code pre {
+  margin: 0;
+  padding: 4px 14px 13px;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.6;
+  overflow-wrap: normal;
+}
+.md-table {
+  overflow-x: auto;
+}
+.md table {
+  border-collapse: collapse;
+  min-width: 100%;
+  font-size: 0.92em;
+  line-height: 1.45;
+}
+.md :is(th, td) {
+  min-width: 92px;
+  padding: 8px 14px 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+.md th {
+  font-weight: 600;
+}
+
+/* First words */
+.ai-welcome {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 12px 0 4px;
+}
+.ai-welcome .ai-face {
+  margin: 0 0 6px -6px;
+}
+.side-panel .ai-welcome h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.ai-welcome > p {
+  margin: 0;
+  color: var(--muted);
+}
+.ai-welcome ul {
+  width: 100%;
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+}
+.ai-welcome li button,
+.repo-otto li button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 11px 10px;
+  margin-inline: -10px;
+  width: calc(100% + 20px);
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+}
+.ai-welcome li button:hover,
+.repo-otto li button:hover {
+  background: var(--tint);
+}
+.ai-welcome li svg,
+.repo-otto li svg {
+  color: var(--muted);
+}
+
+/* Where the words are typed */
+.side-panel.ai-panel > footer {
+  border-top: 0;
+  gap: 10px;
+  padding: 4px 14px 14px;
+}
+.ai-offline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.ai-offline .inline-link {
+  flex: none;
+}
+.side-panel > footer .ai-composer,
+.ai-composer {
+  display: block;
+  padding: 12px 8px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  transition: border-color 150ms;
+}
+.ai-composer:focus-within {
+  border-color: var(--focus);
+}
+.ai-composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 24px;
+  padding: 0 6px 0 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 24px;
+}
+.ai-composer textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.ai-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px -4px;
+}
+.ai-context > button {
+  max-width: 100%;
+  min-height: 28px;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 12px;
+}
+.ai-photo {
+  position: relative;
+}
+.ai-photo img {
+  display: block;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.ai-photo button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-height: 20px;
+  width: 20px;
+  padding: 0;
+  border-radius: 50%;
+}
+.ai-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 8px 0 0 -8px;
+}
+.ai-bar .icon-button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 7px;
+}
+.ai-web[aria-pressed="true"]:not(:disabled) {
+  color: var(--accent);
+}
+.ai-model {
+  min-width: 0;
+  min-height: 34px;
+  margin-left: auto;
+  gap: 6px;
+  padding: 6px 10px;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.ai-model:hover {
+  background: var(--tint);
+}
+.ai-model > :is(small, svg:last-child) {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ai-send {
+  flex: none;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  margin-left: 4px;
+  padding: 0;
+  border-radius: 50%;
+}
+.ai-model-menu {
+  width: 250px;
+  max-height: min(440px, 80vh);
+  overflow: auto;
+}
+.ai-model-menu .menu-more {
+  margin-left: 4px;
+  color: var(--muted);
+}
+.ai-model-menu .menu-hint + .menu-check,
+.ai-model-menu .menu-hint + .menu-more {
+  margin-left: 6px;
+}
+.ai-model-menu .menu-more:nth-child(2),
+.ai-model-menu .menu-hint {
+  margin-left: auto;
+}
+.ai-model-menu .menu-back {
+  color: var(--muted);
+}
+.menu-note {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* ---------- What Otto thinks with */
+.ai-connect {
+  display: grid;
+  gap: 34px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ai-welcome + .ai-connect {
+  margin-top: 28px;
+}
+.ai-connect h3,
+.side-panel .ai-connect h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.ai-connect section > p {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--muted);
+}
+.ai-command {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0 8px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 12px;
+  background: #1d1d1f;
+  color: #f5f5f7;
+}
+[data-theme="dark"] .ai-command {
+  background: #2c2c2f;
+}
+.ai-command code {
+  font-size: 13px;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.ai-command button {
+  flex: none;
+  padding: 9px;
+  background: none;
+  color: inherit;
+}
+.ai-command button:hover {
+  background: #ffffff1f;
+}
+.ai-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ai-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 60px;
+  padding: 10px 0;
+}
+.ai-list li + li {
+  border-top: 1px solid var(--line);
+}
+.ai-list li > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.ai-list li > div span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ai-list strong {
+  font-weight: 600;
+}
+.ai-list li > button {
+  min-height: 34px;
+  padding: 6px 12px;
+}
+.ai-list form {
+  flex: 1 0 100%;
+  display: grid;
+  gap: 10px;
+  padding-bottom: 8px;
+}
+.ai-list form > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ai-list form a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+  color: var(--accent);
+}
+.ai-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 4px;
+  font-size: 13px;
+  color: #2f9461;
+}
+.ai-waiting {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-top: 6px;
+  font-size: 13px;
+}
+.ai-connect section > .ai-waiting {
+  margin-top: 6px;
+}
+
+/* ---------- Chats kept */
+.ai-history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  font-size: 14px;
+}
+.ai-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--muted);
+}
+.ai-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 14px;
+}
+.ai-search:focus-within {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.side-panel .ai-history h3 {
+  margin: 0 0 4px;
+}
+.ai-history ul {
+  list-style: none;
+  margin: 0 -10px;
+  padding: 0;
+}
+.ai-history li {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+}
+.ai-history li:is(:hover, :focus-within, .current) {
+  background: var(--tint);
+}
+.ai-history li > button {
+  background: none;
+  color: var(--muted);
+}
+.ai-history li > button:first-child {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 11px 6px 11px 10px;
+  color: var(--ink);
+  font-weight: 400;
+}
+.ai-history li > button:first-child small {
+  flex: none;
+  max-width: 46%;
+  margin-left: auto;
+}
+.ai-history li > button:last-child {
+  padding: 8px 10px;
+}
+.ai-history li > button.danger-text {
+  color: var(--danger);
+}
+@media (hover: hover) {
+  .ai-history
+    li:not(:hover, :focus-within)
+    > button:last-child:not(.danger-text) {
+    opacity: 0;
+  }
+}
+
+/* ---------- Page of Otto, in the account */
+.ai-page {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 36px 0 72px;
+}
+.ai-page h1 {
+  margin: 0 0 10px;
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.ai-page header p {
+  max-width: 34em;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.ai-page header .ai-state {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 16px 0 40px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.ai-page .ai-connect h3,
+.ai-past h2 {
+  font-size: 17px;
+  letter-spacing: -0.015em;
+}
+.ai-past {
+  margin-top: 18px;
+}
+.ai-past h2 {
+  margin: 0 0 14px;
+  font-weight: 600;
+}
+
+/* ---------- Otto and the code */
+.repo-otto {
+  margin: 20px 0 26px;
+}
+.side-panel .repo-otto h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.repo-otto ul {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+.repo-placed {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 14px;
+}
+.repo-placed strong {
+  font-weight: 500;
+}
+.repo-placed > div {
+  display: flex;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .side-panel.ai-panel,
+  .side-panel.ai-panel.wide {
+    width: 100%;
+  }
+  .ai-size {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-now span,
+  .ai-steps li {
+    animation: none;
+  }
+}

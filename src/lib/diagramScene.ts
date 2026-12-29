@@ -450,13 +450,15 @@ export const showElements = (
   animation = true,
 ) => {
   const target = elements.filter((element) => !element.isDeleted);
-  if (target.length)
-    api.setViewport({
-      target,
-      fit: "scale-down",
-      animation,
-      offsets: { top: 90, bottom: 70, left: 40, right: 40 },
-    });
+  if (!target.length) return;
+  // The area, not the elements: the editor skips the ones not on the board yet.
+  const [left, top, right, bottom] = getCommonBounds(target);
+  api.setViewport({
+    target: { x: left, y: top, width: right - left, height: bottom - top },
+    fit: "scale-down",
+    animation,
+    offsets: { top: 90, bottom: 70, left: 40, right: 40 },
+  });
 };
 
 /** Puts an icon with its middle at this point of the board. */

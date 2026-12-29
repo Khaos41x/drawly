@@ -20,7 +20,7 @@ MARCAS (tipo marca, no máximo duas por quadro)
 DESENHOS (tipo icone; ache com buscar_icones)
 - rosto-*: uma pessoa. 72 a 96 de largura, nome embaixo em 18. A mesma pessoa tem sempre o mesmo rosto. Não use para retratar alguém real nem escolha pelo nome da pessoa.
 - arte-*: um momento da história. Uma por quadro, 240 a 320, perto do título ou num canto vazio. Não é enfeite: se não ajuda a contar, tire.
-- ia-*: a IA, um agente ou uma automação. O estado muda o cabelo: parada, pensando, desenhando, pronta, erro.
+- ia-*: a IA, um agente ou uma automação. É o Otto: um disco com monóculo e gravata-borboleta. O estado muda a gravata e os olhos: parada, pensando, desenhando, pronta, erro.
 - Logo de marca só quando a tecnologia é citada, ao lado do nome.
 
 O MESMO JEITO NO RESTO

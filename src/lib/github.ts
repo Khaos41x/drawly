@@ -219,7 +219,7 @@ export function saveToken(token: string) {
   if (token) localStorage.setItem(tokenKey, token.trim());
   else localStorage.removeItem(tokenKey);
 }
-async function get<T>(path: string, raw = false): Promise<T> {
+export async function get<T>(path: string, raw = false): Promise<T> {
   const token = readToken();
   const answer = await fetch(`https://api.github.com/repos/${path}`, {
     headers: {

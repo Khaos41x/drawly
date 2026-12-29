@@ -289,25 +289,30 @@ const partes = {
   async ia(loja) {
     const ana = await entrar("ana");
     await abrir(ana, loja);
-    await botao(ana, "Pedir à IA").click();
-    await ana.getByText("Ligue a sua IA").waitFor();
+    await botao(ana, "Pedir ao Otto").click();
+    // Sem nenhuma IA, o painel oferece as assinaturas e as onze chaves ali mesmo.
+    await ana.getByText("Esperando o seu computador").waitFor();
+    assert.equal(await ana.getByRole("button", { name: /^Conectar / }).count(), 11);
+    await ana.evaluate(() => localStorage.setItem("drawly-ia-escolha", JSON.stringify({ agent: "claude" })));
+    await ana.reload();
+    await botao(ana, "Pedir ao Otto").click();
     const pedir = async (texto) => {
-      await ana.getByLabel("Pedido para a IA").fill(texto);
+      await ana.getByLabel("Mensagem para o Otto").fill(texto);
       await ana.keyboard.press("Enter");
     };
     // Pedido com o computador desligado espera na fila.
     await pedir("O site está lento. Põe um cache aí.");
-    await ana.getByText("Começa quando o seu computador ligar").waitFor();
+    await ana.getByText(/quando o seu computador ligar/).first().waitFor();
     const pc = await ligarComputador("ana");
     try {
-      await ana.getByText(/A IA colocou/).waitFor({ timeout: 40000 });
+      await ana.locator(".ai-offer").getByText(/colocou/).waitFor({ timeout: 40000 });
       const antes = (await lerConta(ana, `quadros?select=conteudo&id=eq.${loja}`))[0].conteudo.elements;
       assert.ok(!antes.some((e) => e.text === "Redis"), "a proposta não pode entrar sozinha");
       await ana.waitForTimeout(900);
       await ana.screenshot({ path: "outputs/estudio-ia.png" });
-      assert.match(await ana.locator(".proposal-bar p").innerText(), /colocou 1 peça e 1 seta e mudou 1 peça/);
+      assert.match(await ana.locator(".ai-offer > p").innerText(), /colocou 1 peça e 1 seta e mudou 1 peça/);
       await botao(ana, "Manter").click();
-      await ana.locator(".proposal-bar").waitFor({ state: "detached" });
+      await ana.locator(".ai-offer").waitFor({ state: "detached" });
       await ana.waitForTimeout(2500);
       const depois = (await lerConta(ana, `quadros?select=conteudo&id=eq.${loja}`))[0].conteudo.elements.filter((e) => !e.isDeleted);
       for (const texto of ["Redis", "Pagamento"]) assert.ok(depois.some((e) => e.text === texto), `faltou ${texto}`);
@@ -317,7 +322,7 @@ const partes = {
       }
       await ana.screenshot({ path: "outputs/estudio-ia-ficou.png" });
       await pedir("Boa. Agora vira tarefa.");
-      await ana.getByText(/colocou 1 cartão e texto no documento/).waitFor({ timeout: 30000 });
+      await ana.getByText(/colocou 1 cartão e preparou um texto para o documento/).waitFor({ timeout: 30000 });
       await botao(ana, "Manter").click();
       await ana.locator(".doc-page").getByText("Frete", { exact: true }).waitFor();
       await ana.waitForTimeout(2500);
@@ -326,11 +331,12 @@ const partes = {
       await ana.screenshot({ path: "outputs/estudio-ia-documento.png" });
       await pedir("Isso demora");
       await ana.getByText("Leu o quadro").last().waitFor({ timeout: 20000 });
-      await botao(ana, "Cancelar").click();
-      await ana.getByText("Cancelado.").waitFor();
+      await botao(ana, "Parar").click();
+      await ana.locator(".ai-turn").last().getByText(/parou|cancel/i).waitFor();
       await ana.goto(SITE);
-      await botao(ana, /Sua IA/).click();
-      await ana.getByText(/Encontrado em/).waitFor();
+      await ana.locator(".sidebar, nav, aside").getByText("Otto", { exact: true }).first().click();
+      await ana.getByText(/Ligado em/).first().waitFor();
+      await ana.getByText("O site está lento. Põe um cache aí.").waitFor();
       await ana.screenshot({ path: "outputs/estudio-ia-pagina.png" });
     } catch (erro) {
       console.log(pc.saida());
@@ -347,38 +353,40 @@ const partes = {
     const quadro = await caio.rpc("criar_quadro", { p_id: crypto.randomUUID(), p_titulo: "Só meu", p_operacao_id: crypto.randomUUID(), p_pasta_id: null });
     await ana.addInitScript((id) => {
       localStorage.setItem(`drawly-ia-chave:${id}`, "sk-ant-" + "teste".repeat(6));
-      localStorage.setItem("drawly-ia-agente", "chave");
+      localStorage.setItem("drawly-ia-escolha", JSON.stringify({ agent: "chave", service: "anthropic" }));
     }, caio.id);
     let recebido;
     await ana.route("https://api.anthropic.com/**", async (rota) => {
       if (rota.request().method() === "OPTIONS") return rota.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
       recebido = rota.request().postDataJSON();
-      const texto = JSON.stringify({
-        resposta: "Desenhei o caminho do pedido.",
+      const mudanca = JSON.stringify({
         diagramas: [{ id: "", texto: "Site > API: pedido\nAPI > Postgres" }],
         notas: [{ texto: "Pix cai na hora", tamanho: "normal", perto_de: "" }],
-        textos: [], apagar: [], cartoes: [], documento: "",
       });
+      const [bloco, pedaco, parada] = recebido.messages.length > 1
+        ? [{ type: "text", text: "" }, { type: "text_delta", text: "Desenhei o caminho do pedido." }, "end_turn"]
+        : [{ type: "tool_use", id: "t1", name: "mudar_quadro", input: {} }, { type: "input_json_delta", partial_json: mudanca }, "tool_use"];
       const eventos = [
         { type: "message_start", message: { id: "m", type: "message", role: "assistant", model: recebido.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } },
-        { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
-        { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: texto } },
+        { type: "content_block_start", index: 0, content_block: bloco },
+        { type: "content_block_delta", index: 0, delta: pedaco },
         { type: "content_block_stop", index: 0 },
-        { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 9 } },
+        { type: "message_delta", delta: { stop_reason: parada, stop_sequence: null }, usage: { output_tokens: 9 } },
         { type: "message_stop" },
       ];
       return rota.fulfill({ status: 200, contentType: "text/event-stream", headers: { "access-control-allow-origin": "*" }, body: eventos.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join("") });
     });
     await abrir(ana, quadro.id);
-    await botao(ana, "Pedir à IA").click();
-    await ana.getByLabel("Pedido para a IA").fill("Desenha o caminho do pedido");
+    await botao(ana, "Pedir ao Otto").click();
+    await ana.getByLabel("Mensagem para o Otto").fill("Desenha o caminho do pedido");
     await ana.keyboard.press("Enter");
-    await ana.getByText("A IA colocou 4 peças e 2 setas").waitFor();
+    await ana.locator(".ai-offer").getByText("colocou 4 peças e 2 setas").waitFor();
+    await ana.getByText("Desenhei o caminho do pedido.").waitFor();
     assert.equal(recebido.model, "claude-opus-5-6");
-    assert.equal(recebido.output_config.format.type, "json_schema");
+    assert.ok(recebido.tools.some((t) => t.name === "mudar_quadro") && recebido.tools.some((t) => /^web_search/.test(t.type ?? "")));
     await ana.waitForTimeout(700);
     await ana.screenshot({ path: "outputs/estudio-chave.png" });
-    await botao(ana.locator(".proposal-bar"), "Desfazer").click();
+    await botao(ana.locator(".ai-offer"), "Desfazer").click();
     await ana.getByText("Você desfez.").waitFor();
     assert.equal((await lerConta(ana, `quadros?select=conteudo&id=eq.${quadro.id}`))[0].conteudo.elements.length, 0);
   },
@@ -557,7 +565,7 @@ const partes = {
       await ana.waitForTimeout(500);
       await ana.screenshot({ path: "outputs/estudio-camadas-proposta.png" });
       await botao(ana, "Manter").click();
-      await ana.locator(".proposal-bar").waitFor({ state: "detached" });
+      await ana.locator(".ai-offer").waitFor({ state: "detached" });
     } catch (erro) {
       console.log(pc.saida());
       throw erro;
@@ -627,7 +635,7 @@ const partes = {
     await ana.waitForTimeout(900);
     await ana.screenshot({ path: "outputs/estudio-github.png" });
     await botao(ana, "Colocar no quadro").click();
-    await ana.getByText("Código e desenho contam a mesma história.").waitFor();
+    await ana.getByText("Pronto, já está no quadro.").waitFor();
     let elementos, redis;
     for (let i = 0; i < 24 && !redis; i++) {
       await ana.waitForTimeout(500);

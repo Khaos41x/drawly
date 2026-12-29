@@ -122,6 +122,13 @@ export interface Draft {
     titulo: string;
     descricao: string;
   }[];
+  kanbans_novos: {
+    titulo: string;
+    colunas: {
+      nome: string;
+      cartoes: { titulo: string; descricao: string }[];
+    }[];
+  }[];
   documento: string;
 }
 export type OpenKanban = { id: string; titulo: string; colunas: Column[] };
@@ -243,7 +250,14 @@ export async function proposalFrom(
         },
       ];
     }),
-    kanbans: [],
+    kanbans: draft.kanbans_novos.map(({ titulo, colunas }) => ({
+      titulo: titulo.slice(0, 200) || "Kanban",
+      colunas: colunas.map(({ nome, cartoes }) => ({
+        id: crypto.randomUUID(),
+        nome,
+        cartoes: cartoes.map((card) => ({ id: crypto.randomUUID(), ...card })),
+      })),
+    })),
     documento: draft.documento.trim(),
   };
 }
@@ -284,6 +298,7 @@ export async function proposalOf(
           textos: [{ id: target.id, texto: command.text }],
           apagar: [],
           cartoes: [],
+          kanbans_novos: [],
           documento: "",
         },
         current,

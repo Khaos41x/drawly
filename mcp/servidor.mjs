@@ -1,9 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 import { z } from "zod";
 import { buscar, pegar, tipoDaImagem } from "./acervo.mjs";
 import { arrumar } from "./arrumar.mjs";
@@ -23,11 +25,12 @@ import { acender } from "./luz.mjs";
 import { criarCliente, gravarJson, lerJson, Nuvem } from "./nuvem.mjs";
 import { desenharPlanta, TIPOS_DE_MOVEL } from "./planta.mjs";
 import { NuvemProposta } from "./proposta.mjs";
+import { leitor } from "./repositorio.mjs";
 import { juntarPecas, resumir, revisar } from "./revisao.mjs";
 import { desenharTelas, TIPOS_DE_BLOCO } from "./wireframe.mjs";
 
 const SITE = "https://usedrawly.vercel.app/";
-export const VERSAO = "0.4.1";
+export const VERSAO = "0.4.2";
 
 // Alguns programas cortam este texto perto de 2 mil letras: aqui fica só o essencial, e o resto em guia.
 const INSTRUCOES = `Drawly é um quadro branco (editor Excalidraw) com documento e Kanban. Estas ferramentas leem e desenham na conta conectada.
@@ -203,6 +206,29 @@ async function lerFoto(arquivo) {
   return (await readFile(arquivo)).toString("base64");
 }
 
+let chaveDoGitHub;
+/** Usa a conta do GitHub que já existe no computador; sem ela, lê o que é público. */
+async function pegarDoGitHub(caminho, cru = false) {
+  chaveDoGitHub ??=
+    process.env.GITHUB_TOKEN ||
+    (await promisify(execFile)("gh", ["auth", "token"], { windowsHide: true }).then(({ stdout }) => stdout.trim()).catch(() => ""));
+  const resposta = await fetch(`https://api.github.com/repos/${caminho}`, {
+    headers: {
+      accept: cru ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+      "user-agent": "drawly-mcp",
+      ...(chaveDoGitHub && { authorization: `Bearer ${chaveDoGitHub}` }),
+    },
+  });
+  if (resposta.ok) return cru ? resposta.text() : resposta.json();
+  throw new Error(
+    resposta.status === 404
+      ? "Não achei no GitHub. Se o repositório é privado, a pessoa precisa entrar com gh auth login neste computador."
+      : resposta.status === 403 || resposta.status === 429
+        ? "O GitHub pediu uma pausa. Entrar com gh auth login aumenta o limite."
+        : `O GitHub respondeu com erro ${resposta.status}.`,
+  );
+}
+
 const ESTILO = "estilo.json";
 const LIMITE_IMAGEM = 10 * 1024 * 1024;
 
@@ -213,7 +239,7 @@ const copiasDe = (id) => [lerJson(copiaDe(id)) ?? []].flat();
 // Num pedido feito pelo site: só o quadro do pedido, e nada de arquivos do computador.
 const EM_PROPOSTA = new Set([
   "guia", "ler_quadro", "ver_quadro", "ler_como_texto", "desenhar", "arrumar", "diagrama", "transcrever", "planta", "wireframe", "buscar_icones", "ver_foto", "separar_foto",
-  "listar_kanbans", "ler_kanban", "criar_kanban", "mudar_kanban", "ler_documento", "escrever_documento", "ler_comentarios",
+  "listar_kanbans", "ler_kanban", "criar_kanban", "mudar_kanban", "ler_documento", "escrever_documento", "ler_comentarios", "ler_github",
 ]);
 
 export function criarServidor({ nuvem, entrar, proposta = false }) {
@@ -1091,6 +1117,21 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
     },
     { destructiveHint: true },
     async ({ quadro, mudancas }) => ({ gravado: true, blocos: roteiro(await nuvem.documentoMudar(quadro, mudancas)), link: linkDo(quadro) }),
+  );
+
+  ferramenta(
+    "ler_github",
+    "Lê um repositório do GitHub. Sem caminhos, traz o resumo: arquivos, LEIAME, configurações, issues, pedidos de mudança e commits. Com caminhos, traz o conteúdo desses arquivos. Com assunto vulnerabilidades, confere as versões das dependências na base pública OSV.",
+    {
+      repositorio: z.string().regex(/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/).describe("dono/nome"),
+      assunto: z.enum(["resumo", "vulnerabilidades"]).default("resumo"),
+      caminhos: z.array(z.string().min(1).max(400)).max(12).default([]).describe("arquivos para ler inteiros, como src/index.ts"),
+    },
+    { readOnlyHint: true, openWorldHint: true },
+    async ({ repositorio, assunto, caminhos }) => {
+      const codigo = leitor(pegarDoGitHub, repositorio);
+      return caminhos.length ? codigo.arquivos(caminhos) : assunto === "vulnerabilidades" ? codigo.falhas() : codigo.resumo();
+    },
   );
 
   ferramenta(

@@ -47,7 +47,9 @@ it("conta a proposta como a pessoa vê", () => {
         ["c", piece("c")],
       ]),
     ),
-  ).toBe("colocou 1 peça, 1 seta e texto no documento e mudou 1 peça");
+  ).toBe(
+    "colocou 1 peça e 1 seta, mudou 1 peça e preparou um texto para o documento",
+  );
   expect(
     describe(
       { ...empty, apagar: ["a", "t"] },
@@ -81,18 +83,34 @@ it("aplica as mudanças da IA no Kanban", () => {
   ]);
 });
 
-it("escolhe quem responde", () => {
-  const pc = [{ computador: "pc", agentes: ["codex" as const] }];
-  expect(whoAnswers("claude", false, pc)).toEqual({
+it("escolhe quem pensa pelo Otto", () => {
+  const pc = [{ computador: "pc", agentes: ["codex" as const], web: true }];
+  expect(whoAnswers({}, [], pc)).toMatchObject({
     agent: "codex",
     online: true,
   });
-  expect(whoAnswers("claude", true, [])).toEqual({
+  expect(whoAnswers({}, ["anthropic"], [])).toMatchObject({
     agent: "chave",
-    online: true,
+    model: "claude-opus-5-6",
   });
-  expect(whoAnswers("codex", false, [])).toEqual({
+  expect(whoAnswers({ agent: "codex" }, [], [])).toMatchObject({
     agent: "codex",
     online: false,
+  });
+  // The key was taken away: the plan that is on answers.
+  expect(
+    whoAnswers({ agent: "chave", service: "gemini" }, [], pc),
+  ).toMatchObject({ agent: "codex" });
+  const both = [{ computador: "pc", agentes: ["claude" as const] }];
+  expect(
+    whoAnswers(
+      { models: { claude: "claude-haiku-4-5" }, effort: "high" },
+      [],
+      both,
+    ),
+  ).toMatchObject({
+    model: "claude-haiku-4-5",
+    effort: undefined,
+    outdated: true,
   });
 });

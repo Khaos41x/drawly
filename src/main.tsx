@@ -13,11 +13,13 @@ import "./kanban.css";
   `${import.meta.env.BASE_URL}excalidraw-assets/`;
 
 const PublicPage = React.lazy(() => import("./PublicPage"));
+const GuidePage = React.lazy(() => import("./GuidePage"));
 const code = pageCode();
+const help = /^\/ajuda(\.html|\/)?$/.test(location.pathname);
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {code ? (
+    {code || help ? (
       <React.Suspense
         fallback={
           <main className="center-state">
@@ -25,7 +27,7 @@ createRoot(document.getElementById("root")!).render(
           </main>
         }
       >
-        <PublicPage code={code} />
+        {code ? <PublicPage code={code} /> : <GuidePage />}
       </React.Suspense>
     ) : (
       <>

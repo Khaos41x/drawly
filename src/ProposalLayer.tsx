@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { exportScene, getCommonBounds } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { MousePointer2 } from "lucide-react";
-import { describe, seen, type AiRequest } from "./lib/ai";
+import { AI_NAME, describe, seen, type AiRequest } from "./lib/ai";
 import { filesOf } from "./lib/icons";
 import { showElements } from "./lib/diagramScene";
 import { useView } from "./useView";
@@ -12,8 +12,6 @@ import { useStudio, type Studio } from "./studioContext";
 type Shown = Parameters<typeof exportScene>[0]["data"]["elements"];
 const padding = 12;
 
-const nameOf = (request: AiRequest) =>
-  request.agente === "codex" ? "Codex" : "Claude";
 const piecesOf = (api: Studio["api"]) =>
   new Map(
     (api?.getSceneElements() ?? []).map((element) => [element.id, element]),
@@ -162,7 +160,7 @@ function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
           }}
         >
           <MousePointer2 size={18} fill="currentColor" />
-          <b>{nameOf(request)}</b>
+          <b>{request.id === "github" ? "GitHub" : AI_NAME}</b>
         </span>
       )}
     </div>
@@ -180,7 +178,7 @@ export function ProposalBar({ ai }: { ai: Ai }) {
   return (
     <div className="proposal-bar" role="status">
       <p>
-        A IA{" "}
+        {AI_NAME}{" "}
         {words
           .split(/(\d+ [^\s,]+)/)
           .map((part, index) =>

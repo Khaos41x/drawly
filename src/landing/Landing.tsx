@@ -180,8 +180,8 @@ export default function Landing() {
                 No seu quadro.
               </h2>
               <p>
-                Conecte o Claude Code ou o Codex do seu computador e peça sem
-                sair do desenho. Ela propõe, você decide se fica.
+                O Otto pensa com a sua assinatura do Claude ou do ChatGPT, ou
+                com a sua chave. Ele propõe, você decide se fica.
               </p>
             </div>
             <picture className="window">
@@ -196,7 +196,7 @@ export default function Landing() {
                 width="2880"
                 height="1720"
                 loading="lazy"
-                alt="A IA propôs um Redis tracejado ao lado da API da loja, com os botões Desfazer e Manter."
+                alt="O Otto propôs um Redis tracejado ao lado da API da loja, com a conversa e os botões Desfazer e Manter."
               />
             </picture>
           </section>

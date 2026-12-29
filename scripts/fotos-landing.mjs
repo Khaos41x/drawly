@@ -120,14 +120,16 @@ const ia = async () => {
   try {
     const p = await abrir(id, "dark", TELA);
     await p.waitForTimeout(1500);
-    await botao(p, "Pedir à IA").click();
-    await p.getByLabel("Pedido para a IA").fill("O site está lento. Põe só um cache aí.");
+    await botao(p, "Pedir ao Otto").click();
+    await p.getByLabel("Mensagem para o Otto").fill("O site está lento. Põe só um cache aí.");
     await p.keyboard.press("Enter");
-    await p.getByText(/A IA colocou/).waitFor({ timeout: 45000 });
+    await p.locator(".ai-offer").getByText(/colocou/).waitFor({ timeout: 45000 });
     await p.locator(".studio .excalidraw canvas.interactive").click({ position: { x: 200, y: 760 } });
     await p.keyboard.press("Shift+1");
     await p.mouse.move(5, 855);
     await p.waitForTimeout(1500);
+    // A foto é pública: o nome de verdade deste computador não aparece.
+    await p.locator(".ai-who button span").evaluate((e) => (e.textContent = "Claude, em notebook-da-ana"));
     await guardar(p, "sua-ia");
     const f = await abrir(id, "dark", { ...devices["Pixel 7"], deviceScaleFactor: 2 });
     await f.waitForTimeout(1500);

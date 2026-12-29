@@ -1,6 +1,12 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { CloudError, rpc } from "./cloud";
 import {
   addCard,
@@ -13,14 +19,23 @@ import {
   type Change,
   type Column,
 } from "./kanban";
+import {
+  allEfforts,
+  claudeModels,
+  connectKey,
+  effortsOf,
+  prettyModel,
+  serviceOf,
+  services,
+  type Effort,
+  type Model,
+  type Service,
+  type ServiceId,
+} from "./services";
 import { client, friendlyError } from "./supabase";
 
 export type Agent = "claude" | "codex" | "chave";
-export const agentNames: Record<Agent, string> = {
-  claude: "Claude Code",
-  codex: "Codex",
-  chave: "Claude, com a sua chave",
-};
+export const AI_NAME = "Otto";
 /** The same words mcp/kanban.mjs uses. */
 export type KanbanEdit =
   | ({ acao: "criar"; coluna: string } & Card)
@@ -69,6 +84,16 @@ export function moodOf(requests: AiRequest[]) {
 export interface AiContext {
   selecionados?: string[];
   conversa?: { pedido: string; resposta: string }[];
+  /** The chat this request belongs to. */
+  papo?: string;
+  /** What the button said, when a button wrote the request. */
+  rotulo?: string;
+  servico?: ServiceId;
+  modelo?: string;
+  esforco?: Effort;
+  web?: boolean;
+  vendo?: string;
+  repositorio?: string;
   /** JPEG in base64: a sheet of paper to turn into pieces. */
   foto?: string;
   /** The picture of the board that `foto` shows, to be taken apart. */
@@ -169,7 +194,6 @@ export function describe(
     count(arrows, "seta", "setas"),
     count(proposal.kanbans.length, "Kanban", "Kanbans"),
     count(cards, "cartão", "cartões"),
-    proposal.documento ? "texto no documento" : "",
   ]);
   const changed = proposal.mudar.filter((change) =>
     seen(change, current.get(change.elemento.id)),
@@ -186,6 +210,7 @@ export function describe(
         ? `mudou ${count(changed.length, "seta", "setas")}`
         : "",
     gone ? `tirou ${count(gone, "peça", "peças")}` : "",
+    proposal.documento ? "preparou um texto para o documento" : "",
   ]);
 }
 
@@ -216,20 +241,75 @@ const follow = (listener: () => void) => {
   };
 };
 // The key never leaves this browser, except to the company that issued it.
-const keyName = (userId: string) => `drawly-ia-chave:${userId}`;
-export const readKey = (userId: string) => read(keyName(userId)) ?? "";
+const keyName = (userId: string, service: ServiceId) =>
+  `drawly-ia-chave:${userId}${service === "anthropic" ? "" : `:${service}`}`;
+const modelsName = (service: ServiceId) => `drawly-ia-modelos:${service}`;
+export const readKey = (userId: string, service: ServiceId) =>
+  read(keyName(userId, service)) ?? "";
+function parse<T>(words: string | null, other: T): T {
+  try {
+    return words ? (JSON.parse(words) as T) : other;
+  } catch {
+    return other;
+  }
+}
+const modelsOf = (service: Service) =>
+  service.id === "anthropic"
+    ? claudeModels
+    : parse<Model[]>(read(modelsName(service.id)), []);
+/** What the person picked; what is missing takes the first that works. */
+export interface Choice {
+  agent?: Agent;
+  service?: ServiceId;
+  /** By plan or service, so that each one remembers its own. */
+  models?: Record<string, string>;
+  effort?: Effort;
+  web?: boolean;
+}
+const choiceKey = "drawly-ia-escolha";
 export function useAiSettings(userId: string) {
-  const agent = useSyncExternalStore(follow, () => read("drawly-ia-agente"));
+  const picked = useSyncExternalStore(follow, () => read(choiceKey));
+  const old = useSyncExternalStore(follow, () => read("drawly-ia-agente"));
   const ask = useSyncExternalStore(follow, () => read("drawly-ia-perguntar"));
-  const hasKey = useSyncExternalStore(follow, () => !!readKey(userId));
+  const keys = useSyncExternalStore(follow, () =>
+    services
+      .filter((service) => readKey(userId, service.id))
+      .map((service) => service.id)
+      .join(),
+  );
+  const choice = useMemo<Choice>(
+    () =>
+      parse<Choice>(picked, {
+        agent: old === "codex" || old === "chave" ? old : undefined,
+      }),
+    [picked, old],
+  );
+  const connected = useMemo(
+    () => (keys ? (keys.split(",") as ServiceId[]) : []),
+    [keys],
+  );
+  const choose = (next: Choice) =>
+    write(choiceKey, JSON.stringify({ ...choice, ...next }));
   return {
-    agent: (agent === "codex" || agent === "chave" ? agent : "claude") as Agent,
-    setAgent: (next: Agent) => write("drawly-ia-agente", next),
+    choice,
+    choose,
+    /** Services with a key in this browser. */
+    connected,
+    hasKey: connected.length > 0,
     /** Ask before changing the board. */
     ask: ask !== "nao",
     setAsk: (on: boolean) => write("drawly-ia-perguntar", on ? null : "nao"),
-    hasKey,
-    setKey: (key: string | null) => write(keyName(userId), key),
+    connect: async (service: Service, key: string) => {
+      const models = await connectKey(service, key);
+      write(keyName(userId, service.id), key);
+      if (service.id !== "anthropic")
+        write(modelsName(service.id), JSON.stringify(models));
+      choose({ agent: "chave", service: service.id });
+    },
+    disconnect: (service: ServiceId) => {
+      write(keyName(userId, service), null);
+      write(modelsName(service), null);
+    },
   };
 }
 
@@ -239,9 +319,13 @@ export interface Computer {
   agentes: Agent[];
   /** Public key of the notices this computer sends. */
   aviso?: string;
+  /** Older versions of the program do not choose a model nor search. */
+  web?: boolean;
+  modelos?: { codex?: (Model & { esforcos?: Effort[] })[] };
 }
-type Link = { computers: Computer[]; news: number };
-let link: Link = { computers: [], news: 0 };
+type News = { id: string; count: number };
+type Link = { computers: Computer[]; news: News };
+let link: Link = { computers: [], news: { id: "", count: 0 } };
 let line: { user: string; channel: RealtimeChannel } | null = null;
 const linkListeners = new Set<() => void>();
 const setLink = (patch: Partial<Link>) => {
@@ -255,10 +339,12 @@ function openLine(user: string) {
     config: { private: true, presence: { key: crypto.randomUUID() } },
   });
   line = { user, channel };
-  link = { computers: [], news: 0 };
+  link = { computers: [], news: { id: "", count: 0 } };
   channel
-    .on("broadcast", { event: "pedido" }, () =>
-      setLink({ news: link.news + 1 }),
+    .on("broadcast", { event: "pedido" }, ({ payload }) =>
+      setLink({
+        news: { id: String(payload?.id ?? ""), count: link.news.count + 1 },
+      }),
     )
     .on("presence", { event: "sync" }, () =>
       setLink({
@@ -271,7 +357,8 @@ function openLine(user: string) {
     .realtime.setAuth()
     .then(() =>
       channel.subscribe((status) => {
-        if (status === "SUBSCRIBED") setLink({ news: link.news + 1 });
+        if (status === "SUBSCRIBED")
+          setLink({ news: { id: "", count: link.news.count + 1 } });
         else if (status !== "CLOSED") setLink({ computers: [] });
       }),
     )
@@ -288,22 +375,96 @@ export function useAiLink(userId: string) {
   useEffect(() => openLine(userId), [userId]);
   return state;
 }
-/** Who answers now: the chosen program, or the key when the computer is off. */
-export function whoAnswers(
-  agent: Agent,
-  hasKey: boolean,
-  computers: Computer[],
-): { agent: Agent; online: boolean } {
-  if (agent === "chave" && hasKey) return { agent, online: true };
-  const wanted = agent === "chave" ? "claude" : agent;
-  const here = new Set(computers.flatMap((item) => item.agentes));
-  if (here.has(wanted)) return { agent: wanted, online: true };
-  const other = [...here][0];
-  if (other) return { agent: other, online: true };
-  return hasKey
-    ? { agent: "chave", online: true }
-    : { agent: wanted, online: false };
+/** Who thinks now: what was picked, or whatever is connected. */
+export interface Who {
+  agent: Agent;
+  service?: Service;
+  online: boolean;
+  /** "Claude", "Codex", "Gemini"… */
+  name: string;
+  where: string;
+  model: string;
+  models: Model[];
+  effort?: Effort;
+  efforts: Effort[];
+  web: boolean;
+  /** The program on the computer is from before the choice of models. */
+  outdated: boolean;
 }
+export function whoAnswers(
+  choice: Choice,
+  connected: ServiceId[],
+  computers: Computer[],
+): Who {
+  const here = new Set(computers.flatMap((item) => item.agentes));
+  const wanted = choice.agent ?? "claude";
+  const agent: Agent =
+    wanted === "chave"
+      ? connected.length
+        ? "chave"
+        : here.has("claude") || !here.size
+          ? "claude"
+          : "codex"
+      : here.has(wanted)
+        ? wanted
+        : ([...here][0] ?? (connected.length ? "chave" : wanted));
+  if (agent === "chave") {
+    const service = serviceOf(
+      connected.includes(choice.service!) ? choice.service : connected[0],
+    );
+    const models = modelsOf(service);
+    const picked = choice.models?.[service.id];
+    const model =
+      models.find((item) => item.id === picked)?.id ?? models[0]?.id ?? "";
+    const efforts = effortsOf(model, service.esforcos);
+    return {
+      agent,
+      service,
+      online: true,
+      name: service.nome,
+      where: "com a sua chave",
+      model,
+      models,
+      efforts,
+      effort: efforts.includes(choice.effort!) ? choice.effort : undefined,
+      web: service.web,
+      outdated: false,
+    };
+  }
+  const computer = computers.find((item) => item.agentes.includes(agent));
+  const models =
+    agent === "claude" ? claudeModels : (computer?.modelos?.codex ?? []);
+  const model =
+    models.find((item) => item.id === choice.models?.[agent])?.id ??
+    models[0]?.id ??
+    "";
+  const efforts =
+    agent === "claude"
+      ? effortsOf(model, allEfforts)
+      : (computer?.modelos?.codex?.find((item) => item.id === model)
+          ?.esforcos ?? []);
+  return {
+    agent,
+    online: !!computer,
+    name: agent === "claude" ? "Claude" : "Codex",
+    where: computer ? `em ${computer.computador}` : "computador desligado",
+    model,
+    models,
+    efforts,
+    effort: efforts.includes(choice.effort!) ? choice.effort : undefined,
+    web: !computer || !!computer.web,
+    outdated: !!computer && !computer.web,
+  };
+}
+/** "Opus 5.6", the way it was when the request was made. */
+export const modelOf = (request: AiRequest) =>
+  request.contexto?.modelo
+    ? prettyModel(request.contexto.modelo)
+    : request.agente === "codex"
+      ? "Codex"
+      : request.agente === "chave"
+        ? serviceOf(request.contexto?.servico).nome
+        : "Claude";
 
 // ---------- Requests
 export const askAi = (
@@ -346,24 +507,108 @@ export const setRequest = (
 export const takeRequest = () =>
   rpc<AiRequest | undefined>("drawly_ia_pegar", { p_agentes: ["chave"] });
 
-export function useAiRequests(board: string, news: number) {
+const kept = [
+  "papo",
+  "rotulo",
+  "servico",
+  "modelo",
+  "esforco",
+  "repositorio",
+] as const;
+const columns = `id,quadro_id,texto,agente,situacao,passos,resposta,proposta,criado_em,${kept
+  .map((key) => `${key}:contexto->${key}`)
+  .join()}`;
+const shape = (row: AiRequest & AiContext): AiRequest => ({
+  ...row,
+  contexto: Object.fromEntries(
+    kept.flatMap((key) => (row[key] ? [[key, row[key]]] : [])),
+  ),
+});
+export const chatOf = (request: AiRequest) =>
+  request.contexto?.papo ?? request.id;
+
+export function useAiRequests(board: string, news: News) {
   const [requests, setRequests] = useState<AiRequest[]>([]);
   const [error, setError] = useState("");
-  const reload = useCallback(async () => {
-    const { data, error: failure } = await client()
-      .from("pedidos_ia")
-      .select(
-        "id,quadro_id,texto,agente,situacao,passos,resposta,proposta,criado_em",
-      )
-      .eq("quadro_id", board)
-      .order("criado_em", { ascending: false })
-      .limit(30);
-    if (failure) return setError(friendlyError(new CloudError(failure)));
-    setError("");
-    setRequests((data as AiRequest[]).toReversed());
-  }, [board]);
+  const reload = useCallback(
+    async (id?: string) => {
+      const from = client().from("pedidos_ia").select(columns);
+      const { data, error: failure } = await (id
+        ? from.eq("id", id)
+        : from
+            .eq("quadro_id", board)
+            .order("criado_em", { ascending: false })
+            .limit(100));
+      if (failure) return setError(friendlyError(new CloudError(failure)));
+      setError("");
+      const rows = (data as unknown as (AiRequest & AiContext)[])
+        .filter((row) => row.quadro_id === board)
+        .map(shape);
+      setRequests((old) =>
+        (id
+          ? [...old.filter((item) => item.id !== id), ...rows]
+          : rows
+        ).toSorted((a, b) => a.criado_em.localeCompare(b.criado_em)),
+      );
+    },
+    [board],
+  );
+  // While Otto writes, each notice brings only the request that changed.
   useEffect(() => {
-    void Promise.resolve().then(reload);
+    void Promise.resolve().then(() => reload(news.id || undefined));
   }, [reload, news]);
   return { requests, error, reload };
 }
+
+/** One line of the history. */
+export interface Chat {
+  papo: string;
+  quadro: string;
+  titulo: string;
+  quando: string;
+}
+export async function listChats(): Promise<Chat[]> {
+  const { data, error } = await client()
+    .from("pedidos_ia")
+    .select(
+      "id,quadro_id,texto,criado_em,papo:contexto->papo,rotulo:contexto->rotulo",
+    )
+    .order("criado_em", { ascending: false })
+    .limit(1000);
+  if (error) throw new CloudError(error);
+  const chats = new Map<string, Chat>();
+  for (const row of data as unknown as (AiRequest & AiContext)[]) {
+    const papo = row.papo ?? row.id;
+    const known = chats.get(papo);
+    // The first thing asked names the chat.
+    if (known) known.titulo = row.rotulo ?? row.texto;
+    else
+      chats.set(papo, {
+        papo,
+        quadro: row.quadro_id,
+        titulo: row.rotulo ?? row.texto,
+        quando: row.criado_em,
+      });
+  }
+  return [...chats.values()];
+}
+export const removeChat = (papo: string) =>
+  rpc("drawly_ia_apagar_conversa", { p_papo: papo });
+// Opening a chat of another board: the board picks it up when it arrives.
+const nextChat = "drawly-ia-abrir";
+export const leaveChat = (papo: string) => {
+  try {
+    sessionStorage.setItem(nextChat, papo);
+  } catch {
+    /* The board opens without the chat. */
+  }
+};
+export const pickChat = () => {
+  try {
+    const papo = sessionStorage.getItem(nextChat);
+    sessionStorage.removeItem(nextChat);
+    return papo;
+  } catch {
+    return null;
+  }
+};

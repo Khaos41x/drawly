@@ -18,6 +18,10 @@
       "destination": "/note.html"
     },
     {
+      "source": "/ajuda",
+      "destination": "/ajuda.html"
+    },
+    {
       "source": "/assets/(.*)\\.js",
       "destination": "/recarregar.js"
     },

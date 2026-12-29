@@ -5,7 +5,6 @@ import {
   FileText,
   Frame,
   Library,
-  MessageCirclePlus,
   Plus,
   Shapes,
   SquareKanban,
@@ -13,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ActionMenu } from "./ActionMenu";
+import { CommentDrop } from "./CommentDrop";
 import type { Mode, PanelName } from "./studioContext";
 import { useStudio } from "./studioContext";
 
@@ -22,7 +22,14 @@ const modes: [Mode, string, LucideIcon][] = [
   ["quadro", "Quadro", Frame],
 ];
 export function ModeSwitch() {
-  const { mode, setMode } = useStudio();
+  const { board, api, mode, setMode } = useStudio();
+  // Someone asked for a document: the board only shows up once it has a use.
+  if (
+    mode === "documento" &&
+    board.documento?.principal &&
+    !api?.getSceneElements().length
+  )
+    return null;
   return (
     <span className="mode-switch" role="group" aria-label="Modo">
       {modes.map(([value, label, Icon]) => (
@@ -81,7 +88,7 @@ export function ToolbarExtras({ canvas }: { canvas: HTMLElement | null }) {
         title="Comentar"
         onClick={() => setCommenting(!commenting)}
       >
-        <MessageCirclePlus size={16} strokeWidth={1.6} />
+        <CommentDrop size={17} />
       </button>
       {!readOnly && (
         <ActionMenu

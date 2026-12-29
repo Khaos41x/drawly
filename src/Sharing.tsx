@@ -5,15 +5,18 @@ import {
   ChevronDown,
   Copy,
   Download,
+  Eye,
+  Globe,
   Link2,
   Share2,
   UserMinus,
+  UsersRound,
+  type LucideIcon,
 } from "lucide-react";
 import { ActionMenu } from "./ActionMenu";
 import { Avatar } from "./Avatar";
 import { Dialog } from "./Dialog";
 import { PublicLink } from "./PublicLink";
-import { Select } from "./Select";
 import { friendlyError } from "./lib/supabase";
 import {
   collaborationEnabled,
@@ -24,6 +27,17 @@ import {
 const initialState = { room: null, online: [], error: "" };
 const emptySubscribe = () => () => {};
 const emptyState = () => initialState;
+type Way = "ler" | "visualizador" | "editor";
+const ways: [Way, string, string, LucideIcon][] = [
+  ["ler", "Só ler", "Uma página para qualquer pessoa, sem conta", Globe],
+  ["visualizador", "Ver ao vivo", "Entra com a conta e não muda nada", Eye],
+  [
+    "editor",
+    "Editar junto",
+    "Entra com a conta e desenha com você",
+    UsersRound,
+  ],
+];
 type Invite = {
   id: string;
   permissao: string;
@@ -63,6 +77,7 @@ export function ShareControls({ onPrint }: { onPrint?: () => void }) {
       {open && (
         <ShareDialog
           config={config}
+          live={state.room}
           onPrint={onPrint}
           onClose={() => setOpen(false)}
         />
@@ -72,18 +87,19 @@ export function ShareControls({ onPrint }: { onPrint?: () => void }) {
 }
 function ShareDialog({
   config,
+  live,
   onPrint,
   onClose,
 }: {
   config: React.ContextType<typeof SharingContext>;
+  /** Changes when someone accepts an invite with this window open. */
+  live: Room | null;
   onPrint?: () => void;
   onClose: () => void;
 }) {
   const [room, setRoom] = useState<Room | null>(null);
   const [invites, setInvites] = useState<Invite[]>([]);
-  const [permission, setPermission] = useState<"editor" | "visualizador">(
-    "editor",
-  );
+  const [way, setWay] = useState<Way>("ler");
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -119,7 +135,7 @@ function ShareDialog({
     return () => {
       alive = false;
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   async function action(fn: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
@@ -148,7 +164,7 @@ function ShareDialog({
         await collaborationRpc("drawly_criar_convite", {
           p_id: config.id,
           p_token: token,
-          p_permissao: permission,
+          p_permissao: way,
         });
         const url = new URL(import.meta.env.BASE_URL, location.origin);
         url.hash = `invite=${token}`;
@@ -181,30 +197,43 @@ function ShareDialog({
       new Date(item.expira_em) > new Date(),
   );
   return (
-    <Dialog
-      title="Compartilhar quadro"
-      className="share-dialog"
-      onClose={onClose}
-    >
+    <Dialog title="Compartilhar" className="share-dialog" onClose={onClose}>
       {owner && (
         <section>
-          <div className="share-invite">
-            <Link2 size={18} aria-hidden="true" />
-            <Select
-              label="Quem receber"
-              value={permission}
-              disabled={busy}
-              options={[
-                { value: "editor", label: "Pode editar" },
-                { value: "visualizador", label: "Pode ver" },
-              ]}
-              onChange={setPermission}
-            />
-            <button disabled={busy} onClick={() => void invite()}>
-              Gerar convite
-            </button>
+          <div
+            className="share-ways"
+            role="radiogroup"
+            aria-label="O que a pessoa pode fazer"
+          >
+            {ways.map(([value, label, hint, Icon]) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="share-way"
+                  value={value}
+                  checked={way === value}
+                  disabled={busy}
+                  onChange={() => {
+                    setWay(value);
+                    setLink("");
+                    setCopied(false);
+                  }}
+                />
+                <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
+                <span>
+                  <strong>{label}</strong>
+                  <small>{hint}</small>
+                </span>
+              </label>
+            ))}
           </div>
-          {link ? (
+          {way === "ler" ? (
+            <PublicLink
+              id={config.id}
+              onPrepare={config.onPrepare}
+              onSettled={config.onSettled}
+            />
+          ) : link ? (
             <div className="share-link">
               <input
                 aria-label="Link do convite"
@@ -213,7 +242,6 @@ function ShareDialog({
                 onFocus={(event) => event.target.select()}
               />
               <button
-                className="text-button"
                 aria-label="Copiar convite"
                 onClick={() =>
                   void navigator.clipboard
@@ -229,7 +257,24 @@ function ShareDialog({
               </button>
             </div>
           ) : (
-            <small>O link serve para uma pessoa e vale por 24 horas.</small>
+            <button
+              className="share-create"
+              disabled={busy}
+              onClick={() => void invite()}
+            >
+              <Link2 size={16} aria-hidden="true" />
+              {busy ? "Criando…" : "Criar convite"}
+            </button>
+          )}
+          {way !== "ler" && (
+            <small>
+              {link
+                ? way === "editor"
+                  ? "Quem abrir este convite pode editar."
+                  : "Quem abrir este convite só pode ver."
+                : ""}{" "}
+              Serve para uma pessoa e vale por 24 horas.
+            </small>
           )}
         </section>
       )}
@@ -237,13 +282,6 @@ function ShareDialog({
         <p role="alert" className="notice error">
           {error}
         </p>
-      )}
-      {owner && (
-        <PublicLink
-          id={config.id}
-          onPrepare={config.onPrepare}
-          onSettled={config.onSettled}
-        />
       )}
       <section>
         <h3>Quem tem acesso</h3>
@@ -253,7 +291,7 @@ function ShareDialog({
             person.permissao === "proprietario"
               ? "Dono"
               : person.pela_pasta
-                ? "Pelo Space"
+                ? "Edita pelo Space"
                 : person.permissao === "editor"
                   ? "Pode editar"
                   : "Pode ver";

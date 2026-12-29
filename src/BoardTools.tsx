@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Calculator as CalculatorIcon,
+  CircleHelp,
   Ellipsis,
   GitBranch,
   History,
@@ -10,7 +11,7 @@ import {
 } from "lucide-react";
 import { ActionMenu } from "./ActionMenu";
 import { EditorChromeContext } from "./editorChromeContext";
-import { useStudio } from "./studioContext";
+import { useStudio, type PanelName } from "./studioContext";
 import { Calculator } from "./Calculator";
 import { StudyTimer } from "./StudyTimer";
 import { TimerRing } from "./TimerRing";
@@ -42,6 +43,25 @@ function Panel({
     panel.current.style.top = `${bottom + 10}px`;
     panel.current.style.right = `${Math.max(8, document.documentElement.clientWidth - right)}px`;
     panel.current.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+  }, [open, anchor]);
+  // It leaves as any menu does: with a click anywhere else.
+  const leave = useRef(onClose);
+  useEffect(() => {
+    leave.current = onClose;
+  });
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (
+        !panel.current?.contains(target) &&
+        !anchor.current?.contains(target) &&
+        !(target as Element).closest?.("dialog, .action-menu")
+      )
+        leave.current();
+    };
+    window.addEventListener("pointerdown", outside, true);
+    return () => window.removeEventListener("pointerdown", outside, true);
   }, [open, anchor]);
   // The canvas listens to the whole document: what happens here stays here.
   const contain = (event: React.SyntheticEvent) => event.stopPropagation();
@@ -82,6 +102,10 @@ export function BoardTools() {
   const { codeNews, setPanel } = useStudio();
   const { theme, onToggleTheme } = useContext(EditorChromeContext);
   const close = () => setOpen(null);
+  const show = (name: PanelName) => {
+    close();
+    setPanel(name);
+  };
   const time = clock(secondsOf(view.timer, view.now));
   return (
     <span className="board-tools" ref={place}>
@@ -102,22 +126,28 @@ export function BoardTools() {
           {
             icon: History,
             label: "Histórico",
-            onSelect: () => setPanel("historico"),
+            onSelect: () => show("historico"),
           },
           {
             icon: GitBranch,
             label: codeNews === null ? "Ligar ao GitHub" : "GitHub",
-            onSelect: () => setPanel("github"),
+            onSelect: () => show("github"),
           },
           {
             icon: CalculatorIcon,
             label: "Calculadora",
-            onSelect: () => setOpen("calculator"),
+            onSelect: () =>
+              setOpen(open === "calculator" ? null : "calculator"),
           },
           {
             icon: theme === "dark" ? Sun : Moon,
             label: theme === "dark" ? "Usar tema claro" : "Usar tema escuro",
             onSelect: onToggleTheme,
+          },
+          {
+            icon: CircleHelp,
+            label: "Ajuda",
+            onSelect: () => void window.open("/ajuda", "_blank", "noopener"),
           },
         ]}
       >

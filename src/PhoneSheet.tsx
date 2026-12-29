@@ -13,13 +13,15 @@ export function PhoneSheet() {
   const [ink, setInk] = useState(inks[0].light);
   useEffect(() => {
     if (!api || readOnly) return;
+    api.updateScene({ appState: { currentItemStrokeColor: inks[0].light } });
     api.setActiveTool({ type: "freedraw", locked: true });
     return () => api.setActiveTool({ type: "selection" });
   }, [api, readOnly]);
-  useEffect(() => {
-    if (!readOnly)
-      api?.updateScene({ appState: { currentItemStrokeColor: ink } });
-  }, [api, ink, readOnly]);
+  // Applied in the tap itself: a stroke right after it already has the color.
+  const pick = (color: string) => {
+    setInk(color);
+    api?.updateScene({ appState: { currentItemStrokeColor: color } });
+  };
   if (readOnly) return null;
   return (
     <div className="phone-inks" role="group" aria-label="Cor da caneta">
@@ -43,7 +45,7 @@ export function PhoneSheet() {
           key={name}
           aria-label={name}
           aria-pressed={ink === light}
-          onClick={() => setInk(light)}
+          onClick={() => pick(light)}
         >
           <i style={{ background: light }} />
         </button>

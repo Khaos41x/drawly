@@ -248,13 +248,16 @@ function OneBlock({
           .split(",")
           .filter(Boolean),
       );
-      const pieces = ids.size ? withParts(page.elementos, ids) : page.elementos;
+      const other = page.trechos?.[String(block.id)];
+      const pieces =
+        other?.elementos ??
+        (ids.size ? withParts(page.elementos, ids) : page.elementos);
       if (!pieces.length) return null;
       return (
         <figure>
           <Drawing
             elements={pieces}
-            files={page.arquivos}
+            files={other?.arquivos ?? page.arquivos}
             theme={theme}
             label={String(look.titulo || "Trecho do quadro")}
           />

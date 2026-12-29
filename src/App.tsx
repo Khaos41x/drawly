@@ -108,14 +108,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme;
+    // Outside the account everything is light; the choice waits inside.
+    const shown = session && !invite ? theme : "light";
+    document.documentElement.dataset.theme = shown;
+    document.documentElement.style.colorScheme = shown;
     try {
       localStorage.setItem("cloud-theme", theme);
     } catch {
       /* Theme still works without storage. */
     }
-  }, [theme]);
+  }, [theme, session, invite]);
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
@@ -186,7 +188,6 @@ export default function App() {
             ? "Este link não vale mais. Peça um novo a quem convidou você."
             : "")
         }
-        themeButton={themeButton}
       />
     );
   if (invite)
@@ -303,13 +304,11 @@ function Login({
   configured: ready,
   invite,
   error,
-  themeButton,
 }: {
   signup: boolean;
   configured: boolean;
   invite: Invite | null;
   error: string;
-  themeButton: React.ReactNode;
 }) {
   return (
     <div className="login-page">
@@ -317,7 +316,6 @@ function Login({
         <a href="#" aria-label="Página inicial do Drawly">
           <Brand />
         </a>
-        {themeButton}
       </header>
       <main>
         <AuthPanel ready={ready} invite={invite} startSignup={signup} />

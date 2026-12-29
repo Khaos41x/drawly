@@ -1,36 +1,38 @@
-// Transforma os desenhos da identidade em WebP leves: node scripts/exportar-identidade.mjs <pasta com avatares, ia e artes>
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+// Desenha rostos, cenas e o Otto em public/identidade: node scripts/exportar-identidade.mjs [outra pasta]
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
+import { cor } from "./identidade/base.mjs";
+import { CENAS, cena } from "./identidade/cenas.mjs";
+import { ESTADOS, ottoSvg } from "./identidade/estados.mjs";
+import { rosto, ROSTOS } from "./identidade/rostos.mjs";
 
-const origem = process.argv[2];
-if (!origem) throw new Error("Diga a pasta dos desenhos.");
-const lotes = [
-  ["avatares/pequenos", "rostos", 128],
-  ["avatares", "rostos/grandes", 400],
-  ["ia/pequena", "ia", 128],
-  ["ia", "ia/grande", 400],
-  ["artes", "artes", 720],
-  ["artes/escuro", "artes/escuro", 720],
-];
+const destino = process.argv[2] ?? "public/identidade";
+const gravar = (nome, dados) => {
+  const arquivo = path.join(destino, nome);
+  mkdirSync(path.dirname(arquivo), { recursive: true });
+  writeFileSync(arquivo, dados);
+};
+const desenhos = [];
+for (const nome of Object.keys(CENAS)) {
+  desenhos.push([`artes/${nome}`, cor(cena(nome, 720, 585))], [`artes/escuro/${nome}`, cor(cena(nome, 720, 585), "escuro")]);
+  gravar(`artes/quadro/${nome}.svg`, cor(cena(nome, 640, 520)));
+}
+for (const estado of ESTADOS) desenhos.push([`ia/${estado}`, cor(ottoSvg(estado, 128, { p: true }))], [`ia/grande/${estado}`, cor(ottoSvg(estado, 400))]);
+for (const nome of Object.keys(ROSTOS)) desenhos.push([`rostos/${nome}`, cor(rosto(nome, 128, { p: true }))], [`rostos/grandes/${nome}`, cor(rosto(nome, 400))]);
+
 const navegador = await chromium.launch({ channel: "chrome" });
 const pagina = await navegador.newPage();
-for (const [de, para, largura] of lotes) {
-  const destino = path.join("public/identidade", para);
-  await mkdir(destino, { recursive: true });
-  for (const nome of (await readdir(path.join(origem, de))).filter((n) => n.endsWith(".svg"))) {
-    const svg = await readFile(path.join(origem, de, nome), "base64");
-    const webp = await pagina.evaluate(async ([svg, largura]) => {
-      const imagem = new Image();
-      imagem.src = `data:image/svg+xml;base64,${svg}`;
-      await imagem.decode();
-      const tela = document.createElement("canvas");
-      tela.width = largura;
-      tela.height = Math.round((largura * imagem.height) / imagem.width);
-      tela.getContext("2d").drawImage(imagem, 0, 0, tela.width, tela.height);
-      return tela.toDataURL("image/webp", 0.86).split(",")[1];
-    }, [svg, largura]);
-    await writeFile(path.join(destino, nome.replace(".svg", ".webp")), Buffer.from(webp, "base64"));
-  }
+for (const [nome, svg] of desenhos) {
+  const webp = await pagina.evaluate(async (svg) => {
+    const imagem = new Image();
+    imagem.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    await imagem.decode();
+    const tela = Object.assign(document.createElement("canvas"), { width: imagem.width, height: imagem.height });
+    tela.getContext("2d").drawImage(imagem, 0, 0);
+    return tela.toDataURL("image/webp", 0.9).split(",")[1];
+  }, svg);
+  gravar(`${nome}.webp`, Buffer.from(webp, "base64"));
 }
 await navegador.close();
+console.log(`${desenhos.length} desenhos em ${destino}.`);

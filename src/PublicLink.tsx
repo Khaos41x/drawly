@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Link2 } from "lucide-react";
 import { Select } from "./Select";
 import {
   closePage,
@@ -7,11 +7,13 @@ import {
   pageOf,
   pageShows,
   publishPage,
+  whatIsWritten,
   type PageLink,
   type PageShows,
 } from "./lib/page";
 import { friendlyError } from "./lib/supabase";
 import { when } from "./lib/when";
+import { useStudio } from "./studioContext";
 
 const options = Object.entries(pageShows).map(([value, label]) => ({
   value: value as PageShows,
@@ -29,23 +31,34 @@ export function PublicLink({
   onSettled: () => void;
 }) {
   const [link, setLink] = useState<PageLink | null>();
+  const { api } = useStudio();
   const [shows, setShows] = useState<PageShows>("os_dois");
+  /** With only one of the two filled there is nothing to choose. */
+  const [both, setBoth] = useState(false);
   const [busy, setBusy] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     let alive = true;
-    pageOf(id)
-      .then((found) => {
+    Promise.all([pageOf(id), whatIsWritten(id)])
+      .then(([found, written]) => {
         if (!alive) return;
+        const drawn = !!api?.getSceneElements().length;
         setLink(found);
-        if (found) setShows(found.mostra);
+        setBoth(drawn && written);
+        setShows(
+          drawn && written
+            ? (found?.mostra ?? "os_dois")
+            : written
+              ? "documento"
+              : "quadro",
+        );
       })
       .catch((cause: unknown) => alive && setError(friendlyError(cause)));
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, api]);
   const run = async (name: string, work: () => Promise<void>) => {
     if (busy) return;
     setBusy(name);
@@ -78,12 +91,11 @@ export function PublicLink({
       }
     });
   return (
-    <section className="public-link">
-      <h3>Link para ler</h3>
+    <div className="public-link">
       {link === undefined && !error && <small role="status">Carregando…</small>}
       {link === null && (
         <>
-          <div className="share-row">
+          {both && (
             <Select
               label="O que o link mostra"
               value={shows}
@@ -91,18 +103,16 @@ export function PublicLink({
               options={options}
               onChange={setShows}
             />
-            <button
-              className="secondary"
-              disabled={!!busy}
-              onClick={() => void publish(shows)}
-            >
-              {busy ? "Criando…" : "Criar link"}
-            </button>
-          </div>
-          <small>
-            Quem tiver o link lê uma cópia, sem conta. Comentários e nomes da
-            equipe ficam de fora.
-          </small>
+          )}
+          <button
+            className="share-create"
+            disabled={!!busy}
+            onClick={() => void publish(shows)}
+          >
+            <Link2 size={16} aria-hidden="true" />
+            {busy ? "Criando…" : "Criar link"}
+          </button>
+          <small>Comentários e nomes da equipe ficam de fora.</small>
         </>
       )}
       {link && (
@@ -115,7 +125,6 @@ export function PublicLink({
               onFocus={(event) => event.target.select()}
             />
             <button
-              className="text-button"
               aria-label="Copiar link para ler"
               onClick={() => void copy(link)}
             >
@@ -124,13 +133,18 @@ export function PublicLink({
             </button>
           </div>
           <div className="share-row">
-            <Select
-              label="O que o link mostra"
-              value={shows}
-              disabled={!!busy}
-              options={options}
-              onChange={(next) => void publish(next)}
-            />
+            {both && (
+              <Select
+                label="O que o link mostra"
+                value={shows}
+                disabled={!!busy}
+                options={options}
+                onChange={(next) => void publish(next)}
+              />
+            )}
+            <a href={pageAddress(link)} target="_blank" rel="noreferrer">
+              Abrir <ArrowUpRight size={14} aria-hidden="true" />
+            </a>
             <button
               className="text-button"
               disabled={!!busy}
@@ -163,6 +177,6 @@ export function PublicLink({
           {error}
         </p>
       )}
-    </section>
+    </div>
   );
 }

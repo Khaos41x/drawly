@@ -10,6 +10,8 @@ import {
   useAiRequests,
   useAiSettings,
   whoAnswers,
+  chatOf,
+  pickChat,
   type AiContext,
   type AiRequest,
   type Computer,
@@ -18,6 +20,9 @@ import {
 import { applyProposal, proposalFrom, type OpenKanban } from "./lib/aiScene";
 import { askToNotify, noticeAddress } from "./lib/notice";
 import { client, friendlyError } from "./lib/supabase";
+import { get } from "./lib/github";
+import { serviceOf } from "./lib/services";
+import type { Tool, Ways } from "./lib/aiKey";
 import type { Studio } from "./studioContext";
 
 const nothing: Proposal = {
@@ -34,13 +39,60 @@ async function notice(computers: Computer[]) {
   return aviso ? { aviso } : {};
 }
 
+/** The code of the linked repository, read with the key of this browser. */
+async function codeTool(repo: string, onStep: (step: string) => void) {
+  const { leitor } = await import("../mcp/repositorio.mjs");
+  const code = leitor(get, repo);
+  const tool: Tool = {
+    name: "ler_github",
+    description:
+      "Lê o repositório ligado ao quadro. Assunto resumo: arquivos, LEIAME, configurações, issues, pedidos de mudança e commits. Assunto arquivos: o conteúdo dos caminhos pedidos, até 12. Assunto vulnerabilidades: confere as versões das dependências em uma base pública.",
+    schema: {
+      type: "object",
+      properties: {
+        assunto: {
+          type: "string",
+          enum: ["resumo", "arquivos", "vulnerabilidades"],
+        },
+        caminhos: { type: "array", items: { type: "string" } },
+      },
+      required: ["assunto", "caminhos"],
+      additionalProperties: false,
+    },
+    run: async ({ assunto, caminhos }) => {
+      const paths = Array.isArray(caminhos) ? caminhos.map(String) : [];
+      if (assunto === "vulnerabilidades") {
+        onStep("Conferiu as dependências");
+        return code.falhas();
+      }
+      if (paths.length) {
+        onStep(
+          paths.length > 1
+            ? `Leu ${Math.min(12, paths.length)} arquivos do código`
+            : `Leu ${paths[0].slice(0, 70)}`,
+        );
+        return code.arquivos(paths);
+      }
+      onStep("Leu o repositório");
+      return code.resumo();
+    },
+  };
+  return tool;
+}
+/** A chat goes on for half a day; after that the panel starts clean. */
+const fresh = 12 * 3600_000;
+
 /** Everything the board needs to talk to the AI of this person. */
 export function useAi({
   board,
   userId,
   api,
+  mode,
+  setMode,
+  repo,
   addToDocument,
-}: Pick<Studio, "board" | "userId" | "api"> & {
+}: Pick<Studio, "board" | "userId" | "api" | "mode" | "setMode"> & {
+  repo: string | null;
   addToDocument: (markdown: string) => void;
 }) {
   const link = useAiLink(userId);
@@ -48,7 +100,23 @@ export function useAi({
   const { requests, error, reload } = useAiRequests(board.id, link.news);
   const [problem, setProblem] = useState("");
   const [deciding, setDeciding] = useState(false);
-  const who = whoAnswers(settings.agent, settings.hasKey, link.computers);
+  const who = whoAnswers(settings.choice, settings.connected, link.computers);
+  const [picked, setPicked] = useState(pickChat);
+  const [opened] = useState(() => ({
+    chat: crypto.randomUUID() as string,
+    since: Date.now() - fresh,
+  }));
+  const last = requests.at(-1);
+  const chat =
+    picked ??
+    (last && Date.parse(last.criado_em) > opened.since
+      ? chatOf(last)
+      : opened.chat);
+  /** What the key is writing now; the computer sends its words by the cloud. */
+  const [live, setLive] = useState<Pick<
+    AiRequest,
+    "id" | "resposta" | "passos"
+  > | null>(null);
   const working = useRef<AbortController | null>(null);
   const mine = useRef(new Set<string>());
 
@@ -66,7 +134,34 @@ export function useAi({
         try {
           if (request.quadro_id !== board.id)
             throw new Error("O quadro foi fechado antes da resposta.");
-          await setRequest(request.id, "fazendo", { steps: ["Leu o quadro"] });
+          const { foto, camadas, servico, modelo, esforco, web, repositorio } =
+            request.contexto ?? {};
+          const service = serviceOf(servico);
+          const steps: string[] = [];
+          let words = "";
+          const show = () =>
+            setLive({ id: request.id, resposta: words, passos: [...steps] });
+          show();
+          const ways: Ways = {
+            service,
+            key: readKey(userId, service.id),
+            model: modelo ?? "claude-opus-5-6",
+            effort: esforco,
+            web: !!web && service.web,
+            signal: control.signal,
+            onText: (text) => {
+              words = text;
+              show();
+            },
+            onStep: (step) => {
+              if (steps.at(-1) !== step) steps.push(step);
+              // What came before a tool was only thinking out loud.
+              words = "";
+              show();
+            },
+          };
+          if (!ways.key)
+            throw new Error("A chave usada nesta conversa não está mais aqui.");
           const elements = api.getSceneElementsIncludingDeleted();
           const shown = new Set(
             elements
@@ -88,13 +183,8 @@ export function useAi({
               titulo: item.titulo,
               colunas: item.conteudo.colunas,
             }));
-          const { foto, camadas } = request.contexto ?? {};
           if (foto && camadas) {
-            const objetos = await cutWithKey(
-              readKey(userId),
-              foto,
-              control.signal,
-            );
+            const objetos = await cutWithKey(ways, foto);
             await setRequest(
               request.id,
               objetos.length ? "proposta" : "feito",
@@ -111,25 +201,27 @@ export function useAi({
             continue;
           }
           const draft = await askWithKey(
-            readKey(userId),
+            ways,
             request,
             elements,
             open,
             text.data?.texto ?? "",
-            control.signal,
+            repositorio ? await codeTool(repositorio, ways.onStep) : null,
           );
           const proposal = await proposalFrom(draft, elements, open);
-          const words = describe(
+          const changes = describe(
             proposal,
             new Map(elements.map((element) => [element.id, element])),
           );
-          await setRequest(request.id, words ? "proposta" : "feito", {
-            answer: draft.resposta,
-            steps: ["Leu o quadro"],
-            proposal: words ? proposal : null,
+          await setRequest(request.id, changes ? "proposta" : "feito", {
+            answer: draft.resposta || "Pronto.",
+            steps,
+            proposal: changes ? proposal : null,
           });
         } catch (cause) {
           await setRequest(request.id, "erro", { answer: keyError(cause) });
+        } finally {
+          setLive(null);
         }
       }
     } catch (cause) {
@@ -141,21 +233,36 @@ export function useAi({
   useEffect(() => () => working.current?.abort(), []);
 
   const ask = useCallback(
-    async (text: string, selected: string[], extra?: AiContext) => {
+    async (text: string, selected: string[] = [], extra?: AiContext) => {
       setProblem("");
       const state = api?.getAppState();
       const zoom = state?.zoom.value ?? 1;
       try {
         const request = await askAi(board.id, text, who.agent, {
           selecionados: selected.slice(0, 500),
+          papo: chat,
+          servico: who.service?.id,
+          modelo: who.model || undefined,
+          esforco: who.effort,
+          web: who.web && settings.choice.web !== false,
+          vendo: {
+            documento: "só o documento",
+            quadro: "só o quadro",
+            dividido: "o documento e o quadro, lado a lado",
+          }[mode],
+          ...(repo && { repositorio: repo }),
           ...extra,
           ...(await notice(link.computers)),
           conversa: requests
-            .filter((item) => item.situacao === "feito")
-            .slice(-4)
+            .filter(
+              (item) =>
+                chatOf(item) === chat &&
+                (item.situacao === "feito" || item.situacao === "proposta"),
+            )
+            .slice(-10)
             .map((item) => ({
-              pedido: item.texto.slice(0, 2000),
-              resposta: item.resposta.slice(0, 2000),
+              pedido: item.texto.slice(0, 4000),
+              resposta: item.resposta.slice(0, 8000),
             })),
           ...(state && {
             visivel: {
@@ -167,6 +274,7 @@ export function useAi({
           }),
         });
         mine.current.add(request.id);
+        setPicked(chat);
         await reload();
         if (who.agent === "chave") void work();
         return true;
@@ -175,7 +283,19 @@ export function useAi({
         return false;
       }
     },
-    [api, board.id, who.agent, requests, reload, work, link.computers],
+    [
+      api,
+      board.id,
+      who,
+      settings.choice.web,
+      chat,
+      mode,
+      repo,
+      requests,
+      reload,
+      work,
+      link.computers,
+    ],
   );
   /** Turns notices on, for this request too. */
   const tellMe = useCallback(
@@ -230,8 +350,15 @@ export function useAi({
       try {
         if (keep) {
           await applyProposal(api, board.id, request.proposta);
-          if (request.proposta.documento)
-            addToDocument(request.proposta.documento);
+          const { documento, adicionar, mudar, apagar, kanbans } =
+            request.proposta;
+          if (documento) addToDocument(documento);
+          // What entered the board has to be seen.
+          else if (
+            mode === "documento" &&
+            [adicionar, mudar, apagar, kanbans].some((list) => list.length)
+          )
+            setMode("dividido");
         }
         if (request.id === local?.id) setLocal(null);
         else await setRequest(request.id, keep ? "feito" : "cancelado");
@@ -242,7 +369,7 @@ export function useAi({
         setDeciding(false);
       }
     },
-    [api, board.id, addToDocument, reload, local],
+    [api, board.id, addToDocument, reload, local, mode, setMode],
   );
   // Without asking first, what was requested here enters as soon as it is ready.
   const entered = useRef("");
@@ -263,6 +390,16 @@ export function useAi({
     who,
     computers: link.computers,
     requests,
+    chat,
+    openChat: setPicked,
+    newChat: () => setPicked(crypto.randomUUID()),
+    talk: requests
+      .filter((item) => chatOf(item) === chat)
+      .map((item) =>
+        item.id === live?.id && item.situacao === "fazendo"
+          ? { ...item, ...live }
+          : item,
+      ),
     waiting:
       settings.ask || !waiting || !mine.current.has(waiting.id)
         ? waiting
@@ -270,8 +407,11 @@ export function useAi({
     deciding,
     problem: problem || error,
     askFor: ask,
-    useKey: (key: string) => settings.setKey(key),
     propose,
+    /** Puts words at the end of the document. */
+    toDocument: addToDocument,
+    repo,
+    reload,
     tellMe,
     cancel,
     decide,

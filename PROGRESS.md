@@ -422,3 +422,18 @@ Testado localmente: 116 Vitest, typecheck, lint, build, 11 casos do MCP que toca
 ### Comando do MCP com `@latest` — 29/12/2026
 
 Sem `@latest`, o npx fica preso na primeira versão que baixou. As instruções do site e do MCP agora usam `drawly-mcp@latest`. Publicado pela `main`, com autorização do usuário; o README do npm só muda na próxima versão. Testado localmente: typecheck, lint, build, percurso `ia` no Chrome e as telas no computador e em largura de celular.
+
+## 0.4.2 (29/12/2026, ainda não publicada)
+
+- Otto: conversa com histórico, modelo, esforço, busca na web e onze serviços por chave da própria pessoa, além do Claude Code e do Codex pelo computador. Pedidos prontos sobre o repositório do GitHub.
+- Documento: Kanban pelo `/`, seleção por arrasto, cores da tabela sem corte, trecho escolhido de qualquer quadro.
+- Compartilhar num diálogo só; "Ver ao vivo" bloqueia a edição e o convite diz antes o que a pessoa poderá fazer.
+- Ajuda própria em `/ajuda`. Tema claro por padrão. Identidade redesenhada.
+
+### Verificado localmente
+
+Tipos, lint, 23 arquivos de teste unitário, 38 testes do MCP, 37 do banco (PGlite), 12 de pastas, 8 de amigos no banco e 12 no navegador com a versão compilada, e todos os roteiros de `test:estudio`. Uso real: Claude Code pelo site local, com busca na web e análise de um repositório público.
+
+### Não verificado
+
+Supabase remoto com a migration nova. Respostas de verdade dos serviços por chave: foram testados com servidores falsos, e o Gemini só com uma chave inválida. Safari e celular físico. `check:model` segue desatualizado desde o 2.0 (espera seis tabelas).

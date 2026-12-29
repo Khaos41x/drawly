@@ -4,6 +4,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { Download, Scan } from "lucide-react";
 import { Art, Waiting } from "./Art";
 import { Drawing } from "./Drawing";
+import { EditorHelp } from "./HelpDialog";
 import { PageBlocks, StillKanban } from "./PageDocument";
 import { Stroke } from "./Stroke";
 import { showElements } from "./lib/diagramScene";
@@ -58,7 +59,9 @@ function Board({ page, theme }: { page: Page; theme: "light" | "dark" }) {
           const kanban = kanbans[kanbanOf(element)];
           return kanban ? <StillKanban kanban={kanban} /> : null;
         }}
-      />
+      >
+        <EditorHelp />
+      </Excalidraw>
       <button
         className="icon-button page-fit"
         aria-label="Ver o quadro inteiro"
@@ -82,13 +85,7 @@ export default function PublicPage({ code }: { code: string }) {
   const [page, setPage] = useState<Page | null>();
   const [error, setError] = useState("");
   const [place, setPlace] = useState<"texto" | "quadro">("texto");
-  const [theme] = useState<"light" | "dark">(() =>
-    matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
-  );
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme;
-  }, [theme]);
+  const theme = "light";
   useEffect(() => {
     let alive = true;
     readPage(code)

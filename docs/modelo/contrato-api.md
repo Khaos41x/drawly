@@ -79,3 +79,14 @@ Migration `202612290001_drawly_4.sql`. `perfis` acrescenta `rosto`; nova tabela 
 | `drawly_pagina_ler` | `p_codigo text` | `jsonb` ou null; aberta a visitantes, devolve só a cópia publicada |
 
 `drawly_comentar` avisa também o dono do quadro, menos em citação dentro do documento (`ancora.citacao`), que avisa só a pessoa citada. `drawly_comentario_resolver` recusa quem só vê, a não ser na própria conversa. `drawly_contagem_comentarios` ignora citação sem resposta.
+
+## Drawly 0.4.2
+
+Migration `202612300001_drawly_42.sql`. Nenhuma tabela ou coluna nova; o `contexto` do pedido de IA passa a guardar conversa, serviço, modelo e esforço.
+
+| Função | Argumentos | Retorno |
+|---|---|---|
+| `drawly_convite_ver` | `p_token text` | `jsonb` ou null; título, dono e permissão, só para quem tem o endereço e entrou na conta |
+| `drawly_ia_apagar_conversa` | `p_papo text` | apaga a própria conversa, menos o pedido em andamento |
+
+`drawly_aceitar_convite` aplica a permissão do convite mais novo também a quem já participava. `drawly_ia_pedir` guarda os últimos 1000 pedidos de cada pessoa e, com o mesmo id, completa o contexto. `drawly_ia_atualizar` apaga foto, conversa recente e endereço do aviso quando o pedido termina.

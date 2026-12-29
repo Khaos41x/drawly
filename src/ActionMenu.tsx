@@ -17,7 +17,7 @@ export type MenuItem = {
   onSelect: () => void;
 };
 const gap = 8;
-function place(menu: HTMLElement, x: number, y: number, above = y) {
+export function place(menu: HTMLElement, x: number, y: number, above = y) {
   const { offsetWidth: width, offsetHeight: height } = menu;
   const up = y + height > innerHeight - gap && above - height > gap;
   menu.style.left = `${Math.max(gap, Math.min(x, innerWidth - width - gap))}px`;

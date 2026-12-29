@@ -26,6 +26,7 @@ export type PageKanban = {
     cartoes: { titulo: string; prazo?: string; cor?: string }[];
   }[];
 };
+type Pieces = { elementos: ExcalidrawElement[]; arquivos: BinaryFiles };
 export type PageContent = {
   blocos: Blocks;
   elementos: ExcalidrawElement[];
@@ -34,6 +35,8 @@ export type PageContent = {
   /** Address in the document → the picture itself. */
   imagens: Record<string, string>;
   kanbans: Record<string, PageKanban>;
+  /** Block → the part of another board it shows. */
+  trechos?: Record<string, Pieces>;
 };
 export type Page = {
   titulo: string;
@@ -51,6 +54,16 @@ export const pageAddress = (link: PageLink) =>
   `${location.origin}/v/${link.codigo}`;
 export const pageOf = (board: string) =>
   rpc<PageLink | null>("drawly_pagina_do_quadro", { p_quadro: board });
+/** Whether the document has anything besides empty lines. */
+export async function whatIsWritten(board: string) {
+  const { data, error } = await client()
+    .from("documentos")
+    .select("blocos")
+    .eq("quadro_id", board)
+    .maybeSingle();
+  if (error) throw new CloudError(error);
+  return hasText((data?.blocos ?? []) as Blocks);
+}
 export const closePage = (board: string) =>
   rpc<void>("drawly_pagina_desligar", { p_quadro: board });
 export const readPage = (code: string) =>
@@ -116,6 +129,13 @@ export const cleanKanban = (kanban: {
   })),
 });
 
+export const hasText = (blocks: Blocks): boolean =>
+  blocks.some(
+    (block) =>
+      !Array.isArray(block.content) ||
+      block.content.length > 0 ||
+      hasText((block.children ?? []) as Blocks),
+  );
 const every = (blocks: Blocks): Blocks =>
   blocks.flatMap((block) => [
     block,
@@ -143,6 +163,28 @@ async function lighter(address: string): Promise<string> {
   return canvas.toDataURL("image/webp", 0.85);
 }
 
+async function picturesOf(
+  elements: readonly ExcalidrawElement[],
+  files: BinaryFiles,
+): Promise<BinaryFiles> {
+  const used = new Set(
+    elements.flatMap((element) =>
+      element.type === "image" && element.fileId ? [element.fileId] : [],
+    ),
+  );
+  const pictures = await Promise.all(
+    Object.values(files)
+      .filter((file) => used.has(file.id))
+      .map(async (file): Promise<BinaryFileData> => ({
+        id: file.id,
+        created: file.created,
+        mimeType: "image/webp" as BinaryFileData["mimeType"],
+        dataURL: (await lighter(file.dataURL)) as BinaryFileData["dataURL"],
+      })),
+  );
+  return Object.fromEntries(pictures.map((file) => [file.id, file]));
+}
+
 async function contentOf(
   board: Board,
   shows: PageShows,
@@ -159,11 +201,36 @@ async function contentOf(
           .eq("quadro_id", board.id)
           .maybeSingle();
   if (saved?.error) throw new CloudError(saved.error);
-  const blocks = cleanBlocks(saved?.data?.blocos ?? []);
+  const written = (saved?.data?.blocos ?? []) as Blocks;
+  const blocks = cleanBlocks(hasText(written) ? written : []);
   const all = every(blocks);
   const pieces = cleanElements(elements);
   // Without the board, only what the document shows of it leaves.
-  const excerpts = all.filter((block) => block.type === "trecho");
+  const excerpts = all.filter(
+    (block) => block.type === "trecho" && !prop(block, "quadro"),
+  );
+  const outside = await Promise.all(
+    all
+      .filter((block) => block.type === "trecho" && prop(block, "quadro"))
+      .map(async (block): Promise<[string, Pieces]> => {
+        const empty: Pieces = { elementos: [], arquivos: {} };
+        const id = String(block.id);
+        const other = await loadBoard(prop(block, "quadro")).catch(() => null);
+        if (!other) return [id, empty];
+        const { scene, files } = other.snapshot;
+        const ids = prop(block, "pecas").split(",").filter(Boolean);
+        const every = cleanElements(scene.elements);
+        const elementos = ids.length ? withParts(every, new Set(ids)) : every;
+        return [
+          id,
+          { elementos, arquivos: await picturesOf(elementos, files) },
+        ];
+      }),
+  );
+  // The address of the other board stays here.
+  for (const block of all)
+    if (block.type === "trecho")
+      Object.assign(block.props ?? {}, { quadro: "" });
   const wanted = new Set(
     excerpts.flatMap((block) => prop(block, "pecas").split(",")),
   );
@@ -187,21 +254,6 @@ async function contentOf(
     : null;
   if (read?.error) throw new CloudError(read.error);
 
-  const used = new Set(
-    shown.flatMap((element) =>
-      element.type === "image" && element.fileId ? [element.fileId] : [],
-    ),
-  );
-  const pictures = await Promise.all(
-    Object.values(files)
-      .filter((file) => used.has(file.id))
-      .map(async (file): Promise<BinaryFileData> => ({
-        id: file.id,
-        created: file.created,
-        mimeType: "image/webp" as BinaryFileData["mimeType"],
-        dataURL: (await lighter(file.dataURL)) as BinaryFileData["dataURL"],
-      })),
-  );
   const images = [
     ...new Set(
       all
@@ -223,7 +275,8 @@ async function contentOf(
     blocos: blocks,
     elementos: shown,
     fundo: background,
-    arquivos: Object.fromEntries(pictures.map((file) => [file.id, file])),
+    arquivos: await picturesOf(shown, files),
+    trechos: Object.fromEntries(outside),
     imagens: Object.fromEntries(inDocument),
     kanbans: Object.fromEntries(
       (read?.data ?? []).map((item) => [

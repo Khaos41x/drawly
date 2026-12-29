@@ -6,6 +6,7 @@ import {
   WelcomeScreen,
 } from "@excalidraw/excalidraw";
 import { Brand } from "./Brand";
+import { EditorHelp } from "./HelpDialog";
 import { renderKanban } from "./BoardKanban";
 import { isKanbanLink } from "./lib/kanban";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
@@ -133,6 +134,7 @@ export const NativeCanvas = memo(function NativeCanvas({
       <Footer>
         <CloudIndicator />
       </Footer>
+      <EditorHelp />
     </Excalidraw>
   );
 });

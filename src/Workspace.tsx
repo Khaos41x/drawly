@@ -15,6 +15,7 @@ import {
   House,
   KeyRound,
   Smile,
+  CircleHelp,
   LogOut,
   MessageCircle,
   MoreHorizontal,
@@ -229,7 +230,7 @@ export function Workspace({
               },
             ]
           : []),
-        { id: "ia", label: "Sua IA", note: aiOn ? "ligada" : undefined },
+        { id: "ia", label: "Otto", note: aiOn ? "ligado" : undefined },
       ],
     },
     ...[
@@ -474,6 +475,11 @@ export function Workspace({
           label: "Alterar senha",
           onSelect: () => setChangingPassword(true),
         },
+        {
+          icon: CircleHelp,
+          label: "Ajuda",
+          onSelect: () => void window.open("/ajuda", "_blank", "noopener"),
+        },
         { icon: LogOut, label: "Sair", onSelect: () => void logout() },
       ]}
     >
@@ -554,7 +560,7 @@ export function Workspace({
             onClick={() => selectFolder("ia")}
           >
             <AiFace size={20} />
-            Sua IA
+            Otto
             {aiOn && (
               <span className="nav-count nav-on">
                 <span className="online-dot" />
@@ -642,7 +648,7 @@ export function Workspace({
         {showFriends ? (
           <Friends userId={userId} data={friends} themeButton={themeButton} />
         ) : showAi ? (
-          <AiPage userId={userId} />
+          <AiPage userId={userId} onOpenBoard={onOpen} />
         ) : showInbox ? (
           <InboxPage
             inbox={inbox}
@@ -707,7 +713,7 @@ export function Workspace({
                 {!showKanbans && (
                   <button
                     className="text-button import-button"
-                    title="Importar arquivo do Excalidraw"
+                    title="Importar arquivo .excalidraw"
                     disabled={busy}
                     onClick={() => importInput.current?.click()}
                   >

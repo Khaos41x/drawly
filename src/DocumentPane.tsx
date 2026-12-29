@@ -1,5 +1,7 @@
 import { Scene } from "./Art";
 import {
+  lazy,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -26,7 +28,12 @@ import { Frame, LoaderCircle, SquareKanban, Workflow } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Avatar } from "./Avatar";
 import { CommentCard, NewComment } from "./CommentCard";
-import { documentSchema, type DocumentEditor } from "./documentBlocks";
+import {
+  documentSchema,
+  ExcerptContext,
+  type DocumentEditor,
+  type ExcerptBlock,
+} from "./documentBlocks";
 import {
   BlockHandle,
   CommentContext,
@@ -61,6 +68,9 @@ import { separateLines, shortcuts } from "./lib/shortcuts";
 import { fold, type Target } from "./lib/search";
 import { when } from "./lib/when";
 import { useStudio } from "./studioContext";
+import { useBlockSelection } from "./useBlockSelection";
+
+const ExcerptPicker = lazy(() => import("./ExcerptPicker"));
 
 /** Plain text from another program: each line becomes a paragraph. */
 const pastedLines = (event: ClipboardEvent) => {
@@ -226,8 +236,7 @@ function DocumentText({
   peopleSlot,
 }: DocumentPaneProps & { sync: DocumentSync }) {
   const studio = useStudio();
-  const { board, userId, people, readOnly, api, theme, mode, openThread } =
-    studio;
+  const { board, userId, people, readOnly, theme, mode, openThread } = studio;
   const state = useSyncExternalStore(sync.subscribe, sync.getState);
   const { room } = studio;
   const scroller = useRef<HTMLDivElement>(null);
@@ -240,6 +249,8 @@ function DocumentText({
   const [blank, setBlank] = useState(false);
   const [showAuthors, setShowAuthors] = useState(false);
   const [peeked, setPeeked] = useState<string | null>(null);
+  // The excerpt being chosen: a new one, or a block that changes its own.
+  const [picking, setPicking] = useState<ExcerptBlock | "new" | null>(null);
   const failed = !sync.ready;
   // The bar only repeats the title once it scrolled out of the page.
   useEffect(() => {
@@ -359,7 +370,21 @@ function DocumentText({
     if (lastAdded.current === adding || readOnly) return;
     lastAdded.current = adding;
     if (!adding) return;
-    const blocks = editor.tryParseMarkdownToBlocks(adding);
+    // "> [!nota]" is a quote with a gray ground here.
+    const blocks = editor
+      .tryParseMarkdownToBlocks(
+        adding.replace(/^>\s*\[!\w+\]\s*/gm, "> \u2063"),
+      )
+      .map((block) => {
+        const start =
+          block.type === "quote" && (block.content as { text?: string }[])[0];
+        if (!start || !start.text?.startsWith("\u2063")) return block;
+        start.text = start.text.slice(1);
+        return {
+          ...block,
+          props: { ...block.props, backgroundColor: "gray" as const },
+        } as typeof block;
+      });
     const last = editor.document.at(-1);
     const empty =
       last?.type === "paragraph" && !(last.content as unknown[]).length;
@@ -443,25 +468,6 @@ function DocumentText({
         insertOrUpdateBlockForSlashMenu(editor, block());
       },
     });
-    const excerpt = (): NewBlock => {
-      const elements = api?.getSceneElements() ?? [];
-      const selected = api?.getAppState().selectedElementIds ?? {};
-      const ids = elements
-        .filter((element) => selected[element.id])
-        .map((element) => element.id);
-      const frame = elements.find(
-        (element) => element.type === "frame" && ids.includes(element.id),
-      );
-      return {
-        type: "trecho",
-        props: {
-          pecas: ids.join(","),
-          titulo:
-            (frame?.type === "frame" && frame.name) ||
-            (ids.length ? "Trecho do quadro" : board.titulo),
-        },
-      };
-    };
     const items = [
       drawly(
         "Kanban",
@@ -477,20 +483,21 @@ function DocumentText({
         ["fluxo", "desenho"],
         () => ({ type: "diagrama" }),
       ),
-      drawly(
-        "Trecho do quadro",
-        "Seleção ou tudo",
-        Frame,
-        ["desenho"],
-        excerpt,
-      ),
+      {
+        title: "Trecho do quadro",
+        hint: "Deste ou de outro",
+        icon: Frame,
+        aliases: ["desenho", "quadro"],
+        group: "Drawly",
+        onItemClick: () => setPicking("new"),
+      },
       ...textItems(editor),
     ];
     return async (query: string) =>
       query.trim()
         ? matchItems(items, query).map((item) => ({ ...item, group: "" }))
         : items.filter((item) => !item.rare);
-  }, [editor, api, board.titulo]);
+  }, [editor]);
   // An empty page opens ready to write.
   useEffect(() => {
     if (
@@ -505,20 +512,14 @@ function DocumentText({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the document opens
   }, [editor]);
   /** The empty space under the text is also a place to write. */
-  const writeBelow = (event: React.MouseEvent) => {
+  const writeBelow = (event: PointerEvent) => {
     const text = editor.domElement;
     if (
       readOnly ||
       !text ||
-      event.button ||
-      (event.target !== page.current && event.target !== scroller.current) ||
-      event.clientX >
-        scroller.current!.getBoundingClientRect().left +
-          scroller.current!.clientWidth ||
       event.clientY < text.getBoundingClientRect().bottom
     )
       return;
-    event.preventDefault();
     const last = editor.document.at(-1)!;
     const written =
       last.type !== "paragraph" || (last.content as unknown[]).length;
@@ -528,6 +529,12 @@ function DocumentText({
     editor.setTextCursorPosition(here, "end");
     editor.focus();
   };
+  const { ids: chosen, box: marquee } = useBlockSelection({
+    editor,
+    scroller,
+    readOnly,
+    onTap: writeBelow,
+  });
   const peopleMenu = room && (
     <PeopleMenu
       sync={sync}
@@ -542,7 +549,6 @@ function DocumentText({
     <div
       className={`doc-scroll ${mode} ${showAuthors ? "authors" : ""} ${peeked ? "peeked" : ""}`}
       ref={scroller}
-      onMouseDown={writeBelow}
     >
       {outline.length > 1 && (
         <nav className="doc-outline" aria-label="Neste documento">
@@ -586,6 +592,14 @@ function DocumentText({
           <AuthorNames sync={sync} editor={editor} layout={layout} />
         )}
         {mentions.colors && <style>{mentions.colors}</style>}
+        {chosen.length > 0 && (
+          <style>{`:is(${chosen
+            .map(
+              (id) =>
+                `[data-node-type="blockContainer"][data-id="${CSS.escape(id)}"]`,
+            )
+            .join(",")}) { background: var(--doc-selection); }`}</style>
+        )}
         {failed ? (
           <button
             className="secondary"
@@ -597,44 +611,48 @@ function DocumentText({
         ) : (
           <SyncContext.Provider value={sync}>
             <CommentContext.Provider value={setDraft}>
-              {readOnly && blank && (
-                <div className="doc-blank">
-                  <Scene art="documento" title="Folha em branco">
-                    <p>Quem edita ainda não escreveu nada aqui.</p>
-                  </Scene>
-                </div>
-              )}
-              <BlockNoteView
-                editor={editor}
-                theme={theme}
-                editable={!readOnly}
-                slashMenu={false}
-                formattingToolbar={false}
-                sideMenu={false}
-                emojiPicker={false}
-                linkToolbar={false}
-              >
-                <SuggestionMenuController
-                  triggerCharacter="/"
-                  shouldOpen={slashOpens}
-                  getItems={slashItems}
-                  suggestionMenuComponent={SlashMenu}
-                  onItemClick={(item) => item.onItemClick()}
-                />
-                <SuggestionMenuController
-                  triggerCharacter="@"
-                  shouldOpen={mentionOpens}
-                  getItems={mentions.items}
-                  suggestionMenuComponent={SlashMenu}
-                  onItemClick={(item) => item.onItemClick()}
-                />
-                <LinkToolbarController linkToolbar={PlainLinkToolbar} />
-                <FormattingToolbarController formattingToolbar={TextToolbar} />
-                <SideMenuController
-                  sideMenu={BlockHandle}
-                  floatingUIOptions={handlePosition}
-                />
-              </BlockNoteView>
+              <ExcerptContext.Provider value={setPicking}>
+                {readOnly && blank && (
+                  <div className="doc-blank">
+                    <Scene art="documento" title="Folha em branco">
+                      <p>Quem edita ainda não escreveu nada aqui.</p>
+                    </Scene>
+                  </div>
+                )}
+                <BlockNoteView
+                  editor={editor}
+                  theme={theme}
+                  editable={!readOnly}
+                  slashMenu={false}
+                  formattingToolbar={false}
+                  sideMenu={false}
+                  emojiPicker={false}
+                  linkToolbar={false}
+                >
+                  <SuggestionMenuController
+                    triggerCharacter="/"
+                    shouldOpen={slashOpens}
+                    getItems={slashItems}
+                    suggestionMenuComponent={SlashMenu}
+                    onItemClick={(item) => item.onItemClick()}
+                  />
+                  <SuggestionMenuController
+                    triggerCharacter="@"
+                    shouldOpen={mentionOpens}
+                    getItems={mentions.items}
+                    suggestionMenuComponent={SlashMenu}
+                    onItemClick={(item) => item.onItemClick()}
+                  />
+                  <LinkToolbarController linkToolbar={PlainLinkToolbar} />
+                  <FormattingToolbarController
+                    formattingToolbar={TextToolbar}
+                  />
+                  <SideMenuController
+                    sideMenu={BlockHandle}
+                    floatingUIOptions={handlePosition}
+                  />
+                </BlockNoteView>
+              </ExcerptContext.Provider>
             </CommentContext.Provider>
           </SyncContext.Provider>
         )}
@@ -691,6 +709,27 @@ function DocumentText({
           <Stroke />
         </p>
       </article>
+      <div className="doc-marquee" ref={marquee} />
+      <span className="sr-only" role="status">
+        {chosen.length > 0 && `${chosen.length} blocos escolhidos`}
+      </span>
+      {picking && (
+        <Suspense fallback={null}>
+          <ExcerptPicker
+            initial={picking === "new" ? undefined : picking.props}
+            onClose={() => setPicking(null)}
+            onChoose={(props) => {
+              if (picking === "new")
+                insertOrUpdateBlockForSlashMenu(editor, {
+                  type: "trecho",
+                  props,
+                });
+              else editor.updateBlock(picking.id, { props });
+              setPicking(null);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

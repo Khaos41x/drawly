@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
   Circle,
@@ -6,6 +6,7 @@ import {
   MoreHorizontal,
   Pencil,
   Trash2,
+  X,
 } from "lucide-react";
 import { ActionMenu } from "./ActionMenu";
 import { Avatar } from "./Avatar";
@@ -158,9 +159,47 @@ export function NewComment({
   anchor: Anchor;
   onDone: (id: string | null) => void;
 }) {
-  const { board } = useStudio();
+  const { board, userId, people } = useStudio();
+  const card = useRef<HTMLDivElement>(null);
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  });
+  // Given up without a word, it leaves; something written waits for the X.
+  useEffect(() => {
+    const written = () => !!card.current?.querySelector("textarea")?.value;
+    const outside = (event: PointerEvent) => {
+      if (!card.current?.contains(event.target as Node) && !written())
+        done.current(null);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") done.current(null);
+    };
+    window.addEventListener("pointerdown", outside, true);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("keydown", key);
+    };
+  }, []);
   return (
-    <div className="comment-card new">
+    <div className="comment-card new" ref={card}>
+      <header>
+        <Avatar
+          id={userId}
+          name={people.find((person) => person.id === userId)?.nome ?? "Você"}
+        />
+        <strong>Novo comentário</strong>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Descartar"
+          title="Descartar"
+          onClick={() => onDone(null)}
+        >
+          <X size={16} />
+        </button>
+      </header>
       <CommentField
         autoFocus
         label="Comente. Use @ para chamar alguém"

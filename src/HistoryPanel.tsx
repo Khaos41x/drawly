@@ -10,6 +10,7 @@ import {
 import type { BinaryFiles } from "@excalidraw/excalidraw/types";
 import { LoaderCircle, Trash2 } from "lucide-react";
 import { Avatar } from "./Avatar";
+import { EditorHelp } from "./HelpDialog";
 import { SidePanel } from "./SidePanel";
 import { createBoard, loadSceneFiles, saveBoard } from "./lib/cloud";
 import { textOf, type Blocks } from "./lib/document";
@@ -290,7 +291,9 @@ export function HistoryPanel({ canvas }: { canvas: HTMLElement | null }) {
                   viewModeEnabled
                   theme={studio.theme}
                   langCode="pt-BR"
-                />
+                >
+                  <EditorHelp />
+                </Excalidraw>
               )
             )}
           </div>,

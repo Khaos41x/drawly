@@ -84,7 +84,7 @@ export function Waiting({ children }: { children?: ReactNode }) {
 }
 
 export type AiMood = "parada" | "pensando" | "desenhando" | "pronta" | "erro";
-/** The AI is a sheet of paper; the stroke in its hair says how it is doing. */
+/** Otto: a monocle, a smile and a bow tie that says how he is doing. */
 export function AiFace({
   mood = "parada",
   size = 26,

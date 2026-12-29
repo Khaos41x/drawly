@@ -1,16 +1,24 @@
 import { withParts } from "./lib/excerpt";
 import { Drawing } from "./Drawing";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { BlockNoteSchema, defaultBlockSpecs } from "@blocknote/core";
 import { createReactBlockSpec } from "@blocknote/react";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFiles } from "@excalidraw/excalidraw/types";
 import { ArrowUpRight } from "lucide-react";
 import { KanbanBoard } from "./KanbanBoard";
+import type { Excerpt } from "./ExcerptPicker";
+import { loadBoard } from "./lib/cloud";
 import { createKanban } from "./lib/kanban";
 import { buildDiagram, putDiagram, showElements } from "./lib/diagramScene";
 import { friendlyError } from "./lib/supabase";
 import { useStudio } from "./studioContext";
+
+export type ExcerptBlock = { id: string; props: Excerpt };
+/** Opens the window where a block changes the part it shows. */
+export const ExcerptContext = createContext<(block: ExcerptBlock) => void>(
+  () => {},
+);
 
 const kanban = createReactBlockSpec(
   {
@@ -144,20 +152,51 @@ const diagrama = createReactBlockSpec(
 const trecho = createReactBlockSpec(
   {
     type: "trecho",
-    propSchema: { pecas: { default: "" }, titulo: { default: "" } },
+    propSchema: {
+      pecas: { default: "" },
+      titulo: { default: "" },
+      /** Empty is the board this document belongs to. */
+      quadro: { default: "" },
+    },
     content: "none",
   },
   {
     render: function ExcerptBlock({ block }) {
-      const { api, setMode, theme } = useStudio();
+      const { api, setMode, theme, readOnly, onOpenBoard } = useStudio();
+      const change = useContext(ExcerptContext);
+      const [error, setError] = useState("");
       const [shown, setShown] = useState<{
         elements: ExcalidrawElement[];
         files: BinaryFiles;
         version: number;
       } | null>(null);
-      const pieces = block.props.pecas;
+      const { pecas: pieces, quadro: other } = block.props;
       useEffect(() => {
-        if (!api) return;
+        if (!other) return;
+        let alive = true;
+        const ids = new Set(pieces.split(",").filter(Boolean));
+        loadBoard(other)
+          .then(({ snapshot: { scene, files } }) => {
+            if (!alive) return;
+            setError("");
+            setShown({
+              elements: ids.size
+                ? withParts(scene.elements, ids)
+                : [...scene.elements],
+              files,
+              version: -1,
+            });
+          })
+          .catch(() => {
+            if (alive)
+              setError("Este quadro foi apagado ou não é aberto para você.");
+          });
+        return () => {
+          alive = false;
+        };
+      }, [other, pieces]);
+      useEffect(() => {
+        if (!api || other) return;
         const ids = new Set(pieces.split(",").filter(Boolean));
         const read = () => {
           const all = api.getSceneElements();
@@ -186,7 +225,7 @@ const trecho = createReactBlockSpec(
           clearTimeout(timer);
           stop();
         };
-      }, [api, pieces]);
+      }, [api, pieces, other]);
       return (
         <figure className="doc-figure" contentEditable={false}>
           {shown?.elements.length ? (
@@ -197,17 +236,21 @@ const trecho = createReactBlockSpec(
               label={block.props.titulo || "Trecho do quadro"}
             />
           ) : (
-            shown && (
-              <p className="panel-hint">Este trecho não está mais no quadro.</p>
+            (shown || error) && (
+              <p className="panel-hint">
+                {error || "Este trecho não está mais no quadro."}
+              </p>
             )
           )}
           <figcaption>
             <span className="truncate">
               {block.props.titulo || "Trecho do quadro"}
             </span>
+            {!readOnly && <button onClick={() => change(block)}>Trocar</button>}
             <button
               disabled={!shown?.elements.length}
               onClick={() => {
+                if (other) return onOpenBoard(other);
                 if (!api || !shown) return;
                 setMode("dividido");
                 setTimeout(() => showElements(api, shown.elements), 60);

@@ -1,19 +1,32 @@
-import { KeyRound, Terminal } from "lucide-react";
-import type { Agent } from "./lib/ai";
-import { icons, iconSvg } from "./lib/icons";
+import logos from "./lib/logos.json";
+import { serviceOf } from "./lib/services";
 
-const claude = `data:image/svg+xml;base64,${btoa(
-  iconSvg(icons.find((icon) => icon.id === "claude")!),
-)}`;
-export function AgentLogo({
-  agent,
-  size = 26,
-}: {
-  agent: Agent;
-  size?: number;
-}) {
-  if (agent === "claude")
-    return <img src={claude} width={size} height={size} alt="" />;
-  const Icon = agent === "codex" ? Terminal : KeyRound;
-  return <Icon size={size} strokeWidth={1.6} aria-hidden="true" />;
+const paths: Record<string, string> = { ...logos, anthropic: logos.claude };
+/** The mark of who thinks, in one color; the ones without a mark get a letter. */
+export function AgentLogo({ id, size = 20 }: { id: string; size?: number }) {
+  const path = paths[id === "codex" ? "openai" : id];
+  return (
+    <svg
+      className="agent-logo"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      {path ? (
+        <path d={path} />
+      ) : (
+        <text
+          x="12"
+          y="18.5"
+          textAnchor="middle"
+          fontSize="19"
+          fontWeight="700"
+        >
+          {serviceOf(id).nome[0]}
+        </text>
+      )}
+    </svg>
+  );
 }

@@ -1,4 +1,5 @@
 import { AiFace, Art } from "./Art";
+import "./ai.css";
 import {
   useCallback,
   useEffect,
@@ -24,7 +25,8 @@ import { CloudIndicator } from "./EditorChrome";
 import { PaperCamera } from "./PaperCamera";
 import { Listening, PhoneBar, PhoneWriter } from "./PhoneBar";
 import { ShareControls } from "./Sharing";
-import { agentNames } from "./lib/ai";
+import { AiConnect } from "./AiConnect";
+import { AI_NAME } from "./lib/ai";
 import { proposalOf } from "./lib/aiScene";
 import type { Box } from "./lib/diagram";
 import {
@@ -87,7 +89,6 @@ export function PhoneStudio({
     null,
   );
   const [typingKey, setTypingKey] = useState(false);
-  const [keyProblem, setKeyProblem] = useState("");
   const [seenAnswer, setSeenAnswer] = useState("");
   const [asked, setAsked] = useState(false);
   const surface = useRef<HTMLDivElement>(null);
@@ -402,6 +403,15 @@ export function PhoneStudio({
           onSelect: () => setMode("documento"),
         }
       : { icon: Frame, label: "Quadro", onSelect: () => setMode("quadro") },
+    ...(readOnly
+      ? []
+      : [
+          {
+            lead: <AiFace size={20} />,
+            label: `Conversar com o ${AI_NAME}`,
+            onSelect: () => setPanel("ia"),
+          },
+        ]),
     {
       icon: MessageCircle,
       label: "Comentários",
@@ -437,14 +447,16 @@ export function PhoneStudio({
           <ChevronLeft size={22} />
           <span className="truncate">{board.titulo}</span>
         </button>
-        <span className="phone-computer">
-          <i className={ai.who.online ? "online-dot" : "offline-dot"} />
-          {ai.who.agent === "chave"
-            ? "sua chave"
-            : ai.who.online
-              ? "IA ligada"
-              : "IA desligada"}
-        </span>
+        {!readOnly && (
+          <button
+            type="button"
+            className="phone-computer"
+            onClick={() => setPanel("ia")}
+          >
+            <i className={ai.who.online ? "online-dot" : "offline-dot"} />
+            {ai.who.online ? "Otto ligado" : "Otto dormindo"}
+          </button>
+        )}
         <CloudIndicator />
         <ShareControls />
         <ActionMenu className="phone-more" label="Mais" items={menu}>
@@ -536,8 +548,7 @@ export function PhoneStudio({
               <strong>
                 {busy.situacao === "fila"
                   ? "Guardado na fila"
-                  : (busy.passos.at(-1) ??
-                    `${agentNames[busy.agente]} está olhando`)}
+                  : (busy.passos.at(-1) ?? `${AI_NAME} está olhando`)}
               </strong>
               <span>
                 {busy.agente === "chave"
@@ -611,34 +622,16 @@ export function PhoneStudio({
             Fazer quando ele acordar
           </button>
           {typingKey ? (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                try {
-                  ai.useKey(
-                    String(new FormData(event.currentTarget).get("chave")),
-                  );
-                  begun.current = { board: board.id, ...asleep };
-                  setTypingKey(false);
-                  setAsleep(null);
-                } catch (cause) {
-                  setKeyProblem((cause as Error).message);
-                }
+            <AiConnect
+              settings={ai}
+              computers={ai.computers}
+              onlyKeys
+              onReady={() => {
+                begun.current = { board: board.id, ...asleep };
+                setTypingKey(false);
+                setAsleep(null);
               }}
-            >
-              <input
-                name="chave"
-                type="password"
-                autoFocus
-                autoComplete="off"
-                aria-label="Chave da Anthropic"
-                placeholder="sk-ant-…"
-              />
-              <button className="secondary">Usar</button>
-              <p role="status">
-                {keyProblem || "A chave fica só neste celular."}
-              </p>
-            </form>
+            />
           ) : (
             <button className="secondary" onClick={() => setTypingKey(true)}>
               Usar minha chave agora
