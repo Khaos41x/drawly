@@ -458,3 +458,18 @@ Uso real do Claude Code (Sonnet 5.6) pelo conector, no site local: pesquisa das 
 ### Não verificado
 
 Nada publicado: nem site, nem npm. Codex e serviços por chave de verdade nesta versão, celular físico, Safari e Firefox. `format:check` acusa `guide.md`, `icons.json` e `icons-mais.json`, que já estavam fora do padrão antes.
+
+## Índice do documento (30/12/2026)
+
+- O índice aparecia pela largura da janela (`@media`), não do documento: com o Otto aberto ele encostava no texto, e com a janela em 1240px sumia mesmo sobrando margem. Agora mede o próprio espaço (`@container`): lista, traços ou nada.
+- Era um `float` e empurrava o título e o primeiro parágrafo 4px para o lado. Saiu do fluxo.
+- Marca o título que se está lendo, mostra até duas linhas de cada nome, inclui títulos que são links, recua a partir do primeiro nível usado e rola sozinho quando há muitos títulos.
+- Escolher um título o leva ao alto da página (antes, ao meio) e não tira o cursor do texto.
+
+### Verificado localmente
+
+No Chrome, com o banco local: percurso novo `indice` em `scripts/test-documento.mjs` (oito larguras, com e sem o Otto) e toque em 1024px. Os 13 percursos desse roteiro, os de `test-estudio.mjs` ligados ao documento (`documento`, `historico`, `link`, `camadas`, `celular`), 139 testes unitários, tipos, lint e build. `celular` caiu por demora na sequência e passou sozinho, com e sem esta mudança.
+
+### Não verificado
+
+Safari, Firefox e tablet físico. Nada publicado.

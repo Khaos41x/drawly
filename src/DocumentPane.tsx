@@ -26,6 +26,7 @@ import {
   useCreateBlockNote,
 } from "@blocknote/react";
 import { Frame, LoaderCircle, SquareKanban, Workflow } from "lucide-react";
+import { DocumentOutline, type OutlineItem } from "./DocumentOutline";
 import { AI_NAME } from "./lib/ai";
 import { createPortal } from "react-dom";
 import { Avatar } from "./Avatar";
@@ -64,7 +65,7 @@ import { Stroke } from "./Stroke";
 import { documentImageUrl, storeDocumentImage } from "./lib/cloud";
 import type { Thread } from "./lib/comments";
 import type { DocWriter } from "./lib/docWriter";
-import { DocumentSync, matchItems, type Blocks } from "./lib/document";
+import { DocumentSync, matchItems, textOf, type Blocks } from "./lib/document";
 import { colorOf } from "./lib/people";
 import { peerCursors, peerSelections } from "./lib/peers";
 import { separateLines, shortcuts } from "./lib/shortcuts";
@@ -300,9 +301,7 @@ function DocumentText({
   const { room } = studio;
   const scroller = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
-  const [outline, setOutline] = useState<
-    { id: string; text: string; level: number }[]
-  >([]);
+  const [outline, setOutline] = useState<OutlineItem[]>([]);
   const [layout, setLayout] = useState(0);
   const [draft, setDraft] = useState<TextAnchor | null>(null);
   const [blank, setBlank] = useState(false);
@@ -391,15 +390,16 @@ function DocumentText({
       const found: typeof outline = [];
       editor.forEachBlock((block) => {
         if (block.type === "heading") {
-          const text = (block.content as { text?: string }[])
-            .map((part) => part.text ?? "")
-            .join("");
+          const text = textOf({ content: block.content }).trim();
           if (text)
             found.push({ id: block.id, text, level: block.props.level });
         }
         return true;
       });
-      setOutline(found);
+      // Most letters typed change no heading: the outline then rests.
+      setOutline((last) =>
+        JSON.stringify(last) === JSON.stringify(found) ? last : found,
+      );
       setBlank(editor.isEmpty);
       setLayout((value) => value + 1);
     };
@@ -495,7 +495,6 @@ function DocumentText({
       root.removeEventListener("wheel", stop);
       detach();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- blockNode only reads the page
   }, [writer, editor, readOnly]);
   const goTo = (id: string) =>
     blockNode(id)?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -648,20 +647,12 @@ function DocumentText({
       className={`doc-scroll ${mode} ${showAuthors ? "authors" : ""} ${peeked ? "peeked" : ""}`}
       ref={scroller}
     >
-      {outline.length > 1 && (
-        <nav className="doc-outline" aria-label="Neste documento">
-          {outline.map((item) => (
-            <button
-              key={item.id}
-              className="truncate"
-              data-level={item.level}
-              onClick={() => goTo(item.id)}
-            >
-              {item.text}
-            </button>
-          ))}
-        </nav>
-      )}
+      <DocumentOutline
+        items={outline}
+        scroller={scroller}
+        nodeOf={blockNode}
+        layout={layout}
+      />
       {peopleSlot && createPortal(peopleMenu, peopleSlot)}
       <article
         className="doc-page"
