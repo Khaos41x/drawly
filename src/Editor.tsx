@@ -672,12 +672,11 @@ export default function Editor({
   const rename = async (value: string) => {
     setRenaming(false);
     if (!board.current || value === board.current.titulo) return;
-    if (inFlight.current) {
-      setMessage("O quadro está sendo salvo. Tente renomear em instantes.");
-      return;
-    }
     setMessage("");
-    if (dirty.current && !(await save())) {
+    while (inFlight.current)
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    // What was drawn meanwhile can wait; a save that failed cannot.
+    if (dirty.current && !(await save()) && pending.current) {
       setMessage("Aguarde a sincronização antes de renomear o quadro.");
       return;
     }
@@ -881,7 +880,7 @@ export default function Editor({
             onBack={() => void leave()}
             onRename={
               loaded.board.proprietario_id === userId
-                ? () => setRenaming(true)
+                ? (title) => void rename(title)
                 : undefined
             }
             onOpenBoard={(next) => {

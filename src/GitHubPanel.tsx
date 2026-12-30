@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import { AiFace } from "./Art";
 import { SidePanel } from "./SidePanel";
-import { applyProposal } from "./lib/aiScene";
 import { proposalOfFindings } from "./lib/findings";
 import { showElements } from "./lib/diagramScene";
 import { readToken, repoOf, saveToken } from "./lib/github";
@@ -79,7 +78,7 @@ export function GitHubPanel({
   ai: Ai;
   onPreview: (proposal: Proposal | null) => void;
 }) {
-  const { api, board, setPanel, readOnly, mode, setMode } = useStudio();
+  const { api, setPanel, readOnly, mode, setMode } = useStudio();
   const [placed, setPlaced] = useState<Proposal["adicionar"] | null>(null);
   // Undone on the board itself: there is nothing left to show.
   useEffect(() => {
@@ -353,19 +352,11 @@ export function GitHubPanel({
                       onClick={() =>
                         void run(async () => {
                           onPreview(null);
-                          await applyProposal(api!, board.id, proposal!);
+                          await ai.put(proposal!);
                           const made = proposal!.adicionar;
                           setPlaced(made);
                           setFindings([]);
-                          // In the document alone, nobody would see it arrive.
-                          if (mode === "documento") setMode("dividido");
-                          setTimeout(
-                            () => {
-                              showElements(api!, made);
-                              api!.selection.select([...made]);
-                            },
-                            mode === "documento" ? 500 : 0,
-                          );
+                          api!.selection.select([...made]);
                         })
                       }
                     >

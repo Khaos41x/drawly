@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -14,6 +15,7 @@ import {
   editCard,
   moveCard,
   removeCard,
+  removeColumn,
   renameColumn,
   type Card,
   type Change,
@@ -43,7 +45,29 @@ export type KanbanEdit =
   | { acao: "mover"; cartao: string; coluna: string }
   | { acao: "apagar"; cartao: string }
   | { acao: "criar_coluna"; id: string; nome: string }
-  | { acao: "renomear_coluna"; coluna: string; nome: string };
+  | { acao: "renomear_coluna"; coluna: string; nome: string }
+  | { acao: "apagar_coluna"; coluna: string };
+/** The same words mcp/documento.mjs uses; the new blocks take their ids from `id`. */
+export type TextEdit = { id: string; bloco: string } & (
+  | { acao: "trocar" | "inserir_antes" | "inserir_depois"; texto: string }
+  | { acao: "marcar"; feito: boolean }
+  | { acao: "apagar" }
+);
+/** The outline of a piece Otto is still describing. */
+export interface Sketch {
+  tipo: string;
+  ref?: string;
+  x?: number;
+  y?: number;
+  largura?: number;
+  altura?: number;
+  texto?: string;
+  tamanho?: number;
+  tamanho_fonte?: number;
+  de?: string;
+  para?: string;
+  pontos?: [number, number][];
+}
 /** Outlines go from 0 to 1 across the photo, from the front object to the back. */
 export interface Cut {
   foto: string;
@@ -57,8 +81,16 @@ export interface Proposal {
   /** The pieces to erase as the AI saw them: who edited one keeps it. */
   apagados?: ExcalidrawElement[];
   kanban: { kanban: string; titulo: string; mudancas: KanbanEdit[] }[];
-  kanbans: { titulo: string; colunas: Column[] }[];
+  kanbans: { id?: string; titulo: string; colunas: Column[] }[];
   documento: string;
+  blocos?: TextEdit[];
+  titulo?: string;
+  /** New pieces that go behind everything. */
+  fundo?: string[];
+  /** Grows with each part that arrives. */
+  versao?: number;
+  /** Otto is drawing right now, and this is what can already be told. */
+  mao?: { esboco: Sketch[] };
   camadas?: Cut;
 }
 export interface AiRequest {
@@ -72,6 +104,7 @@ export interface AiRequest {
   proposta: Proposal | null;
   contexto?: AiContext;
   criado_em: string;
+  atualizado_em?: string;
 }
 /** The face of the AI: how the last request is going. */
 export function moodOf(requests: AiRequest[]) {
@@ -134,6 +167,8 @@ export const kanbanChange = (edits: KanbanEdit[]): Change => {
         return addColumn({ id: edit.id, nome: edit.nome, cartoes: [] });
       case "renomear_coluna":
         return renameColumn(edit.coluna, edit.nome);
+      case "apagar_coluna":
+        return removeColumn(edit.coluna);
     }
   });
   return (state) => steps.reduce((value, step) => step(value), state);
@@ -210,7 +245,11 @@ export function describe(
         ? `mudou ${count(changed.length, "seta", "setas")}`
         : "",
     gone ? `tirou ${count(gone, "peça", "peças")}` : "",
-    proposal.documento ? "preparou um texto para o documento" : "",
+    proposal.documento ? "escreveu no documento" : "",
+    proposal.blocos?.length
+      ? `mexeu em ${count(new Set(proposal.blocos.map((edit) => edit.bloco)).size, "trecho", "trechos")} do documento`
+      : "",
+    proposal.titulo ? "mudou o título" : "",
   ]);
 }
 
@@ -264,7 +303,6 @@ export interface Choice {
   /** By plan or service, so that each one remembers its own. */
   models?: Record<string, string>;
   effort?: Effort;
-  web?: boolean;
 }
 const choiceKey = "drawly-ia-escolha";
 export function useAiSettings(userId: string) {
@@ -296,9 +334,9 @@ export function useAiSettings(userId: string) {
     /** Services with a key in this browser. */
     connected,
     hasKey: connected.length > 0,
-    /** Ask before changing the board. */
-    ask: ask !== "nao",
-    setAsk: (on: boolean) => write("drawly-ia-perguntar", on ? null : "nao"),
+    /** Ask before changing the board, instead of working on it live. */
+    ask: ask === "sim",
+    setAsk: (on: boolean) => write("drawly-ia-perguntar", on ? "sim" : null),
     connect: async (service: Service, key: string) => {
       const models = await connectKey(service, key);
       write(keyName(userId, service.id), key);
@@ -515,11 +553,14 @@ const kept = [
   "esforco",
   "repositorio",
 ] as const;
-const columns = `id,quadro_id,texto,agente,situacao,passos,resposta,proposta,criado_em,${kept
+const columns = `id,quadro_id,texto,agente,situacao,passos,resposta,criado_em,atualizado_em,versao:proposta->versao,${kept
   .map((key) => `${key}:contexto->${key}`)
   .join()}`;
-const shape = (row: AiRequest & AiContext): AiRequest => ({
+type Row = Omit<AiRequest, "proposta"> &
+  AiContext & { atualizado_em: string; versao: number | null };
+const shape = (row: Row): AiRequest => ({
   ...row,
+  proposta: null,
   contexto: Object.fromEntries(
     kept.flatMap((key) => (row[key] ? [[key, row[key]]] : [])),
   ),
@@ -527,29 +568,68 @@ const shape = (row: AiRequest & AiContext): AiRequest => ({
 export const chatOf = (request: AiRequest) =>
   request.contexto?.papo ?? request.id;
 
+/** The proposal can be large: it only comes when it is another one. */
+async function withProposals(rows: Row[], known: AiRequest[]) {
+  const wanted = rows.filter(
+    (row) =>
+      row.situacao === "proposta" ||
+      (row.situacao === "fazendo" && row.versao !== null),
+  );
+  const old = new Map(known.map((item) => [item.id, item.proposta]));
+  const kept = (row: Row) => {
+    const mine = old.get(row.id);
+    return mine && mine.versao === (row.versao ?? undefined) ? mine : null;
+  };
+  const missing = wanted.filter((row) => !kept(row)).map((row) => row.id);
+  const fresh = new Map<string, Proposal | null>();
+  if (missing.length) {
+    const { data, error } = await client()
+      .from("pedidos_ia")
+      .select("id,proposta")
+      .in("id", missing);
+    if (error) throw new CloudError(error);
+    for (const row of data) fresh.set(row.id, row.proposta as Proposal | null);
+  }
+  const has = new Set(wanted.map((row) => row.id));
+  return rows.map((row) => ({
+    ...shape(row),
+    proposta: has.has(row.id) ? (kept(row) ?? fresh.get(row.id) ?? null) : null,
+  }));
+}
+
 export function useAiRequests(board: string, news: News) {
   const [requests, setRequests] = useState<AiRequest[]>([]);
   const [error, setError] = useState("");
+  const known = useRef<AiRequest[]>([]);
+  // One at a time: an answer that comes late must not undo a newer one.
+  const line = useRef(Promise.resolve());
   const reload = useCallback(
-    async (id?: string) => {
-      const from = client().from("pedidos_ia").select(columns);
-      const { data, error: failure } = await (id
-        ? from.eq("id", id)
-        : from
-            .eq("quadro_id", board)
-            .order("criado_em", { ascending: false })
-            .limit(100));
-      if (failure) return setError(friendlyError(new CloudError(failure)));
-      setError("");
-      const rows = (data as unknown as (AiRequest & AiContext)[])
-        .filter((row) => row.quadro_id === board)
-        .map(shape);
-      setRequests((old) =>
-        (id
-          ? [...old.filter((item) => item.id !== id), ...rows]
-          : rows
-        ).toSorted((a, b) => a.criado_em.localeCompare(b.criado_em)),
-      );
+    (id?: string) => {
+      const read = async () => {
+        const from = client().from("pedidos_ia").select(columns);
+        const { data, error: failure } = await (id
+          ? from.eq("id", id)
+          : from
+              .eq("quadro_id", board)
+              .order("criado_em", { ascending: false })
+              .limit(100));
+        if (failure) throw new CloudError(failure);
+        const rows = await withProposals(
+          (data as unknown as Row[]).filter((row) => row.quadro_id === board),
+          known.current,
+        );
+        known.current = (
+          id
+            ? [...known.current.filter((item) => item.id !== id), ...rows]
+            : rows
+        ).toSorted((a, b) => a.criado_em.localeCompare(b.criado_em));
+        setError("");
+        setRequests(known.current);
+      };
+      line.current = line.current
+        .then(read)
+        .catch((cause: unknown) => setError(friendlyError(cause)));
+      return line.current;
     },
     [board],
   );

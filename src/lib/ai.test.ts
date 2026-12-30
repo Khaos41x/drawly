@@ -47,9 +47,7 @@ it("conta a proposta como a pessoa vê", () => {
         ["c", piece("c")],
       ]),
     ),
-  ).toBe(
-    "colocou 1 peça e 1 seta, mudou 1 peça e preparou um texto para o documento",
-  );
+  ).toBe("colocou 1 peça e 1 seta, mudou 1 peça e escreveu no documento");
   expect(
     describe(
       { ...empty, apagar: ["a", "t"] },

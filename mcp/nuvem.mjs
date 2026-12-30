@@ -27,7 +27,14 @@ export function gravarJson(nome, valor) {
   const temporario = `${destino}.${process.pid}.tmp`;
   writeFileSync(temporario, JSON.stringify(valor), { mode: 0o600 });
   chmodSync(temporario, 0o600);
-  renameSync(temporario, destino);
+  // No Windows, trocar um arquivo que alguém está lendo falha por um instante.
+  for (let tentativa = 1; ; tentativa++)
+    try {
+      return renameSync(temporario, destino);
+    } catch (erro) {
+      if (erro.code !== "EPERM" || tentativa >= 20) throw erro;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15);
+    }
 }
 
 const armazenamento = {

@@ -56,7 +56,7 @@ Requer Node 22.12 ou mais novo e Chrome ou Edge.
 npx -y drawly-mcp@latest conectar
 \`\`\`
 
-Deixe a janela aberta. O que você pedir ao **Otto**, a IA do site, é atendido pelo Claude Code ou pelo Codex deste computador, com a sua conta. Escolha o modelo e o esforço no site; a busca na web também usa a sua assinatura. Cada pedido volta como proposta, e você decide se fica.
+Deixe a janela aberta. O que você pedir ao **Otto**, a IA do site, é atendido pelo Claude Code ou pelo Codex deste computador, com a sua conta. Escolha o modelo e o esforço no site; a busca na web também usa a sua assinatura. O que ele escreve e desenha aparece no seu quadro na hora, e um clique desfaz.
 
 ## Como ferramenta no Claude Code
 

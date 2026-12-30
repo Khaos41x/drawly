@@ -24,6 +24,7 @@ import { CloudIndicator } from "./EditorChrome";
 import { GitHubPanel } from "./GitHubPanel";
 import { HistoryPanel } from "./HistoryPanel";
 import { LayersPanel, PhotoAction } from "./LayersPanel";
+import { LiveLayer } from "./LiveLayer";
 import { PhoneSheet } from "./PhoneSheet";
 import { PhoneStudio } from "./PhoneStudio";
 import { ProposalBar, ProposalLayer } from "./ProposalLayer";
@@ -95,7 +96,7 @@ export function Studio({
   room: Collaboration | null;
   target: Target | null;
   onBack: () => void;
-  onRename?: () => void;
+  onRename?: (title: string) => void;
   onOpenBoard: (id: string) => void;
   children: React.ReactNode;
 }) {
@@ -334,12 +335,21 @@ export function Studio({
   );
   const added = useCallback(() => setAdding(""), []);
   const github = useGitHub(board, api);
+  const show = useCallback(
+    (part: "documento" | "quadro") => {
+      if (phone) setMode(part);
+      else if (mode !== part) setMode("dividido");
+    },
+    [phone, mode, setMode],
+  );
   const ai = useAi({
     board,
     userId,
     api,
     mode,
-    setMode,
+    show,
+    rename: onRename,
+    asks: phone === "retrato",
     repo: github.link?.repositorio ?? null,
     addToDocument,
   });
@@ -413,6 +423,7 @@ export function Studio({
               target={target}
               restoring={restoring}
               onRestored={restored}
+              writer={ai.writer}
               adding={adding}
               onAdded={added}
               onRename={onRename}
@@ -428,7 +439,8 @@ export function Studio({
         >
           {children}
           <CommentLayer threads={threads} onChanged={changed} />
-          <ProposalLayer waiting={ai.waiting ?? preview} still={!!phone} />
+          <ProposalLayer waiting={ai.preview ?? preview} still={!!phone} />
+          <LiveLayer hand={ai.hand} />
           {!phone && <PhotoAction ai={ai} />}
           <ToolbarExtras canvas={canvas} />
           {api && <IconCommand api={api} />}

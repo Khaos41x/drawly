@@ -30,7 +30,7 @@ import { juntarPecas, resumir, revisar } from "./revisao.mjs";
 import { desenharTelas, TIPOS_DE_BLOCO } from "./wireframe.mjs";
 
 const SITE = "https://usedrawly.vercel.app/";
-export const VERSAO = "0.4.2";
+export const VERSAO = "0.4.3";
 
 // Alguns programas cortam este texto perto de 2 mil letras: aqui fica só o essencial, e o resto em guia.
 const INSTRUCOES = `Drawly é um quadro branco (editor Excalidraw) com documento e Kanban. Estas ferramentas leem e desenham na conta conectada.
@@ -239,7 +239,8 @@ const copiasDe = (id) => [lerJson(copiaDe(id)) ?? []].flat();
 // Num pedido feito pelo site: só o quadro do pedido, e nada de arquivos do computador.
 const EM_PROPOSTA = new Set([
   "guia", "ler_quadro", "ver_quadro", "ler_como_texto", "desenhar", "arrumar", "diagrama", "transcrever", "planta", "wireframe", "buscar_icones", "ver_foto", "separar_foto",
-  "listar_kanbans", "ler_kanban", "criar_kanban", "mudar_kanban", "ler_documento", "escrever_documento", "ler_comentarios", "ler_github",
+  "listar_kanbans", "ler_kanban", "criar_kanban", "mudar_kanban", "ler_documento", "escrever_documento", "mudar_documento", "organizar_quadro",
+  "ler_comentarios", "ler_github",
 ]);
 
 export function criarServidor({ nuvem, entrar, proposta = false }) {
@@ -320,7 +321,7 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
         ...resposta,
         link: linkDo(id),
         aparece: proposta
-          ? "Como proposta: a pessoa vê tracejado e decide se fica."
+          ? "Na hora, na tela da pessoa. Ela pode desfazer."
           : quadro.colaborativo
           ? "Ao vivo para quem está com o quadro aberto."
           : "Se o quadro estiver aberto no navegador, o desenho entra sozinho em alguns segundos.",
@@ -1082,8 +1083,8 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
     { quadro: idQuadro },
     leitura,
     async ({ quadro }) => {
-      const documento = await nuvem.documento(quadro);
-      return documento?.texto ? { texto: documento.texto, blocos: roteiro(documento.blocos) } : { texto: "Documento vazio." };
+      const [{ titulo }, documento] = await Promise.all([nuvem.abrir(quadro), nuvem.documento(quadro)]);
+      return documento?.texto ? { titulo, texto: documento.texto, blocos: roteiro(documento.blocos) } : { titulo, texto: "Documento vazio." };
     },
   );
   ferramenta(

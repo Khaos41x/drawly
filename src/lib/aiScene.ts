@@ -3,14 +3,10 @@ import {
   FONT_FAMILY,
 } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { kanbanChange, type Proposal } from "./ai";
-import { buildDiagram, freeSpot, measure, putElements } from "./diagramScene";
-import { filesOf } from "./icons";
-import { createKanban, loadKanban, saveChange } from "./kanban";
-import { placeKanban } from "../BoardKanban";
+import type { Proposal } from "./ai";
+import type { Drawing } from "./live";
+import { buildDiagram, freeSpot, measure } from "./diagramScene";
 import type { Column } from "./kanban";
-import { applyCut } from "./photoLayers";
 import { centerOf, type Piece } from "./pieces";
 import type { Command } from "./voice";
 
@@ -43,7 +39,9 @@ const untouched = (now: ExcalidrawElement, before: ExcalidrawElement) =>
  */
 export function mergeProposal(
   current: readonly ExcalidrawElement[],
-  proposal: Pick<Proposal, "adicionar" | "mudar" | "apagar" | "apagados">,
+  proposal: Drawing,
+  /** Everything that enters, when this is only one part of it. */
+  entering: readonly ExcalidrawElement[] = proposal.adicionar,
 ): ExcalidrawElement[] {
   const scene = new Map(current.map((element) => [element.id, element]));
   const result: ExcalidrawElement[] = [];
@@ -58,7 +56,7 @@ export function mergeProposal(
     const links = (elemento.boundElements ?? []).filter(
       (bound) =>
         !known.has(bound.id) &&
-        proposal.adicionar.some((element) => element.id === bound.id),
+        entering.some((element) => element.id === bound.id),
     );
     if (links.length)
       result.push(
@@ -82,31 +80,6 @@ export function mergeProposal(
       updated: Date.now(),
     } as ExcalidrawElement);
   return result;
-}
-
-export async function applyProposal(
-  api: ExcalidrawImperativeAPI,
-  board: string,
-  proposal: Proposal,
-) {
-  // The parts that can fail go first; trying again repeats nothing.
-  for (const { kanban, mudancas } of proposal.kanban) {
-    const target = await loadKanban(kanban);
-    if (target) await saveChange(target, kanbanChange(mudancas));
-  }
-  const made = await Promise.all(
-    proposal.kanbans.map((kanban) =>
-      createKanban(kanban.titulo, { quadro: board }, kanban.colunas),
-    ),
-  );
-  api.addFiles(await filesOf(proposal.adicionar));
-  if (proposal.camadas) await applyCut(api, proposal.camadas);
-  const elements = mergeProposal(
-    api.getSceneElementsIncludingDeleted(),
-    proposal,
-  );
-  if (elements.length) putElements(api, elements);
-  for (const kanban of made) placeKanban(api, kanban.id);
 }
 
 // ---------- The own key answers with words; the pieces are made here.

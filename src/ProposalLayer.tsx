@@ -167,6 +167,22 @@ function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
   );
 }
 
+/** For a moment, the way back is one click away. */
+function DoneBar({ ai }: { ai: Ai }) {
+  const fresh = ai.done.find((item) => item.id === ai.recent && !item.undone);
+  if (!fresh) return null;
+  return (
+    <div className="proposal-bar" role="status">
+      <p>
+        {AI_NAME} {fresh.words}
+      </p>
+      <button className="secondary" onClick={() => void ai.undo(fresh.id)}>
+        Desfazer
+      </button>
+    </div>
+  );
+}
+
 export function ProposalBar({ ai }: { ai: Ai }) {
   const { api } = useStudio();
   const request = ai.waiting;
@@ -174,7 +190,7 @@ export function ProposalBar({ ai }: { ai: Ai }) {
     () => (request?.proposta ? describe(request.proposta, piecesOf(api)) : ""),
     [request, api],
   );
-  if (!request) return null;
+  if (!request) return <DoneBar ai={ai} />;
   return (
     <div className="proposal-bar" role="status">
       <p>

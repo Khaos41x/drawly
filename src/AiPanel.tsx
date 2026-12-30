@@ -38,6 +38,7 @@ import {
   moodOf,
   type AiRequest,
 } from "./lib/ai";
+import { showElements } from "./lib/diagramScene";
 import type { Ai } from "./useAi";
 import { useStudio } from "./studioContext";
 import "./ai.css";
@@ -82,15 +83,36 @@ function useSelection() {
   return ids;
 }
 
-function Steps({ steps, open }: { steps: string[]; open: boolean }) {
+const lasted = (ms: number) => {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  return seconds < 60
+    ? `${seconds} s`
+    : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+};
+/** "Trabalhou por 48 s, 9 passos, 5 sites" */
+function traceOf({ passos, criado_em, atualizado_em }: AiRequest) {
+  const time = Date.parse(atualizado_em ?? "") - Date.parse(criado_em);
+  const sites = new Set(passos.filter((step) => /^Abriu .+\./.test(step))).size;
+  return [
+    // Longer than that, it was waiting for the computer.
+    time > 0 && time < 13 * 60_000 && `Trabalhou por ${lasted(time)}`,
+    passos.length === 1 ? "1 passo" : `${passos.length} passos`,
+    sites && (sites === 1 ? "1 site" : `${sites} sites`),
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function Steps({ request, open }: { request: AiRequest; open: boolean }) {
   const [shown, setShown] = useState(false);
+  const steps = request.passos;
   if (!steps.length) return null;
   // While it works, the last ones tell enough.
   const first = open ? Math.max(0, steps.length - 5) : 0;
   const list = (
-    <ul className="ai-steps">
+    <ul className={`ai-steps${open ? " live" : ""}`}>
       {first > 0 && (
-        <li>
+        <li key="before">
           {first === 1 ? "Mais 1 passo antes" : `Mais ${first} passos antes`}
         </li>
       )}
@@ -117,9 +139,9 @@ function Steps({ steps, open }: { steps: string[]; open: boolean }) {
         onClick={() => setShown(!shown)}
       >
         <ChevronRight size={14} aria-hidden="true" />
-        {steps.length === 1 ? steps[0] : `${steps.length} passos`}
+        {traceOf(request)}
       </button>
-      {shown && steps.length > 1 && list}
+      {shown && list}
     </div>
   );
 }
@@ -131,14 +153,7 @@ function Elapsed({ since }: { since: string }) {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const seconds = Math.max(0, Math.round((now - Date.parse(since)) / 1000));
-  return (
-    <time>
-      {seconds < 60
-        ? `${seconds} s`
-        : `${Math.floor(seconds / 60)} min ${seconds % 60} s`}
-    </time>
-  );
+  return <time>{lasted(now - Date.parse(since))}</time>;
 }
 
 /** What Otto wants to change, to be read before it stays. */
@@ -158,6 +173,13 @@ function Offer({ request, ai }: { request: AiRequest; ai: Ai }) {
       ),
     [proposal, api],
   );
+  const fresh = [
+    proposal.titulo && `# ${proposal.titulo}`,
+    proposal.documento,
+    ...(proposal.blocos ?? []).map((edit) => "texto" in edit && edit.texto),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   const drawn =
     proposal.adicionar.length + proposal.mudar.length + proposal.apagar.length;
   return (
@@ -165,9 +187,9 @@ function Offer({ request, ai }: { request: AiRequest; ai: Ai }) {
       <p>
         <strong>{AI_NAME}</strong> {words}
       </p>
-      {proposal.documento && (
+      {fresh && (
         <div className="ai-paper" tabIndex={0} aria-label="Texto novo">
-          <Markdown text={proposal.documento} />
+          <Markdown text={fresh} />
         </div>
       )}
       <div>
@@ -203,6 +225,58 @@ function Offer({ request, ai }: { request: AiRequest; ai: Ai }) {
   );
 }
 
+/** What Otto already did, and the way back. */
+function Change({ request, ai }: { request: AiRequest; ai: Ai }) {
+  const { api, mode, setMode } = useStudio();
+  const [going, setGoing] = useState(false);
+  const done = ai.done.find((item) => item.id === request.id);
+  if (!done) return null;
+  const pieces = done.drawings.flatMap((drawing) => [
+    ...drawing.adicionar,
+    ...drawing.mudar.map((change) => change.elemento),
+  ]);
+  return (
+    <div className="ai-change">
+      <p>
+        {done.undone ? (
+          "Desfeito"
+        ) : (
+          <>
+            <strong>{AI_NAME}</strong> {done.words}
+          </>
+        )}
+      </p>
+      {!done.undone && (
+        <>
+          {pieces.length > 0 && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                if (mode === "documento") setMode("dividido");
+                if (api) showElements(api, pieces);
+              }}
+            >
+              Ver
+            </button>
+          )}
+          <button
+            type="button"
+            className="text-button"
+            disabled={going}
+            onClick={() => {
+              setGoing(true);
+              void ai.undo(done.id).then(() => setGoing(false));
+            }}
+          >
+            Desfazer
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Answer({
   request,
   ai,
@@ -213,7 +287,9 @@ function Answer({
   last: boolean;
 }) {
   const [copied, setCopied] = useState(false);
-  const busy = isBusy(request);
+  // The last pieces are still going into place.
+  const settling = request.situacao === "proposta" && ai.isLive(request);
+  const busy = isBusy(request) || settling;
   const failed = request.situacao === "erro";
   const now = request.passos.at(-1);
   return (
@@ -221,7 +297,7 @@ function Answer({
       <p className="ai-asked" title={request.texto}>
         {request.contexto?.rotulo ?? request.texto}
       </p>
-      <Steps steps={request.passos} open={busy} />
+      <Steps request={request} open={busy} />
       {request.resposta && !failed && <Markdown text={request.resposta} />}
       {busy && (
         <p className="ai-now" role="status">
@@ -236,20 +312,27 @@ function Answer({
               ? ai.who.online
                 ? "Na fila"
                 : "Guardado. Começa quando o seu computador ligar."
-              : request.resposta
-                ? "Escrevendo"
-                : now
-                  ? "Trabalhando"
-                  : "Pensando"}
+              : settling
+                ? "Terminando"
+                : ai.writer && request.situacao === "fazendo"
+                  ? "Escrevendo no documento"
+                  : ai.hand && request.situacao === "fazendo"
+                    ? "Desenhando"
+                    : request.resposta
+                      ? "Escrevendo"
+                      : now
+                        ? "Trabalhando"
+                        : "Pensando"}
           </span>
           {request.situacao === "fazendo" && (
             <Elapsed since={request.criado_em} />
           )}
         </p>
       )}
-      {request.situacao === "proposta" && request.proposta && (
+      {request.situacao === "proposta" && request.proposta && !settling && (
         <Offer request={request} ai={ai} />
       )}
+      {!busy && <Change request={request} ai={ai} />}
       {request.situacao === "cancelado" && (
         <p className="ai-note">
           {request.resposta ? "Você desfez." : "Você parou."}
@@ -338,7 +421,6 @@ function AiComposer({ ai, onConnect }: { ai: Ai; onConnect: () => void }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const running = ai.talk.findLast(isBusy);
-  const web = ai.who.web && ai.choice.web !== false;
   useLayoutEffect(() => {
     if (!field.current) return;
     field.current.style.height = "auto";
@@ -471,20 +553,21 @@ function AiComposer({ ai, onConnect }: { ai: Ai; onConnect: () => void }) {
           type="button"
           className="icon-button ai-web"
           aria-label="Pesquisar na web"
-          aria-pressed={web}
+          aria-pressed={ai.web}
           disabled={!ai.who.web}
           title={
             ai.who.web
-              ? web
+              ? ai.web
                 ? "Pesquisa na web ligada"
-                : "Pesquisa na web desligada"
+                : "Pesquisa na web desligada nesta conversa"
               : ai.who.outdated
                 ? "Rode o comando de novo no computador para pesquisar na web"
                 : `${ai.who.name} não pesquisa na web por aqui`
           }
-          onClick={() => ai.choose({ web: !web })}
+          onClick={() => ai.setWeb(!ai.web)}
         >
           <Globe size={17} />
+          {ai.who.web && !ai.web && <span>Sem web</span>}
         </button>
         <AiModel ai={ai} onConnect={onConnect} />
         {running && !text.trim() ? (
@@ -521,7 +604,7 @@ function Welcome({ ai }: { ai: Ai }) {
           [Search, "Procure vulnerabilidades no código e diga como corrigir"],
         ] as [LucideIcon, string][])
       : []),
-    ...(ai.who.web && ai.choice.web !== false
+    ...(ai.web
       ? ([
           [
             Globe,
@@ -580,9 +663,16 @@ export function AiPanel({ ai }: { ai: Ai }) {
   useEffect(() => {
     pinned.current = true;
   }, [last?.id, ai.chat]);
+  // On a narrow screen it leaves room to see what he is making.
+  const making =
+    !!ai.hand ||
+    !!ai.writer ||
+    last?.situacao === "fila" ||
+    last?.situacao === "fazendo" ||
+    ai.done.some((item) => item.id === last?.id);
   return (
     <aside
-      className={`side-panel right ai-panel${wide ? " wide" : ""}`}
+      className={`side-panel right ai-panel${wide ? " wide" : ""}${making ? " making" : ""}`}
       aria-label={AI_NAME}
       onKeyDown={(event) => {
         event.stopPropagation();

@@ -439,3 +439,22 @@ Tipos, lint, 23 arquivos de teste unitário, 38 testes do MCP, 37 do banco (PGli
 Uso com conta no site publicado. Respostas de verdade dos serviços por chave: foram testados com servidores falsos, e o Gemini só com uma chave inválida. Safari e celular físico. `check:model` segue desatualizado desde o 2.0 (espera seis tabelas).
 
 Publicado pela `main`, com autorização do usuário. Migration 202612300001 aplicada antes no Supabase remoto pelo SQL Editor, com hash do texto igual ao do arquivo; os 435 quadros ficaram idênticos (mesma impressão digital antes e depois) e as permissões das funções foram conferidas. Página inicial, `/ajuda` e login conferidos no ar como visitante. `drawly-mcp` 0.4.2 empacotado; a publicação no npm é do usuário.
+
+## 0.4.3 (29/12/2026)
+
+- Otto ao vivo: escreve no documento e desenha no quadro enquanto pensa, com o cursor dele à vista. "Desfazer" volta tudo, também depois de recarregar a página. Quem prefere decidir antes escolhe isso na página do Otto; o celular em pé continua perguntando.
+- Otto também muda e apaga trechos do documento, dá título à página e refaz o que desenhou. Se não chegar tudo, o que já entrou fica com o "Desfazer".
+- Busca na web ligada por padrão. Desligar vale só para aquela conversa (antes ficava desligada para sempre, e ele respondia que não tinha internet).
+- Painel: passo atual em destaque, resumo do trabalho no fim, cartão do que mudou com "Ver" e "Desfazer". Em tela estreita ele cede metade do espaço.
+- Documento: o título se edita com um clique; Kanban e figuras selecionados saem com Delete e Backspace.
+- `drawly-mcp` 0.4.3: manda o trabalho em partes. Com o 0.4.2 o site novo funciona, mas tudo entra só no fim.
+
+### Verificado localmente
+
+Tipos, lint, build, 139 testes unitários, 43 do MCP, 37 do banco (PGlite, sem migration nova). No Chrome, com Auth, Storage e Realtime substitutos: 12 percursos de `scripts/test-documento.mjs` (novos: `titulo` e `apagar`), todos os de `scripts/test-estudio.mjs` e os 6 de `scripts/test-ao-vivo.mjs` (novo). Com duas baterias ao mesmo tempo, `link`, `documento` e `historico` caíram por demora e passaram sozinhos.
+
+Uso real do Claude Code (Sonnet 5.6) pelo conector, no site local: pesquisa das notícias das últimas 48 h escrita no documento (2 min 26 s, 14 sites), desenho de uma arquitetura (30 s) e texto com troca de um trecho e título (13 s).
+
+### Não verificado
+
+Nada publicado: nem site, nem npm. Codex e serviços por chave de verdade nesta versão, celular físico, Safari e Firefox. `format:check` acusa `guide.md`, `icons.json` e `icons-mais.json`, que já estavam fora do padrão antes.

@@ -171,9 +171,10 @@ export const createKanban = (
   titulo: string,
   place: { quadro?: string; pasta?: string | null } = {},
   colunas = newColumns(),
+  id: string = crypto.randomUUID(),
 ) =>
   rpc<Kanban>("drawly_kanban_criar", {
-    p_id: crypto.randomUUID(),
+    p_id: id,
     p_titulo: titulo,
     p_conteudo: { colunas },
     p_quadro: place.quadro ?? null,

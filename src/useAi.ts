@@ -17,13 +17,14 @@ import {
   type Computer,
   type Proposal,
 } from "./lib/ai";
-import { applyProposal, proposalFrom, type OpenKanban } from "./lib/aiScene";
+import { proposalFrom, type OpenKanban } from "./lib/aiScene";
 import { askToNotify, noticeAddress } from "./lib/notice";
 import { client, friendlyError } from "./lib/supabase";
 import { get } from "./lib/github";
 import { serviceOf } from "./lib/services";
 import type { Tool, Ways } from "./lib/aiKey";
 import type { Studio } from "./studioContext";
+import { useLive } from "./useLive";
 
 const nothing: Proposal = {
   adicionar: [],
@@ -81,6 +82,15 @@ async function codeTool(repo: string, onStep: (step: string) => void) {
 }
 /** A chat goes on for half a day; after that the panel starts clean. */
 const fresh = 12 * 3600_000;
+/** What was asked in this tab: a reload goes on with it. */
+const mineKey = "drawly-ia-meus";
+const readMine = () => {
+  try {
+    return new Set<string>(JSON.parse(sessionStorage.getItem(mineKey) ?? "[]"));
+  } catch {
+    return new Set<string>();
+  }
+};
 
 /** Everything the board needs to talk to the AI of this person. */
 export function useAi({
@@ -88,15 +98,22 @@ export function useAi({
   userId,
   api,
   mode,
-  setMode,
   repo,
   addToDocument,
-}: Pick<Studio, "board" | "userId" | "api" | "mode" | "setMode"> & {
+  show,
+  rename,
+  asks,
+}: Pick<Studio, "board" | "userId" | "api" | "mode"> & {
   repo: string | null;
   addToDocument: (markdown: string) => void;
+  show: (part: "documento" | "quadro") => void;
+  rename?: (title: string) => void;
+  /** This screen decides with its own buttons. */
+  asks: boolean;
 }) {
   const link = useAiLink(userId);
   const settings = useAiSettings(userId);
+  const askFirst = settings.ask || asks;
   const { requests, error, reload } = useAiRequests(board.id, link.news);
   const [problem, setProblem] = useState("");
   const [deciding, setDeciding] = useState(false);
@@ -118,7 +135,17 @@ export function useAi({
     "id" | "resposta" | "passos"
   > | null>(null);
   const working = useRef<AbortController | null>(null);
-  const mine = useRef(new Set<string>());
+  const [mine, setMine] = useState(readMine);
+  /** The search is on; turning it off is only for this chat. */
+  const [offline, setOffline] = useState("");
+  const web = who.web && offline !== chat;
+  const player = useLive({
+    api,
+    board: board.id,
+    title: board.titulo,
+    show,
+    rename,
+  });
 
   /** With the own key, this page does the work the computer would do. */
   const work = useCallback(async () => {
@@ -244,7 +271,7 @@ export function useAi({
           servico: who.service?.id,
           modelo: who.model || undefined,
           esforco: who.effort,
-          web: who.web && settings.choice.web !== false,
+          web,
           vendo: {
             documento: "só o documento",
             quadro: "só o quadro",
@@ -273,7 +300,13 @@ export function useAi({
             },
           }),
         });
-        mine.current.add(request.id);
+        const next = new Set([...mine, request.id].slice(-30));
+        setMine(next);
+        try {
+          sessionStorage.setItem(mineKey, JSON.stringify([...next]));
+        } catch {
+          /* Only a reload in the middle would ask before going on. */
+        }
         setPicked(chat);
         await reload();
         if (who.agent === "chave") void work();
@@ -287,7 +320,8 @@ export function useAi({
       api,
       board.id,
       who,
-      settings.choice.web,
+      web,
+      mine,
       chat,
       mode,
       repo,
@@ -335,13 +369,24 @@ export function useAi({
       }),
     [board.id],
   );
+  const [failed, setFailed] = useState("");
+  /** Asked here, and it enters by itself while Otto works. */
+  const isLive = useCallback(
+    (request: AiRequest) =>
+      !askFirst && mine.has(request.id) && failed !== request.id,
+    [askFirst, mine, failed],
+  );
   const waiting = useMemo(
     () =>
       local ??
-      requests.find((item) => item.situacao === "proposta" && item.proposta) ??
+      requests.find(
+        (item) =>
+          item.situacao === "proposta" && item.proposta && !isLive(item),
+      ) ??
       null,
-    [local, requests],
+    [local, requests, isLive],
   );
+  const { play, finish } = player;
   const decide = useCallback(
     async (request: AiRequest, keep: boolean) => {
       if (!api || !request.proposta) return;
@@ -349,42 +394,41 @@ export function useAi({
       setProblem("");
       try {
         if (keep) {
-          await applyProposal(api, board.id, request.proposta);
-          const { documento, adicionar, mudar, apagar, kanbans } =
-            request.proposta;
-          if (documento) addToDocument(documento);
-          // What entered the board has to be seen.
-          else if (
-            mode === "documento" &&
-            [adicionar, mudar, apagar, kanbans].some((list) => list.length)
-          )
-            setMode("dividido");
+          await play(request.id, request.proposta, true);
+          await finish(request.id);
         }
         if (request.id === local?.id) setLocal(null);
         else await setRequest(request.id, keep ? "feito" : "cancelado");
       } catch (cause) {
+        setFailed(request.id);
         setProblem(friendlyError(cause));
       } finally {
         await reload();
         setDeciding(false);
       }
     },
-    [api, board.id, addToDocument, reload, local, mode, setMode],
+    [api, play, finish, reload, local],
   );
-  // Without asking first, what was requested here enters as soon as it is ready.
-  const entered = useRef("");
+  // The work enters part by part; the last one closes the request.
+  const entered = useRef(new Set<string>());
   useEffect(() => {
-    if (
-      settings.ask ||
-      !waiting ||
-      !api ||
-      !mine.current.has(waiting.id) ||
-      entered.current === waiting.id
-    )
-      return;
-    entered.current = waiting.id;
-    void Promise.resolve().then(() => decide(waiting, true));
-  }, [settings.ask, waiting, api, decide]);
+    if (!api) return;
+    for (const request of requests) {
+      if (!isLive(request) || entered.current.has(request.id)) continue;
+      const { situacao, proposta } = request;
+      if (situacao === "fazendo" && proposta) {
+        void play(request.id, proposta).catch((cause: unknown) =>
+          setProblem(friendlyError(cause)),
+        );
+      } else if (situacao === "proposta" && proposta) {
+        entered.current.add(request.id);
+        void Promise.resolve().then(() => decide(request, true));
+      } else if (["feito", "erro", "cancelado"].includes(situacao)) {
+        entered.current.add(request.id);
+        void finish(request.id);
+      }
+    }
+  }, [api, requests, isLive, play, finish, decide]);
   return {
     ...settings,
     who,
@@ -400,10 +444,32 @@ export function useAi({
           ? { ...item, ...live }
           : item,
       ),
-    waiting:
-      settings.ask || !waiting || !mine.current.has(waiting.id)
-        ? waiting
-        : null,
+    waiting,
+    /** With the question on, the idea can be seen while it is being made. */
+    preview:
+      waiting ??
+      (askFirst
+        ? (requests.find(
+            (item) => item.situacao === "fazendo" && item.proposta,
+          ) ?? null)
+        : null),
+    isLive,
+    hand: player.hand,
+    writer: player.writer,
+    done: player.done,
+    recent: player.recent,
+    /** An idea that did not come from the chat. */
+    put: async (proposal: Proposal) => {
+      const id = crypto.randomUUID();
+      await play(id, proposal, true);
+      await finish(id);
+    },
+    undo: (id: string) =>
+      player
+        .undo(id)
+        .catch((cause: unknown) => setProblem(friendlyError(cause))),
+    web,
+    setWeb: (on: boolean) => setOffline(on ? "" : chat),
     deciding,
     problem: problem || error,
     askFor: ask,

@@ -9,7 +9,8 @@ import { abrirNoNavegador, iniciarEntrada } from "./entrar.mjs";
 import * as webpush from "web-push";
 import { hojeEm, OTTO } from "./otto.mjs";
 import { criarCliente, gravarJson, lerJson, PASTA } from "./nuvem.mjs";
-import { arquivoDaProposta, temProposta } from "./proposta.mjs";
+import { parcial } from "./parcial.mjs";
+import { arquivoDaProposta, comRascunho, temProposta } from "./proposta.mjs";
 
 const BIN = fileURLToPath(new URL("./bin.mjs", import.meta.url));
 const PRAZO_MS = 12 * 60 * 1000;
@@ -20,15 +21,16 @@ export const sistema = ({ modelo, web } = {}) => `${OTTO}
 Como trabalhar no quadro
 1. Antes de mudar algo, leia com ler_quadro, ver_quadro, ler_documento ou ler_kanban. Se houver peças selecionadas, o pedido é sobre elas.
 2. Faça o que foi pedido com o mínimo de peças. Encaixe no que já existe: mesmo traço, mesmo tamanho de letra, perto do que se relaciona, sem cobrir nada.
-3. Use a ferramenta certa: diagrama para fluxo e arquitetura, wireframe para telas, planta para cômodos, desenhar para o resto, criar_kanban e mudar_kanban para tarefas, escrever_documento para texto. Marca conhecida (Redis, Stripe, WhatsApp)? Procure em buscar_icones.
-4. Olhe a imagem que volta e corrija o que ficou sobreposto ou ilegível.
-5. Foto de um papel: veja com ver_foto e passe para o quadro com transcrever ou diagrama, num lugar vazio, com as mesmas palavras e a mesma disposição, sem inventar.
-6. Foto em camadas: veja com ver_foto, chame separar_foto, confira os contornos e não mexa em mais nada.
-7. Repositório ligado: leia com ler_github.
+3. A pessoa está olhando: tudo que você grava aparece na tela dela na hora, com o seu cursor. Grave direto, sem simular, e em partes que façam sentido sozinhas (até umas 12 peças por chamada), do principal para o detalhe. Texto longo vai para o documento em seções, uma chamada de escrever_documento por seção. O título da página já aparece grande no alto: não repita no texto, e se ela ainda se chamar "Sem título", dê um nome com organizar_quadro.
+4. Use a ferramenta certa: diagrama para fluxo e arquitetura, wireframe para telas, planta para cômodos, desenhar para o resto, criar_kanban e mudar_kanban para tarefas, escrever_documento para texto novo no fim, mudar_documento para trocar, corrigir, marcar, apagar ou pôr algo no meio (leia antes), organizar_quadro para mudar o título. Marca conhecida (Redis, Stripe, WhatsApp)? Procure em buscar_icones.
+5. Olhe a imagem que volta e corrija o que ficou sobreposto ou ilegível.
+6. Foto de um papel: veja com ver_foto e passe para o quadro com transcrever ou diagrama, num lugar vazio, com as mesmas palavras e a mesma disposição, sem inventar.
+7. Foto em camadas: veja com ver_foto, chame separar_foto, confira os contornos e não mexa em mais nada.
+8. Repositório ligado: leia com ler_github.
 
 A cara do Drawly, quando o quadro ainda não tem outra: traço preto #1e1e1e à mão, cinza #efeff1 de apoio e azul #2b6cff só no ponto principal. Título com um risco azul embaixo (desenhar, tipo marca, no máximo duas por quadro). Um elemento domina, comentário fica solto ao lado, os vazios são desiguais. Em dúvida, leia guia identidade.
 
-${hojeEm()}${modelo ? ` Você está usando o modelo ${modelo}.` : ""} ${web === false ? "A pessoa desligou a busca na web nesta conversa." : "Você tem busca na web."}`;
+${hojeEm()}${modelo ? ` Você está usando o modelo ${modelo}.` : ""} ${web === false ? "A busca na web está desligada nesta conversa." : "Você tem busca na web."}`;
 
 export function montarPedido({ texto, contexto, quadro_id }) {
   const { selecionados = [], conversa = [], visivel, foto, camadas, vendo, repositorio } = contexto ?? {};
@@ -62,6 +64,8 @@ const FRASES = {
   criar_kanban: "Criou um Kanban",
   ler_documento: "Leu o documento",
   escrever_documento: "Escreveu no documento",
+  mudar_documento: "Mudou o documento",
+  organizar_quadro: "Mudou o título",
   ler_comentarios: "Leu os comentários",
 };
 const curto = (texto, limite = 70) => String(texto ?? "").replace(/\s+/g, " ").trim().slice(0, limite);
@@ -119,7 +123,11 @@ const PROGRAMAS = {
     ler: (evento) => {
       if (evento.type === "stream_event") {
         if (evento.event.type === "message_start") return { recomeca: true };
-        return { pedaco: evento.event.delta?.type === "text_delta" ? evento.event.delta.text : "" };
+        const { type, content_block: bloco, delta } = evento.event;
+        if (type === "content_block_start" && bloco?.type === "tool_use") return { abre: bloco.name };
+        if (type === "content_block_stop") return { fecha: true };
+        if (delta?.type === "input_json_delta") return { json: delta.partial_json };
+        return { pedaco: delta?.type === "text_delta" ? delta.text : "" };
       }
       if (evento.type === "assistant")
         return { ferramentas: (evento.message?.content ?? []).filter((c) => c.type === "tool_use").map((c) => [c.name, c.input]) };
@@ -189,7 +197,7 @@ export function modelosDoCodex(arquivo = path.join(process.env.CODEX_HOME ?? pat
   }
 }
 
-/** Roda um pedido até o fim. `avisar(passos, texto)` devolve false quando a pessoa cancelou. */
+/** Roda um pedido até o fim. `avisar(passos, texto, proposta)` devolve false quando a pessoa cancelou. */
 export async function atender(pedido, caminho, avisar, sinal) {
   const programa = PROGRAMAS[pedido.agente];
   const escolha = escolhaDe(pedido.contexto);
@@ -206,6 +214,8 @@ export async function atender(pedido, caminho, avisar, sinal) {
   let resposta = "";
   let erro = "";
   let ruido = "";
+  let enviada = "";
+  let versao = 0;
   try {
     const filho = abrirPrograma(caminho, programa.argumentos({ pasta, ambiente, ...escolha }), pasta);
     const cancelar = () => parar(filho);
@@ -223,11 +233,25 @@ export async function atender(pedido, caminho, avisar, sinal) {
     });
     let texto = "";
     let mudou = false;
-    // O texto vai aparecendo no site enquanto é escrito, no máximo uma vez por segundo.
+    let base = null;
+    let chamadas = [];
+    // A resposta, o texto do documento e as peças vão aparecendo no site, no máximo uma vez por segundo.
     const contar = async () => {
-      if (!mudou) return;
+      const proposta = comRascunho(
+        pedido.id,
+        lerJson(arquivoDaProposta(pedido.id)),
+        base,
+        chamadas.map(({ nome, json, completa }) => ({ nome, dados: parcial(json), completa })),
+      );
+      const agora = JSON.stringify(proposta);
+      const nova = agora !== enviada && (enviada || temProposta(proposta) || proposta.mao);
+      if (!mudou && !nova) return;
       mudou = false;
-      if (!(await avisar(passos.slice(-60), texto))) cancelar();
+      if (nova) {
+        enviada = agora;
+        versao++;
+      }
+      if (!(await avisar(passos.slice(-60), texto, nova ? { ...proposta, versao } : null))) cancelar();
     };
     let contando = Promise.resolve();
     const relogio = setInterval(() => (contando = contando.then(contar)), 900);
@@ -243,7 +267,15 @@ export async function atender(pedido, caminho, avisar, sinal) {
       if (lido.erro) erro ||= lido.erro;
       const novos = (lido.ferramentas ?? []).map(([nome, dados]) => passoDe(nome, dados)).filter(Boolean);
       for (const passo of novos) if (passos.at(-1) !== passo) passos.push(passo);
-      if (lido.recomeca) texto = "";
+      if (lido.recomeca) {
+        texto = "";
+        // O que foi chamado antes já está no arquivo, ou deu errado.
+        base = lerJson(arquivoDaProposta(pedido.id));
+        chamadas = [];
+      }
+      if (lido.abre) chamadas.push({ nome: lido.abre.replace(/^mcp__drawly__/, ""), json: "", completa: false });
+      if (lido.json && chamadas.length) chamadas.at(-1).json += lido.json;
+      if (lido.fecha && chamadas.length) chamadas.at(-1).completa = true;
       if (lido.pedaco) texto += lido.pedaco;
       mudou ||= novos.length > 0 || Boolean(lido.pedaco);
     }
@@ -254,7 +286,7 @@ export async function atender(pedido, caminho, avisar, sinal) {
     sinal?.removeEventListener("abort", cancelar);
     if (saida && !resposta) erro ||= `${programa.nome} ${saida}. ${ruido.trim().split("\n").at(-1) ?? ""}`.trim();
     const proposta = lerJson(arquivoDaProposta(pedido.id));
-    return { passos, resposta, erro: resposta ? "" : erro, proposta: temProposta(proposta) ? proposta : null };
+    return { passos, resposta, erro: resposta ? "" : erro, proposta: temProposta(proposta) ? { ...proposta, versao: versao + 1 } : null };
   } finally {
     rmSync(pasta, { recursive: true, force: true });
     rmSync(path.join(PASTA, arquivoDaProposta(pedido.id)), { force: true });
@@ -327,7 +359,7 @@ export async function conectar() {
           pedido,
           programas[pedido.agente],
           // Uma falha de rede no meio não derruba o trabalho.
-          async (feitos, texto) => (await atualizar("fazendo", { p_passos: feitos, p_resposta: texto }).catch(() => "fazendo")) !== "cancelado",
+          async (feitos, texto, parte) => (await atualizar("fazendo", { p_passos: feitos, p_resposta: texto, p_proposta: parte }).catch(() => "fazendo")) !== "cancelado",
           controle.signal,
         ).catch((falha) => ({ passos: [], resposta: "", erro: falha.message, proposta: null }));
         atual = undefined;
@@ -340,7 +372,7 @@ export async function conectar() {
         });
         console.log(erro ? `  ${erro}` : "  pronto");
         await avisarCelular(agora?.contexto?.aviso, chaves, {
-          titulo: erro ? "Não deu certo" : proposta ? "Ideia pronta" : "Resposta pronta",
+          titulo: erro ? "Não deu certo" : proposta ? "Está no seu quadro" : "Resposta pronta",
           texto: erro || resposta,
           quadro: pedido.quadro_id,
         }).catch(() => undefined);

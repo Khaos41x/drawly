@@ -22,7 +22,11 @@ async function entrar(nome, opcoes = {}) {
   const sessao = await (
     await fetch(`${API}/auth/v1/token?grant_type=password`, { method: "POST", body: JSON.stringify({ email: `${nome}@example.com`, password: "teste1234" }) })
   ).json();
-  await pagina.addInitScript((s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)), sessao);
+  await pagina.addInitScript((s) => {
+    localStorage.setItem("sb-127-auth-token", JSON.stringify(s));
+    // Aqui se confere o Otto que pergunta antes; o que trabalha ao vivo está em test-ao-vivo.mjs.
+    if (!localStorage.getItem("ao-vivo")) localStorage.setItem("drawly-ia-perguntar", "sim");
+  }, sessao);
   return pagina;
 }
 async function abrir(pagina, id) {
@@ -219,7 +223,7 @@ const partes = {
     await ana.waitForTimeout(7500);
     await bia.goto(SITE);
     await bia.getByRole("navigation", { name: "Organização" }).getByRole("button", { name: /Comentários/ }).click();
-    await bia.locator(".inbox-list button", { hasText: "@Bia confere o frete" }).click();
+    await bia.locator(".inbox-list button", { hasText: "@Bia confere o frete" }).first().click();
     await bia.locator(".comment-card", { hasText: "confere o frete" }).first().waitFor();
   },
   async kanban(loja) {
@@ -322,7 +326,7 @@ const partes = {
       }
       await ana.screenshot({ path: "outputs/estudio-ia-ficou.png" });
       await pedir("Boa. Agora vira tarefa.");
-      await ana.getByText(/colocou 1 cartão e preparou um texto para o documento/).waitFor({ timeout: 30000 });
+      await ana.getByText(/colocou 1 cartão e escreveu no documento/).waitFor({ timeout: 30000 });
       await botao(ana, "Manter").click();
       await ana.locator(".doc-page").getByText("Frete", { exact: true }).waitFor();
       await ana.waitForTimeout(2500);
@@ -389,6 +393,15 @@ const partes = {
     await botao(ana.locator(".ai-offer"), "Desfazer").click();
     await ana.getByText("Você desfez.").waitFor();
     assert.equal((await lerConta(ana, `quadros?select=conteudo&id=eq.${quadro.id}`))[0].conteudo.elements.length, 0);
+    // Com a chave também dá para trabalhar ao vivo.
+    await ana.evaluate(() => { localStorage.setItem("ao-vivo", "1"); localStorage.removeItem("drawly-ia-perguntar"); });
+    await ana.reload();
+    await botao(ana, "Pedir ao Otto").click();
+    await ana.getByLabel("Mensagem para o Otto").fill("Desenha o caminho do pedido");
+    await ana.keyboard.press("Enter");
+    await ana.locator(".ai-change").getByText("colocou 4 peças e 2 setas").waitFor();
+    await ana.waitForTimeout(3000);
+    assert.ok((await lerConta(ana, `quadros?select=conteudo&id=eq.${quadro.id}`))[0].conteudo.elements.some((e) => e.text === "Postgres"));
   },
   async celular(loja) {
     const { ana, foto, falar } = await celular();
@@ -434,8 +447,10 @@ const partes = {
       await ana.waitForTimeout(900);
       await foto("ia");
       await botao(ana, "Fica").click();
-      await ana.waitForTimeout(2500);
-      assert.ok((await vivos()).some((e) => e.text === "Redis"));
+      // As peças entram em sequência; depois o quadro salva sozinho.
+      let entrou = false;
+      for (let i = 0; i < 40 && !entrou; i++) { await ana.waitForTimeout(250); entrou = (await vivos()).some((e) => e.text === "Redis"); }
+      assert.ok(entrou, "Fica guarda o desenho");
       // Do papel: a foto chega na IA e some do banco quando o pedido termina.
       await botao(ana, "Fotografar um papel").click();
       await ana.locator(".paper-camera input[type=file]").setInputFiles("public/brand/og.png");

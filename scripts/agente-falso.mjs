@@ -10,7 +10,16 @@ const quadro = pedido.match(/^Quadro: (\S+)/)[1];
 const escrever = (evento) => console.log(JSON.stringify(evento));
 const mcp = new Client({ name: "falso", version: "1" });
 await mcp.connect(new StdioClientTransport({ command, args, env: { ...process.env, ...env }, stderr: "inherit" }));
+const parte = (event) => escrever({ type: "stream_event", event });
 const usar = async (nome, input) => {
+  // Como o de verdade, os argumentos saem aos pedaços antes de a ferramenta rodar.
+  parte({ type: "message_start" });
+  parte({ type: "content_block_start", content_block: { type: "tool_use", name: `mcp__drawly__${nome}` } });
+  for (const partial_json of JSON.stringify(input).match(/[^]{1,24}/g)) {
+    parte({ type: "content_block_delta", delta: { type: "input_json_delta", partial_json } });
+    await new Promise((r) => setTimeout(r, 12));
+  }
+  parte({ type: "content_block_stop" });
   escrever({ type: "assistant", message: { content: [{ type: "tool_use", name: `mcp__drawly__${nome}`, input }] } });
   const { content, isError } = await mcp.callTool({ name: nome, arguments: input });
   if (isError) throw new Error(`${nome}: ${content[0].text}`);
@@ -51,6 +60,16 @@ if (/tarefa/.test(pedir)) {
   await usar("mudar_kanban", { kanban: kanbans.find((k) => k.quadro_id === quadro).id, mudancas: [{ acao: "criar", coluna: "A fazer", titulo: "Ligar o Redis na API" }] });
   await usar("escrever_documento", { quadro, texto: "## Cache\n\nO Redis guarda as páginas **mais vistas**.\n\n- Catálogo\n- Frete" });
   result = "Criei o cartão e escrevi a decisão no documento.";
+}
+if (/relatório/.test(pedir)) {
+  await usar("organizar_quadro", { quadro, titulo: "Notícias de IA" });
+  await usar("escrever_documento", { quadro, texto: `# O mercado hoje\n\nTrês fatos **importam** nesta semana, e o [Exemplo](https://example.com/a) conta o resto.\n\n${Array.from({ length: 6 }, (_, i) => `- Fato ${i + 1}, com uma frase inteira para dar tempo de ver a letra andar`).join("\n")}` });
+  if (/com calma/.test(pedir)) await new Promise((r) => setTimeout(r, 60_000));
+  await usar("escrever_documento", { quadro, texto: "## Preços\n\n| Plano | Preço |\n| --- | --- |\n| Um | 10 |\n| Dois | 20 |\n\nFim do relatório." });
+  const { blocos } = await usar("ler_documento", { quadro });
+  const de = (t) => blocos.find((b) => b.texto.startsWith(t)).id;
+  await usar("mudar_documento", { quadro, mudancas: [{ acao: "trocar", bloco: de("Fato 2"), texto: "- Fato 2 **corrigido**" }, { acao: "apagar", bloco: de("Fato 6") }, ...(blocos.some((b) => b.texto === "linha da pessoa") ? [{ acao: "inserir_depois", bloco: de("linha da pessoa"), texto: "Nota do Otto" }] : [])] });
+  result = "Pus o relatório no documento.";
 }
 escrever({ type: "result", is_error: false, result });
 await mcp.close();

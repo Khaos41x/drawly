@@ -88,6 +88,26 @@ const partes = {
     await igual(p, ["h2:0:Plano", "li:0:um", "li:1:dentro", "li:0:dois", "ol:0:passo", "tarefa:0:feito", "citação:0:frase", "p:0:forte e codigo"], "Markdown");
     assert.equal(await p.locator(".bn-editor strong").innerText(), "forte"); await k.press("Control+z"); await igual(p, [], "um desfazer tira tudo o que foi colado");
   },
+  async titulo() {
+    const quadro = await novo("Titulo"), p = await abrir("ana", quadro); await pronto(p); const k = p.keyboard;
+    const h = p.locator(".doc-page > h1"), antigo = await h.textContent();
+    await h.click(); await k.press("Control+a"); await k.type("Notas de IA"); await k.press("Enter"); await k.type("texto"); await igual(p, ["p:0:texto"], "Enter leva ao texto");
+    await h.click(); await k.press("End"); await k.type(" errado"); await k.press("Escape"); assert.equal(await h.textContent(), "Notas de IA", "Esc volta atrás");
+    await h.click(); await k.press("End"); await k.type(" 2"); await p.locator(".doc-by").click(); await p.waitForTimeout(1500);
+    await p.reload(); await pronto(p); assert.equal(await h.textContent(), "Notas de IA 2", `clicar fora guarda (era ${antigo})`);
+    assert.equal(await p.locator("dialog[open]").count(), 0);
+  },
+  /** Seleção pela margem: o Kanban sai junto com o texto, com Delete e com Backspace. */
+  async apagar() {
+    const p = await abrir("ana", await novo("Apagar")); await pronto(p); const k = p.keyboard;
+    for (const tecla of ["Delete", "Backspace"]) {
+      await p.locator(".bn-inline-content").last().click(); await k.type("antes"); await k.press("Enter"); await k.type("/kanban"); await menu(p).waitFor(); await k.press("Enter");
+      await p.locator(".doc-kanban").waitFor(); await p.waitForTimeout(1200);
+      const e = await p.locator(".bn-editor").boundingBox();
+      await p.mouse.move(e.x - 60, e.y - 8); await p.mouse.down(); await p.mouse.move(e.x + 300, e.y + 100, { steps: 6 }); await p.mouse.move(e.x + 720, e.y + e.height + 20, { steps: 6 }); await p.mouse.up();
+      await k.press(tecla); await igual(p, [], tecla);
+    }
+  },
   async blocos() {
     const p = await abrir("ana", await novo("Blocos")); await pronto(p); const k = p.keyboard; await p.locator(".bn-editor").click();
     for (const t of ["um", "dois", "três"]) { await k.type(t); await k.press("Enter"); }

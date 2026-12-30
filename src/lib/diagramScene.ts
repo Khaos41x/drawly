@@ -491,17 +491,27 @@ export function putIcon(
 export function putElements(
   api: ExcalidrawImperativeAPI,
   elements: ExcalidrawElement[],
-  options: { select?: boolean; undo?: "step" | "later" } = {},
+  options: {
+    select?: boolean;
+    undo?: "step" | "later";
+    /** New pieces that go behind everything. */
+    below?: readonly string[];
+  } = {},
 ) {
   const incoming = new Map(elements.map((element) => [element.id, element]));
   const current = api.getSceneElementsIncludingDeleted();
+  const known = current.map((element) => {
+    const found = incoming.get(element.id);
+    incoming.delete(element.id);
+    return found ?? element;
+  });
+  const fresh = [...incoming.values()];
+  const isBelow = (element: ExcalidrawElement) =>
+    !!options.below?.includes(element.id);
   const next = [
-    ...current.map((element) => {
-      const found = incoming.get(element.id);
-      incoming.delete(element.id);
-      return found ?? element;
-    }),
-    ...incoming.values(),
+    ...fresh.filter(isBelow),
+    ...known,
+    ...fresh.filter((element) => !isBelow(element)),
   ];
   api.updateScene({
     elements: next as Parameters<typeof api.updateScene>[0]["elements"],

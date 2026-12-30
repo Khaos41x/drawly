@@ -52,6 +52,15 @@
   letter-spacing: -0.025em;
   text-wrap: balance;
   overflow-wrap: anywhere;
+  outline: none;
+  caret-color: var(--accent);
+}
+.doc-page > h1[contenteditable] {
+  cursor: text;
+}
+.doc-page > h1:empty::before {
+  content: "Sem título";
+  color: var(--muted);
 }
 .doc-stroke {
   display: block;
@@ -493,6 +502,28 @@
   width: 2px;
   right: -1px;
   background: var(--accent);
+}
+
+/* Otto writing */
+.doc-otto {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.doc-otto b {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  padding: 2px 7px;
+  border-radius: 6px 6px 6px 0;
+  background: #2b6cff;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 /* Where a dragged block lands */

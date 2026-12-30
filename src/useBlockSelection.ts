@@ -36,8 +36,9 @@ export function useBlockSelection({
       const found: string[] = [];
       const walk = (blocks: Block[]) => {
         for (const block of blocks) {
+          // The blocks made with React have a wrapper around their content.
           const node = root.querySelector(
-            `[data-node-type="blockContainer"][data-id="${CSS.escape(block.id)}"] > .bn-block-content`,
+            `[data-node-type="blockContainer"][data-id="${CSS.escape(block.id)}"] .bn-block-content`,
           );
           const bounds = node?.getBoundingClientRect();
           if (bounds && bounds.bottom > top && bounds.top < bottom)
@@ -59,6 +60,9 @@ export function useBlockSelection({
       )
         return;
       event.preventDefault();
+      // Without the browser's own click, the title would keep the caret.
+      const holder = document.activeElement as HTMLElement | null;
+      if (!editor.domElement?.contains(holder)) holder?.blur();
       const from = {
         x: event.clientX - bounds.left,
         y: event.clientY - bounds.top + root.scrollTop,

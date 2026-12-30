@@ -240,7 +240,7 @@ export class DocumentSync {
     this.leave.forEach((fn) => fn());
     this.leave = [];
     this.room = room;
-    if (!room) return;
+    if (!room) return this.watch();
     let online = room.getState().online;
     this.leave = [
       room.listen("doc", (payload) => {
@@ -264,6 +264,25 @@ export class DocumentSync {
         if (!payload || Number(payload.revisao) > this.revision)
           void this.pull();
       }),
+    ];
+  }
+  /** Alone there is no room to tell what the AI, or another tab, saved. */
+  private watch() {
+    const look = async () => {
+      if (document.hidden || !navigator.onLine) return;
+      const { data } = await client()
+        .from("documentos")
+        .select("revisao")
+        .eq("quadro_id", this.board)
+        .maybeSingle();
+      if (Number(data?.revisao) > this.revision) await this.pull();
+    };
+    const again = () => void look().catch(() => undefined);
+    const timer = setInterval(again, 5000);
+    window.addEventListener("focus", again);
+    this.leave = [
+      () => clearInterval(timer),
+      () => window.removeEventListener("focus", again),
     ];
   }
   private follow(cursor: unknown) {
@@ -388,7 +407,7 @@ export class DocumentSync {
     this.stopped = true;
     clearTimeout(this.saveTimer);
     clearTimeout(this.sendTimer);
-    this.connect(null);
+    this.leave.forEach((fn) => fn());
     this.awareness.destroy();
     window.removeEventListener("pagehide", this.hide);
     window.removeEventListener("online", this.retry);

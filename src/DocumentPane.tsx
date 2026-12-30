@@ -3,6 +3,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +26,7 @@ import {
   useCreateBlockNote,
 } from "@blocknote/react";
 import { Frame, LoaderCircle, SquareKanban, Workflow } from "lucide-react";
+import { AI_NAME } from "./lib/ai";
 import { createPortal } from "react-dom";
 import { Avatar } from "./Avatar";
 import { CommentCard, NewComment } from "./CommentCard";
@@ -61,6 +63,7 @@ import {
 import { Stroke } from "./Stroke";
 import { documentImageUrl, storeDocumentImage } from "./lib/cloud";
 import type { Thread } from "./lib/comments";
+import type { DocWriter } from "./lib/docWriter";
 import { DocumentSync, matchItems, type Blocks } from "./lib/document";
 import { colorOf } from "./lib/people";
 import { peerCursors, peerSelections } from "./lib/peers";
@@ -186,12 +189,67 @@ export interface DocumentPaneProps {
   target: Target | null;
   restoring: Blocks | null;
   onRestored: () => void;
+  /** Otto writing right now. */
+  writer: DocWriter | null;
   /** Markdown that goes after everything already written. */
   adding: string;
   onAdded: () => void;
-  onRename?: () => void;
+  onRename?: (title: string) => void;
   /** Where the people appear, in the bar above; on the phone there is none. */
   peopleSlot: HTMLElement | null;
+}
+
+/** The title is written right on the page, like the rest of it. */
+function Title({
+  text,
+  onSave,
+  onLeave,
+}: {
+  text: string;
+  onSave?: (title: string) => void;
+  /** Enter goes on to the text. */
+  onLeave: () => void;
+}) {
+  const field = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const title = field.current!;
+    if (document.activeElement !== title) title.textContent = text;
+  }, [text]);
+  if (!onSave) return <h1 ref={field} />;
+  return (
+    <h1
+      ref={field}
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      role="textbox"
+      aria-label="Título"
+      spellCheck={false}
+      onFocus={() => {
+        // A name nobody chose goes away with the first letter.
+        if (text === "Sem título")
+          setTimeout(() => getSelection()?.selectAllChildren(field.current!));
+      }}
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === "Escape") {
+          event.currentTarget.textContent = text;
+          event.currentTarget.blur();
+        }
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        event.currentTarget.blur();
+        onLeave();
+      }}
+      onBlur={(event) => {
+        const typed = event.currentTarget
+          .textContent!.replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 200);
+        event.currentTarget.textContent = typed || text;
+        if (typed && typed !== text) onSave(typed);
+      }}
+    />
+  );
 }
 
 export default function DocumentPane(props: DocumentPaneProps) {
@@ -230,6 +288,7 @@ function DocumentText({
   target,
   restoring,
   onRestored,
+  writer,
   adding,
   onAdded,
   onRename,
@@ -399,6 +458,45 @@ function DocumentText({
     page.current?.querySelector<HTMLElement>(
       `[data-node-type="blockContainer"][data-id="${CSS.escape(id)}"]`,
     );
+  const caret = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!writer || readOnly) return;
+    const root = scroller.current!;
+    // Whoever goes up to read is left alone until the end is in sight again.
+    let following = true;
+    const stop = (event: WheelEvent) => {
+      if (event.deltaY < 0) following = false;
+    };
+    root.addEventListener("wheel", stop, { passive: true });
+    const detach = writer.attach(editor, (id) => {
+      const mark = caret.current!;
+      const text =
+        id && blockNode(id)?.querySelector<HTMLElement>(".bn-block-content");
+      mark.hidden = !text;
+      if (!text) return;
+      const range = document.createRange();
+      range.selectNodeContents(
+        text.querySelector(".bn-inline-content") ?? text,
+      );
+      const end = [...range.getClientRects()].at(-1);
+      const box = text.getBoundingClientRect();
+      const { left, top } = page.current!.getBoundingClientRect();
+      const at = end?.height
+        ? end
+        : { right: box.left, top: box.top + 4, height: 24 };
+      mark.style.height = `${at.height}px`;
+      mark.style.transform = `translate(${at.right - left}px, ${at.top - top}px)`;
+      const view = root.getBoundingClientRect();
+      const below = at.top + at.height - (view.bottom - 140);
+      if (below < 0 && at.top > view.top) following = true;
+      if (following && below > 0) root.scrollTop += Math.ceil(below / 5);
+    });
+    return () => {
+      root.removeEventListener("wheel", stop);
+      detach();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- blockNode only reads the page
+  }, [writer, editor, readOnly]);
   const goTo = (id: string) =>
     blockNode(id)?.scrollIntoView({ block: "center", behavior: "smooth" });
   useEffect(() => {
@@ -574,7 +672,11 @@ function DocumentText({
         onCopy={(event) => event.stopPropagation()}
         onCut={(event) => event.stopPropagation()}
       >
-        <h1 onDoubleClick={onRename}>{board.titulo}</h1>
+        <Title
+          text={board.titulo}
+          onSave={onRename}
+          onLeave={() => editor.focus()}
+        />
         <Stroke />
         <div className="doc-by">
           {!peopleSlot && peopleMenu}
@@ -598,7 +700,9 @@ function DocumentText({
               (id) =>
                 `[data-node-type="blockContainer"][data-id="${CSS.escape(id)}"]`,
             )
-            .join(",")}) { background: var(--doc-selection); }`}</style>
+            .join(
+              ",",
+            )}) { background: var(--doc-selection); & :is(.doc-kanban, .doc-figure) { outline: 2px solid var(--accent); outline-offset: 4px; } }`}</style>
         )}
         {failed ? (
           <button
@@ -665,6 +769,11 @@ function DocumentText({
             showing={showAuthors}
             peeked={peeked}
           />
+        )}
+        {writer && (
+          <span className="doc-otto" ref={caret} hidden aria-hidden="true">
+            <b>{AI_NAME}</b>
+          </span>
         )}
         <div className="doc-comments">
           {pinned

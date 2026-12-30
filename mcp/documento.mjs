@@ -1,61 +1,7 @@
-import { randomUUID } from "node:crypto";
 import * as Y from "yjs";
+import { blocosDe, trocaDe } from "./markdown.mjs";
 
-const MARCAS = /\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)|\*\*(.+?)\*\*|~~(.+?)~~|`(.+?)`|(?<![*\w])\*(.+?)\*(?!\w)/g;
-function trechos(texto) {
-  const saida = [];
-  let fim = 0;
-  const solto = (text, styles = {}) => ({ type: "text", text, styles });
-  for (const m of texto.matchAll(MARCAS)) {
-    if (m.index > fim) saida.push(solto(texto.slice(fim, m.index)));
-    if (m[2]) saida.push({ type: "link", href: m[2], content: [solto(m[1])] });
-    else saida.push(solto(m[3] ?? m[4] ?? m[5] ?? m[6], { [m[3] ? "bold" : m[4] ? "strike" : m[5] ? "code" : "italic"]: true }));
-    fim = m.index + m[0].length;
-  }
-  if (fim < texto.length) saida.push(solto(texto.slice(fim)));
-  return saida;
-}
-const celulas = (linha) => linha.trim().replace(/^\||\|$/g, "").split("|").map((c) => trechos(c.trim()));
-
-/** Markdown: títulos, listas (dois espaços entram um nível), tarefas, citação, aviso, tabela, código, divisória e diagrama por texto. */
-export function blocosDe(markdown) {
-  const blocos = [];
-  const pilha = [];
-  const por = (type, content, props = {}, recuo) => {
-    const bloco = { id: randomUUID(), type, props, ...(content && { content }), children: [] };
-    while (pilha.length && (recuo === undefined || pilha.at(-1).recuo >= recuo)) pilha.pop();
-    (pilha.at(-1)?.bloco.children ?? blocos).push(bloco);
-    if (recuo !== undefined) pilha.push({ recuo, bloco });
-  };
-  const linhas = markdown.replace(/\r/g, "").replace(/\t/g, "  ").split("\n");
-  for (let i = 0; i < linhas.length; i++) {
-    const linha = linhas[i];
-    let m;
-    if (!linha.trim()) continue;
-    if ((m = linha.match(/^```(.*)/))) {
-      const dentro = [];
-      while (++i < linhas.length && !/^```/.test(linhas[i])) dentro.push(linhas[i]);
-      const lingua = m[1].trim(), texto = dentro.join("\n");
-      if (lingua === "diagrama") por("diagrama", undefined, { texto });
-      else por("codeBlock", [{ type: "text", text: texto, styles: {} }], { language: lingua || "text" });
-    } else if (linha.trim().startsWith("|") && /^\s*\|?[\s:|-]*-[\s:|-]*$/.test(linhas[i + 1] ?? "")) {
-      const rows = [{ cells: celulas(linha) }];
-      i++;
-      while (linhas[i + 1]?.trim().startsWith("|")) rows.push({ cells: celulas(linhas[++i]) });
-      const colunas = Math.max(...rows.map((r) => r.cells.length));
-      for (const { cells } of rows) while (cells.length < colunas) cells.push([]);
-      por("table", { type: "tableContent", headerRows: 1, columnWidths: Array(colunas).fill(null), rows });
-    } else if ((m = linha.match(/^(#{1,3})\s+(.+)/))) por("heading", trechos(m[2]), { level: m[1].length });
-    else if (/^\s*(-{3,}|\*{3,})\s*$/.test(linha)) por("divider");
-    else if ((m = linha.match(/^(\s*)[-*]\s+\[( |x)\]\s+(.+)/i))) por("checkListItem", trechos(m[3]), { checked: m[2] !== " " }, m[1].length);
-    else if ((m = linha.match(/^(\s*)[-*•]\s+(.+)/))) por("bulletListItem", trechos(m[2]), {}, m[1].length);
-    else if ((m = linha.match(/^(\s*)\d+[.)]\s+(.+)/))) por("numberedListItem", trechos(m[2]), {}, m[1].length);
-    else if ((m = linha.match(/^>\s*\[!\w+\]\s*(.+)/))) por("quote", trechos(m[1]), { backgroundColor: "gray" });
-    else if ((m = linha.match(/^>\s?(.+)/))) por("quote", trechos(m[1]));
-    else por("paragraph", trechos(linha.trim()));
-  }
-  return blocos;
-}
+export { blocosDe };
 
 function escrito(partes) {
   const texto = new Y.XmlText();
@@ -130,7 +76,7 @@ export function mudarBlocos(estado, blocos, mudancas) {
     }
   };
   doc.transact(() => {
-    for (const { acao, bloco, texto, feito } of mudancas) {
+    for (const { acao, bloco, texto, feito, id } of mudancas) {
       const a = naLista(bloco), b = naArvore(bloco);
       if (!a || !b) throw new Error(`Não existe o bloco "${bloco}" neste documento. Leia de novo com ler_documento.`);
       const atual = a.irmaos[a.i];
@@ -140,7 +86,7 @@ export function mudarBlocos(estado, blocos, mudancas) {
         // O editor não abre um grupo sem nenhum bloco.
         if (!b.grupo.length) {
           if (b.grupo === raiz.get(0)) {
-            const linha = { id: randomUUID(), type: "paragraph", props: {}, content: [], children: [] };
+            const linha = { id: crypto.randomUUID(), type: "paragraph", props: {}, content: [], children: [] };
             lista.push(linha);
             b.grupo.insert(0, [caixaDo(linha)]);
           } else b.grupo.parent.delete(1, 1);
@@ -153,11 +99,11 @@ export function mudarBlocos(estado, blocos, mudancas) {
         b.caixa.get(0).setAttribute("checked", feito);
         continue;
       }
-      const novos = blocosDe(texto);
+      let novos = blocosDe(texto, id);
       if (!novos.length) throw new Error("Escreva o texto novo, ou use apagar.");
       if (acao === "trocar") {
-        const [{ children, ...primeiro }] = novos.splice(0, 1);
-        novos.unshift(...children);
+        const { primeiro, resto } = trocaDe(novos);
+        novos = resto;
         // O mesmo id mantém os comentários presos e os itens de dentro.
         a.irmaos[a.i] = { ...primeiro, id: atual.id, children: atual.children ?? [] };
         b.caixa.delete(0, 1);

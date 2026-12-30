@@ -41,7 +41,11 @@ export function AiPage({
       <label className="ai-ask">
         <span>
           <strong>Perguntar antes de mudar o quadro</strong>
-          <span>O {AI_NAME} mostra a proposta e você decide se fica</span>
+          <span>
+            {settings.ask
+              ? `O ${AI_NAME} mostra a ideia tracejada e você decide se fica`
+              : `Desligado: o ${AI_NAME} trabalha ao vivo na sua frente, e um clique desfaz`}
+          </span>
         </span>
         <input
           type="checkbox"
