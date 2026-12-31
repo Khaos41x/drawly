@@ -494,3 +494,16 @@ Publicado pela `main` junto com o índice do documento, com autorização do usu
 ### Verificado localmente
 
 No Chrome, com o banco local: os 13 percursos de `scripts/test-documento.mjs` (`indice` refeito: seis larguras, com e sem o Otto, mouse, teclado, toque em 1024px e mais de 80 títulos) e `documento`, `historico`, `link`, `camadas` e `celular` de `scripts/test-estudio.mjs`. Tipos, lint, build e testes unitários. Não verificado: Safari, Firefox e tablet físico.
+
+## Laser e comentários no documento (31/12/2026)
+
+- Laser no documento, igual ao do quadro (cor, rastro, ícone e cursor). Quem está junto vê ao vivo, na cor da pessoa, preso ao mesmo trecho mesmo em outra largura de tela.
+- O balão da barra, no documento, comentava só no quadro e abria o quadro ao lado. Agora comenta o trecho selecionado; sem seleção, a página toda. Também pelo menu da alça e por Ctrl+Shift+M. Clicar no trecho marcado abre a conversa.
+- A marca do comentário ia sempre para a primeira palavra igual do bloco e se perdia quando o texto mudava. Agora acompanha as letras escolhidas. Comentários antigos continuam valendo pela busca do trecho.
+- Conversa de um bloco apagado é lida no painel. Conversas na mesma linha não se cobrem. O cartão aberto não sai da página com o Otto aberto. Ponto azul no balão quando há novidade.
+- Resultado de busca num arquivo criado como documento abre só o documento.
+- Menu de três pontos do quadro: saiu o título "Gerar", que ficava sem nenhum item embaixo.
+
+### Verificado localmente
+
+Tipos, lint, build e testes unitários (novo: `laser.test.ts`). No Chrome, com Auth, Storage e Realtime substitutos: todos os percursos de `scripts/test-documento.mjs` (novos: `comentar` e `laser`), de `scripts/test-estudio.mjs` (novo: `ferramentas`) e de `scripts/test-ao-vivo.mjs`. Sem migration. Não verificado: Safari, Firefox, celular e tablet físicos.

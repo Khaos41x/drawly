@@ -157,7 +157,7 @@ export function NewComment({
   onDone,
 }: {
   anchor: Anchor;
-  onDone: (id: string | null) => void;
+  onDone: (id: string | null) => void | Promise<void>;
 }) {
   const { board, userId, people } = useStudio();
   const card = useRef<HTMLDivElement>(null);
@@ -170,10 +170,10 @@ export function NewComment({
     const written = () => !!card.current?.querySelector("textarea")?.value;
     const outside = (event: PointerEvent) => {
       if (!card.current?.contains(event.target as Node) && !written())
-        done.current(null);
+        void done.current(null);
     };
     const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") done.current(null);
+      if (event.key === "Escape") void done.current(null);
     };
     window.addEventListener("pointerdown", outside, true);
     window.addEventListener("keydown", key);
@@ -195,7 +195,7 @@ export function NewComment({
           className="icon-button"
           aria-label="Descartar"
           title="Descartar"
-          onClick={() => onDone(null)}
+          onClick={() => void onDone(null)}
         >
           <X size={16} />
         </button>
@@ -203,10 +203,10 @@ export function NewComment({
       <CommentField
         autoFocus
         label="Comente. Use @ para chamar alguém"
-        onSend={async (text) =>
-          onDone(await addComment(board.id, text, { anchor }))
-        }
-        onCancel={() => onDone(null)}
+        onSend={async (text) => {
+          await onDone(await addComment(board.id, text, { anchor }));
+        }}
+        onCancel={() => void onDone(null)}
       />
     </div>
   );

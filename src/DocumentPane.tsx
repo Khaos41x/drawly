@@ -2,6 +2,7 @@ import { Scene } from "./Art";
 import {
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -26,6 +27,7 @@ import {
   useCreateBlockNote,
 } from "@blocknote/react";
 import { Frame, LoaderCircle, SquareKanban, Workflow } from "lucide-react";
+import { DocumentLaser } from "./DocumentLaser";
 import { DocumentOutline, type OutlineItem } from "./DocumentOutline";
 import { AI_NAME } from "./lib/ai";
 import { createPortal } from "react-dom";
@@ -46,7 +48,6 @@ import {
   textItems,
   type NewBlock,
   type SlashItem,
-  type TextAnchor,
 } from "./DocumentMenus";
 import {
   mentionOpens,
@@ -70,6 +71,12 @@ import { colorOf } from "./lib/people";
 import { peerCursors, peerSelections } from "./lib/peers";
 import { separateLines, shortcuts } from "./lib/shortcuts";
 import { fold, type Target } from "./lib/search";
+import {
+  anchoredRange,
+  blockAnchor,
+  selectedAnchor,
+  type TextAnchor,
+} from "./lib/textAnchor";
 import { when } from "./lib/when";
 import { useStudio } from "./studioContext";
 import { useBlockSelection } from "./useBlockSelection";
@@ -186,7 +193,7 @@ const slashOpens: SuggestionMenuOptions["shouldOpen"] = ({
 
 export interface DocumentPaneProps {
   threads: Thread[];
-  onCommentsChanged: () => void;
+  onCommentsChanged: () => Promise<void>;
   target: Target | null;
   restoring: Blocks | null;
   onRestored: () => void;
@@ -198,6 +205,10 @@ export interface DocumentPaneProps {
   onRename?: (title: string) => void;
   /** Where the people appear, in the bar above; on the phone there is none. */
   peopleSlot: HTMLElement | null;
+  /** The button of the bar asks here first: true when it became a comment. */
+  commentRef: React.RefObject<(() => boolean) | null>;
+  /** The open conversation, when its block is no longer on the page. */
+  onLost: (id: string | null) => void;
 }
 
 /** The title is written right on the page, like the rest of it. */
@@ -294,11 +305,17 @@ function DocumentText({
   onAdded,
   onRename,
   peopleSlot,
+  commentRef,
+  onLost,
 }: DocumentPaneProps & { sync: DocumentSync }) {
   const studio = useStudio();
   const { board, userId, people, readOnly, theme, mode, openThread } = studio;
   const state = useSyncExternalStore(sync.subscribe, sync.getState);
   const { room } = studio;
+  const studioRef = useRef(studio);
+  useEffect(() => {
+    studioRef.current = studio;
+  });
   const scroller = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const [outline, setOutline] = useState<OutlineItem[]>([]);
@@ -520,31 +537,130 @@ function DocumentText({
       (!thread.resolvido_em || thread.id === openThread),
   );
   const [spots, setSpots] = useState(new Map<string, number>());
+  const marked = useRef(new Map<string, Range>());
+  const comment = useCallback(
+    (block?: string) => {
+      const anchor = block
+        ? blockAnchor(editor, block)
+        : selectedAnchor(editor);
+      if (!anchor || !sync.ready) return false;
+      studioRef.current.setOpenThread(null);
+      setDraft(anchor);
+      return true;
+    },
+    [editor, sync],
+  );
+  useEffect(() => {
+    commentRef.current = comment;
+    const key = (event: KeyboardEvent) => {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        !event.shiftKey ||
+        event.key.toLowerCase() !== "m" ||
+        !editor.domElement?.contains(document.activeElement)
+      )
+        return;
+      event.preventDefault();
+      if (!comment()) comment(editor.getTextCursorPosition().block.id);
+    };
+    window.addEventListener("keydown", key, true);
+    return () => {
+      commentRef.current = null;
+      window.removeEventListener("keydown", key, true);
+    };
+  }, [comment, commentRef, editor]);
+  /** The words of a conversation open it. */
+  const openMarked = ({ clientX, clientY, target }: React.MouseEvent) => {
+    if (
+      !getSelection()?.isCollapsed ||
+      (target as Element).closest("a, button")
+    )
+      return;
+    for (const [id, range] of marked.current)
+      for (const box of range.getClientRects())
+        if (
+          clientX >= box.left &&
+          clientX <= box.right &&
+          clientY >= box.top &&
+          clientY <= box.bottom
+        )
+          return studio.setOpenThread(id);
+  };
+  // How far an open conversation may go over the empty side of the page.
+  const [side, setSide] = useState(0);
+  useEffect(() => {
+    const root = scroller.current!;
+    const size = new ResizeObserver(() =>
+      setSide(
+        Math.max(
+          0,
+          Math.min(
+            282,
+            (root.clientWidth - (page.current?.offsetWidth ?? 0)) / 2 - 52,
+          ),
+        ),
+      ),
+    );
+    size.observe(root);
+    return () => size.disconnect();
+  }, []);
   useEffect(() => {
     const top = page.current?.getBoundingClientRect().top ?? 0;
     const marks: Range[] = [];
     const next = new Map<string, number>();
+    const open: Range[] = [];
     const entries: [string, TextAnchor][] = pinned.map((thread) => [
       thread.id,
       thread.ancora as TextAnchor,
     ]);
     if (draft) entries.push(["", draft]);
+    marked.current = new Map();
     for (const [id, anchor] of entries) {
       const node = blockNode(anchor.bloco);
-      if (!node) continue;
-      const found = rangesOf(node, anchor.trecho, true);
-      marks.push(...found);
-      next.set(id, (found[0] ?? node).getBoundingClientRect().top - top);
+      const found =
+        anchoredRange(editor, anchor) ??
+        (node && rangesOf(node, anchor.trecho, true)[0]);
+      const place = found ?? node;
+      if (!place) continue;
+      const active = !id || id === openThread;
+      if (found) {
+        (active ? open : marks).push(found);
+        if (id) marked.current.set(id, found);
+      }
+      next.set(id, place.getBoundingClientRect().top - top);
     }
     paint("doc-comentario", marks);
+    paint("doc-comentario-aberto", open);
+    if (openThread && sync.ready && pinned.some(({ id }) => id === openThread))
+      onLost(next.has(openThread) ? null : openThread);
+    // Two conversations on the same line stand one below the other.
+    let free = -Infinity;
+    for (const [id, at] of [...next].sort((a, b) => a[1] - b[1])) {
+      if (!id || id === openThread) continue;
+      next.set(id, Math.max(at, free));
+      free = Math.max(at, free) + 34;
+    }
     const frame = requestAnimationFrame(() => setSpots(next));
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- positions change with the text, the size and the conversations
   }, [layout, threads, openThread, draft]);
-  useEffect(() => () => paint("doc-comentario", []), []);
+  useEffect(
+    () => () => {
+      paint("doc-comentario", []);
+      paint("doc-comentario-aberto", []);
+    },
+    [],
+  );
   const opened = pinned.find((thread) => thread.id === openThread);
   useEffect(() => {
-    if (opened) goTo((opened.ancora as TextAnchor).bloco);
+    if (!opened) return;
+    const { bloco } = opened.ancora as TextAnchor;
+    const box = (
+      marked.current.get(opened.id) ?? blockNode(bloco)
+    )?.getBoundingClientRect();
+    const view = scroller.current!.getBoundingClientRect();
+    // Already in sight, the page stays where it is.
+    if (box && (box.top < view.top || box.top > view.bottom - 160)) goTo(bloco);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when another conversation opens
   }, [opened?.id]);
 
@@ -644,9 +760,17 @@ function DocumentText({
   const spotOf = (id: string) => ({ top: spots.get(id) ?? 0 });
   return (
     <div
-      className={`doc-scroll ${mode} ${showAuthors ? "authors" : ""} ${peeked ? "peeked" : ""}`}
+      className={`doc-scroll ${mode} ${showAuthors ? "authors" : ""} ${peeked ? "peeked" : ""} ${side < 258 ? "tight" : ""}`}
       ref={scroller}
     >
+      <DocumentLaser
+        on={studio.laser}
+        scroller={scroller}
+        page={page}
+        room={room}
+        userId={userId}
+        people={people}
+      />
       <DocumentOutline
         items={outline}
         scroller={scroller}
@@ -657,6 +781,8 @@ function DocumentText({
       <article
         className="doc-page"
         ref={page}
+        style={{ "--side": `${side}px` } as React.CSSProperties}
+        onClick={openMarked}
         onKeyDown={(event) => event.stopPropagation()}
         onKeyUp={(event) => event.stopPropagation()}
         onPaste={(event) => event.stopPropagation()}
@@ -705,7 +831,7 @@ function DocumentText({
           </button>
         ) : (
           <SyncContext.Provider value={sync}>
-            <CommentContext.Provider value={setDraft}>
+            <CommentContext.Provider value={comment}>
               <ExcerptContext.Provider value={setPicking}>
                 {readOnly && blank && (
                   <div className="doc-blank">
@@ -776,7 +902,10 @@ function DocumentText({
                   className="doc-comment open"
                   style={spotOf(thread.id)}
                 >
-                  <CommentCard thread={thread} onChanged={onCommentsChanged} />
+                  <CommentCard
+                    thread={thread}
+                    onChanged={() => void onCommentsChanged()}
+                  />
                 </div>
               ) : (
                 <button
@@ -787,6 +916,10 @@ function DocumentText({
                   onClick={() => studio.setOpenThread(thread.id)}
                 >
                   <Avatar id={thread.autor_id} name={thread.autor} />
+                  {(thread.novo ||
+                    thread.respostas.some((item) => item.novo)) && (
+                    <i className="new-dot" />
+                  )}
                 </button>
               ),
             )}
@@ -794,11 +927,12 @@ function DocumentText({
             <div className="doc-comment open" style={spotOf("")}>
               <NewComment
                 anchor={draft}
-                onDone={(id) => {
-                  setDraft(null);
-                  if (!id) return;
+                onDone={async (id) => {
+                  if (!id) return setDraft(null);
+                  // One card takes the place of the other, with no gap.
+                  await onCommentsChanged();
                   studio.setOpenThread(id);
-                  onCommentsChanged();
+                  setDraft(null);
                 }}
               />
             </div>

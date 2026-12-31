@@ -14,7 +14,12 @@ export type Anchor =
     }
   | {
       bloco: string;
+      /** The words as they were; shown in the panel, and the way back to them
+       *  when the marks below no longer find the text. */
       trecho: string;
+      /** First and last letter in the shared text: they move along with it. */
+      de?: string;
+      ate?: string;
       /** Born from an @ in the text: it warns the person, and only becomes a
        *  conversation of the board when someone answers. */
       citacao?: true;

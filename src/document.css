@@ -6,10 +6,16 @@
   --doc-float: 0 0 0 1px var(--line), 0 10px 30px -6px #00000026;
   --doc-selection: color-mix(in srgb, var(--accent) 20%, transparent);
   --doc-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --laser-cursor:
+    url("data:image/svg+xml,%3Csvg viewBox=%220 0 24 24%22 stroke-width=%221%22 width=%2228%22 height=%2228%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cpath stroke=%22%231b1b1f%22 fill=%22%23fff%22 d=%22m7.868 11.113 7.773 7.774a2.359 2.359 0 0 0 1.667.691 2.368 2.368 0 0 0 2.357-2.358c0-.625-.248-1.225-.69-1.667L11.201 7.78 9.558 9.469l-1.69 1.643v.001Zm10.273 3.606-3.333 3.333m-3.25-6.583 2 2m-7-7 3 3M3.664 3.625l1 1M2.529 6.922l1.407-.144m5.735-2.932-1.118.866M4.285 9.823l.758-1.194m1.863-6.207-.13 1.408%22/%3E%3C/svg%3E"),
+    crosshair;
   --doc-mono:
     ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
 }
 :root[data-theme="dark"] {
+  --laser-cursor:
+    url("data:image/svg+xml,%3Csvg viewBox=%220 0 24 24%22 stroke-width=%221%22 width=%2228%22 height=%2228%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cpath d=%22M6.164 11.755a5.314 5.314 0 0 1-4.932-5.298 5.314 5.314 0 0 1 5.311-5.311 5.314 5.314 0 0 1 5.307 5.113l8.773 8.773a3.322 3.322 0 0 1 0 4.696l-.895.895a3.322 3.322 0 0 1-4.696 0l-8.868-8.868Z%22 style=%22fill:%23fff%22/%3E%3Cpath stroke=%22%231b1b1f%22 fill=%22%23fff%22 d=%22m7.868 11.113 7.773 7.774a2.359 2.359 0 0 0 1.667.691 2.368 2.368 0 0 0 2.357-2.358c0-.625-.248-1.225-.69-1.667L11.201 7.78 9.558 9.469l-1.69 1.643v.001Zm10.273 3.606-3.333 3.333m-3.25-6.583 2 2m-7-7 3 3M3.664 3.625l1 1M2.529 6.922l1.407-.144m5.735-2.932-1.118.866M4.285 9.823l.758-1.194m1.863-6.207-.13 1.408%22/%3E%3C/svg%3E"),
+    crosshair;
   --doc-float: 0 0 0 1px #3a3a3d, 0 10px 30px -6px #000000b3;
   --doc-selection: color-mix(in srgb, var(--accent) 42%, transparent);
 }
@@ -1089,23 +1095,58 @@
   width: 290px;
   cursor: auto;
 }
-.doc-scroll.dividido .doc-comment.open {
+/* It leans on the empty side of the page as far as it goes, and never out. */
+.doc-comment.open {
   left: auto;
-  right: 16px;
+  right: calc(-1 * var(--side));
+}
+.doc-scroll.tight .doc-comment.open {
   margin-top: 28px;
+}
+.doc-scroll.dividido .doc-comment.open {
+  right: 16px;
+}
+.doc-comment .new-dot {
+  position: absolute;
+  margin: 0;
+  top: -2px;
+  right: -2px;
 }
 .doc-scroll.dividido .doc-comment:not(.open) {
   left: -36px;
 }
-@media (max-width: 1320px) {
-  .doc-scroll .doc-comment.open {
-    left: auto;
-    right: 0;
-    margin-top: 28px;
-  }
-}
 ::highlight(doc-comentario) {
   background: var(--accent-soft);
+}
+::highlight(doc-comentario-aberto) {
+  background: var(--doc-selection);
+}
+
+/* Laser, over everything on the page. The cursor is the one of the board. */
+.doc-laser {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.studio.laser .doc-page,
+.studio.laser .doc-page * {
+  cursor: var(--laser-cursor) !important;
+}
+.studio.laser .doc-scroll {
+  cursor: var(--laser-cursor);
+  touch-action: none;
+  user-select: none;
+}
+.studio.laser :is(.doc-comment, .doc-comment *) {
+  cursor: pointer !important;
+}
+body:has(.studio.laser) :is(.bn-side-menu, .bn-toolbar) {
+  visibility: hidden;
 }
 ::highlight(doc-busca) {
   background: #ffe066;
@@ -1204,6 +1245,7 @@
   body:has(.doc-scroll) > :not(:has(.doc-scroll)),
   body *:has(.doc-scroll) > :not(:has(.doc-scroll), .doc-scroll),
   .doc-outline-room,
+  .doc-laser,
   .doc-by,
   .doc-names,
   .doc-author,

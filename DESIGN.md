@@ -10,6 +10,10 @@ Quadro: os modos (Documento, Lado a lado, Quadro) ficam à esquerda, junto do Vo
 
 Índice do documento (`src/DocumentOutline.tsx`): sempre barras na borda direita, no meio da altura, uma por título; nunca texto fixo na página. Os nomes só existem enquanto a lista está aberta (mouse em cima, toque, ou Enter nas barras) e somem de uma vez, sem esmaecer. Mede o espaço do documento, nunca a janela, porque o Otto e o quadro dividem a tela: abaixo de 780px as barras encostariam no texto ou nas conversas, então somem. Onde se está lendo: barra em preto, nome em azul.
 
+Comentário no documento: o balão da barra comenta o trecho selecionado, ao lado dele; sem seleção, abre o painel com o campo da página toda. Nunca leva ao quadro. A marca acompanha as letras (posições do Yjs em `src/lib/textAnchor.ts`), e o cartão aberto usa a margem vazia sem sair da página.
+
+Laser do documento (`src/DocumentLaser.tsx`): o mesmo do quadro em cor, rastro, duração, ícone e cursor. Quem está junto vê na cor da pessoa. Ligado, a página não reage ao clique; Esc desliga.
+
 Página do link (`/v/código`, `src/PublicPage.tsx`): quem mostrou, título com o traço, texto e desenho no mesmo papel, "Feito com Drawly" embaixo. Sem barra de ferramentas e sem pedir conta.
 
 Paleta (15/12/2026): somente branco, preto e cinzas neutros, definida nos tokens de `src/styles.css`. O único azul é o traço da própria marca, com foco e seleção. Notas de Kanban podem ser amarelas, azuis, rosas ou verdes (`src/kanban.css`). Vermelho aparece só em erro e exclusão. Os tons violeta padrão do Excalidraw são trocados pelos mesmos neutros; as cores dos desenhos e dos cursores dos participantes não mudam, pois identificam conteúdo e pessoas.

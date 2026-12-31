@@ -33,9 +33,14 @@ export interface Studio {
   setPanel: (panel: PanelName | null) => void;
   /** The next click on the board starts a conversation there. */
   commenting: boolean;
+  /** The laser over the document; the board has its own. */
+  laser: boolean;
+  setLaser: (on: boolean) => void;
   setCommenting: (on: boolean) => void;
   openThread: string | null;
   setOpenThread: (id: string | null) => void;
+  /** The open conversation has no place left on the page: the panel shows it. */
+  lostThread: boolean;
   /** Old content waiting for the document to open and receive it. */
   restoreDocument: (blocks: Blocks) => void;
   onOpenBoard: (id: string) => void;

@@ -38,7 +38,13 @@ export async function collaborationRpc<T>(
 }
 const stamp = (e: ExcalidrawElement) => `${e.version}:${e.versionNonce}`;
 /** Messages of the document and the comments, carried by the board's room. */
-const topics = ["doc", "doc-cursor", "documento", "comentarios"] as const;
+const topics = [
+  "doc",
+  "doc-cursor",
+  "doc-laser",
+  "documento",
+  "comentarios",
+] as const;
 export type Topic = (typeof topics)[number];
 /** The outline around what another person selected on the board. */
 export const selectionFrom = (ids: unknown): Record<string, true> =>
@@ -405,7 +411,7 @@ export class Collaboration {
     );
     return { background: color, stroke: color };
   }
-  private sendInterval() {
+  sendInterval() {
     // About 40 transient deliveries/s per room at full activity, including
     // sender fan-out. Other rooms and durable events also consume Free quotas.
     const n = Math.max(2, this.state.online.length);

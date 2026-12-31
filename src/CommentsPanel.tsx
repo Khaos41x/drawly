@@ -1,9 +1,9 @@
 import { Scene } from "./Art";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Avatar } from "./Avatar";
 import { SidePanel } from "./SidePanel";
-import { CommentCard } from "./CommentCard";
-import { plain, type Thread } from "./lib/comments";
+import { CommentCard, CommentField } from "./CommentCard";
+import { addComment, plain, type Thread } from "./lib/comments";
 import { when } from "./lib/when";
 import { useStudio } from "./studioContext";
 
@@ -25,7 +25,15 @@ export function CommentsPanel({
   onChanged: () => void;
 }) {
   const studio = useStudio();
-  const { userId, openThread } = studio;
+  const { userId, openThread, board, mode, lostThread } = studio;
+  const inText = mode !== "quadro";
+  const scroll = useRef<HTMLDivElement>(null);
+  const [sent, setSent] = useState("");
+  // The conversation just started is the last one of the list.
+  useEffect(() => {
+    if (sent && threads.some(({ id }) => id === sent))
+      scroll.current?.scrollTo({ top: scroll.current.scrollHeight });
+  }, [sent, threads]);
   const [tab, setTab] = useState<keyof typeof tabs>("abertos");
   const shown = threads.filter((thread) =>
     tab === "resolvidos"
@@ -53,11 +61,11 @@ export function CommentsPanel({
           {error}
         </p>
       )}
-      <div className="panel-scroll">
+      <div className="panel-scroll" ref={scroll}>
         {shown.map((thread) => {
           const mine = thread.autor_id === userId;
           // What was pinned to something that no longer shows is read here.
-          if (openThread === thread.id && !thread.ancora)
+          if (openThread === thread.id && (!thread.ancora || lostThread))
             return (
               <CommentCard
                 key={thread.id}
@@ -65,6 +73,8 @@ export function CommentsPanel({
                 onChanged={onChanged}
               />
             );
+          const quote =
+            thread.ancora && "bloco" in thread.ancora && thread.ancora.trecho;
           return (
             <button
               key={thread.id}
@@ -75,6 +85,7 @@ export function CommentsPanel({
               <Avatar id={thread.autor_id} name={thread.autor} />
               <span>
                 <strong>{mine ? "Você" : thread.autor}</strong>
+                {quote && <q className="truncate">{quote}</q>}
                 <span>{plain(thread.texto)}</span>
                 <small>
                   {[
@@ -83,7 +94,10 @@ export function CommentsPanel({
                       ? "1 resposta"
                       : thread.respostas.length > 1 &&
                         `${thread.respostas.length} respostas`,
-                    thread.ancora && "bloco" in thread.ancora && "no documento",
+                    !inText &&
+                      thread.ancora &&
+                      "bloco" in thread.ancora &&
+                      "no documento",
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -106,18 +120,38 @@ export function CommentsPanel({
             }
           >
             {tab !== "resolvidos" && (
-              <p>Toque em Comentar e depois no lugar do desenho.</p>
+              <p>
+                {inText
+                  ? "Selecione um trecho e toque em Comentar, ou fale da página toda aqui embaixo."
+                  : "Toque em Comentar e depois no lugar do desenho."}
+              </p>
             )}
           </Scene>
         )}
       </div>
       <footer>
-        <button
-          className="secondary"
-          onClick={() => studio.setCommenting(true)}
-        >
-          Comentar no quadro
-        </button>
+        {inText && (
+          <CommentField
+            // On a phone the keyboard would cover the conversations.
+            autoFocus={!openThread && matchMedia("(pointer: fine)").matches}
+            label="Comentar na página"
+            onSend={async (text) => {
+              const id = await addComment(board.id, text, {});
+              setTab("abertos");
+              setSent(id);
+              onChanged();
+            }}
+            onCancel={() => studio.setPanel(null)}
+          />
+        )}
+        {mode !== "documento" && (
+          <button
+            className="secondary"
+            onClick={() => studio.setCommenting(true)}
+          >
+            Comentar no quadro
+          </button>
+        )}
       </footer>
     </SidePanel>
   );

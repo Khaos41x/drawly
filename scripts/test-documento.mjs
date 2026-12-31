@@ -98,6 +98,76 @@ const partes = {
     assert.equal(await p.locator("dialog[open]").count(), 0);
   },
   /** O índice mede o espaço ao lado do texto, não a janela: nunca encosta nele, com ou sem o Otto. */
+  async comentar() {
+    // Um arquivo criado como documento: nada aqui pode abrir o quadro do lado.
+    const { texto: id } = await semear(API, `Comentar ${crypto.randomUUID().slice(0, 8)}`);
+    const p = await abrir("ana", id); await pronto(p); const k = p.keyboard;
+    const so = async (aviso) => { assert.equal(await p.locator(".studio.documento").count(), 1, `continua só o documento: ${aviso}`); };
+    const icone = p.locator(".studio-bar").getByRole("button", { name: "Comentar", exact: true }), painel = p.locator(".side-panel"), cartao = p.locator(".doc-comment.open"), campo = cartao.getByLabel("Comente. Use @ para chamar alguém");
+    const marcas = () => p.evaluate(() => ["doc-comentario", "doc-comentario-aberto"].flatMap((n) => [...(CSS.highlights.get(n) ?? [])].map((r) => { const a = document.createRange(); a.setStart(document.querySelector(".bn-editor"), 0); a.setEnd(r.startContainer, r.startOffset); return `${a.toString().length}:${r}`; })));
+    const marca = async (esperado, aviso) => { let m; for (let i = 0; i < 40; i++) { m = await marcas(); if (JSON.stringify(m.sort()) === JSON.stringify(esperado.sort())) return; await p.waitForTimeout(80); } assert.deepEqual(m, esperado, aviso); };
+    await p.locator(".bn-editor").click(); await limpar(p); await colar(p, "frete caro e frete justo\n\nSegundo parágrafo.\n\nTerceiro.\n\n" + "Um parágrafo para rolar. ".repeat(200));
+    await p.locator(".bn-block-content", { hasText: "Terceiro." }).waitFor(); await p.locator(".doc-scroll").evaluate((e) => e.scrollTo(0, 0));
+    // Trecho escolhido + ícone: o comentário nasce ao lado, na palavra certa entre duas iguais.
+    const primeiro = p.locator(".bn-inline-content").first();
+    await primeiro.click(); await k.press("Home"); for (let i = 0; i < 13; i++) await k.press("ArrowRight"); for (let i = 0; i < 5; i++) await k.press("Shift+ArrowRight");
+    await icone.click(); await campo.waitFor(); await so("com trecho"); assert.equal(await painel.count(), 0, "não abre o painel"); await marca(["13:frete"], "marca a segunda palavra");
+    assert.ok(await campo.evaluate((e) => e === document.activeElement), "já se pode digitar"); await k.type("Quanto fica?"); await k.press("Enter"); await cartao.locator(".comment").getByText("Quanto fica?").waitFor();
+    // Clicar fora recolhe; clicar nas palavras abre de novo, sem a página pular.
+    await p.mouse.click(200, 500); await cartao.waitFor({ state: "detached" }); const alto = () => p.locator(".doc-scroll").evaluate((e) => e.scrollTop), antes = await alto();
+    const ponto = await p.evaluate(() => { const [r] = CSS.highlights.get("doc-comentario"); const b = r.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+    await p.mouse.click(...ponto); await cartao.locator(".comment").getByText("Quanto fica?").waitFor(); await p.waitForTimeout(500); assert.equal(await alto(), antes, "a página não pula");
+    await p.mouse.click(200, 500); await cartao.waitFor({ state: "detached" });
+    // O comentário anda com o texto e não cresce com o que se escreve depois.
+    await primeiro.click(); await k.press("Home"); await k.type("Um "); await marca(["16:frete"], "acompanha o texto"); await k.press("Home"); for (let i = 0; i < 21; i++) await k.press("ArrowRight"); await k.type("s"); await marca(["16:frete"], "não cresce");
+    // Sem nada escolhido: a página toda, no painel, com o campo pronto.
+    await p.locator(".bn-inline-content").nth(1).click(); await icone.click(); await painel.waitFor(); await so("sem trecho");
+    assert.equal(await p.getByRole("button", { name: "Comentar no quadro" }).count(), 0, "documento não fala em quadro"); assert.equal(await painel.locator("q").innerText(), "frete", "o painel mostra o trecho");
+    const pagina = painel.getByLabel("Comentar na página"); assert.ok(await pagina.evaluate((e) => e === document.activeElement)); await k.type("Falta falar do prazo"); await k.press("Enter"); await painel.locator(".thread-row", { hasText: "Falta falar do prazo" }).click(); await painel.locator(".comment-card").getByText("Falta falar do prazo").waitFor(); await so("depois de enviar");
+    await painel.getByRole("button", { name: "Fechar" }).click();
+    // Atalho no bloco do cursor e menu da alça; os rostos na mesma linha não se cobrem.
+    await p.locator(".bn-inline-content").nth(1).click(); await k.press("Control+Shift+m"); await campo.waitFor(); await k.type("Bloco todo"); await k.press("Enter"); await cartao.locator(".comment").getByText("Bloco todo").waitFor(); await p.mouse.click(200, 500); await marca(["16:frete", "28:Segundo parágrafo."], "o atalho pega o bloco");
+    for (const t of ["Mais um", "E outro"]) {
+      await p.mouse.move(700, 700); await p.locator(".bn-block-content", { hasText: "Segundo" }).hover(); await p.waitForTimeout(150); await p.locator(".bn-side-menu button").last().click(); await p.getByRole("menuitem", { name: "Comentar" }).click(); await campo.waitFor(); await p.waitForTimeout(200);
+      assert.ok(await campo.evaluate((e) => e === document.activeElement), "o campo recebe o teclado"); await k.type(t); await k.press("Enter"); await cartao.locator(".comment").getByText(t).waitFor(); await p.mouse.click(200, 500); await cartao.waitFor({ state: "detached" });
+    }
+    await p.waitForTimeout(300); const rostos = await p.locator("button.doc-comment").evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((b) => [b.top, b.bottom]).sort((a, b) => a[0] - b[0])); assert.equal(rostos.length, 4); for (let i = 1; i < 4; i++) assert.ok(rostos[i][0] >= rostos[i - 1][1], `rostos separados ${JSON.stringify(rostos)}`);
+    // O cartão aberto cabe na página em qualquer largura, também com o Otto.
+    const cabe = async (aviso) => { await p.waitForTimeout(350); await p.locator("button.doc-comment").first().click(); await p.waitForTimeout(150); const [c, d] = await Promise.all([cartao.boundingBox(), p.locator(".doc-scroll").boundingBox()]); assert.ok(c.x >= d.x && c.x + c.width <= d.x + d.width, `${aviso}: ${JSON.stringify([c, d])}`); assert.equal(await p.locator(".doc-scroll").evaluate((e) => e.scrollWidth - e.clientWidth), 0, `sem rolagem para o lado: ${aviso}`); await p.screenshot({ path: `outputs/comentar-${aviso}.png` }); await k.press("Escape"); };
+    for (const w of [1440, 1200, 900]) { await p.setViewportSize({ width: w, height: 800 }); await cabe(String(w)); }
+    await p.setViewportSize({ width: 1440, height: 800 }); await p.locator(".ask-button").click(); await cabe("otto"); await p.locator(".ask-button").click();
+    // Quem só pode ver também comenta o trecho que escolheu.
+    const token = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", ""), ana = await conta(API, "ana"), caio = await conta(API, "caio");
+    await ana.rpc("drawly_criar_convite", { p_id: id, p_token: token, p_permissao: "visualizador" }); await caio.rpc("drawly_aceitar_convite", { p_token: token });
+    const v = await abrir("caio", id); await v.locator(".bn-editor").getByText("Terceiro.").waitFor({ timeout: 40000 }); await v.waitForTimeout(500); await v.locator(".bn-editor").getByText("Terceiro.").dblclick();
+    await v.locator(".studio-bar").getByRole("button", { name: "Comentar", exact: true }).click(); await v.locator(".doc-comment.open").getByLabel("Comente. Use @ para chamar alguém").fill("Só olhando"); await v.keyboard.press("Enter"); await v.locator(".doc-comment.open .comment").getByText("Só olhando").waitFor(); await v.context().close();
+    // Apagado o bloco, a conversa continua lida no painel.
+    await p.locator(".bn-block-content", { hasText: "Segundo" }).hover(); await p.waitForTimeout(150); await p.locator(".bn-side-menu button").last().click(); await p.getByRole("menuitem", { name: "Excluir" }).click(); await p.waitForTimeout(400); await p.mouse.click(200, 600); await icone.click(); await painel.locator(".thread-row", { hasText: "Bloco todo" }).click(); await painel.locator(".comment-card").getByText("Bloco todo").waitFor();
+    await so("no fim");
+  },
+  async laser() {
+    const id = await novo("Laser"), [ana, bia] = await Promise.all([abrir("ana", id), abrir("bia", id)]); await Promise.all([pronto(ana), pronto(bia)]); await bia.setViewportSize({ width: 1100, height: 800 });
+    const k = ana.keyboard; await ana.locator(".bn-editor").click(); await colar(ana, "# Título\n\n[um link](https://example.com)\n\n## Outro\n\n" + "Um parágrafo para rolar. ".repeat(250)); await bia.getByText("um link").waitFor(); await ana.waitForTimeout(700);
+    const botao = ana.getByRole("button", { name: "Ponteiro de laser" }), risco = (p) => p.locator(".doc-laser path"), ligado = () => botao.getAttribute("aria-pressed"), texto = await blocos(ana);
+    await ana.locator(".doc-scroll").evaluate((e) => e.scrollTo(0, 0)); await botao.click(); assert.equal(await ligado(), "true");
+    assert.match(await ana.locator(".bn-inline-content").first().evaluate((e) => getComputedStyle(e).cursor), /data:image/, "o cursor é o do laser do quadro");
+    const a = await ana.getByText("um link").boundingBox(), b = await bia.getByText("um link").boundingBox();
+    const riscar = async (solta = true) => { await ana.mouse.move(a.x + 5, a.y + 10); await ana.mouse.down(); for (let i = 1; i <= 30; i++) { await ana.mouse.move(a.x + 5 + i * 6, a.y + 10 + Math.sin(i / 3) * 14); await ana.waitForTimeout(12); } if (solta) await ana.mouse.up(); };
+    await riscar(false); assert.equal(await risco(ana).getAttribute("fill"), "red"); assert.ok((await risco(ana).getAttribute("d")).length > 100); await ana.screenshot({ path: "outputs/laser.png" });
+    // Quem está junto vê, na cor da pessoa e no mesmo lugar do texto.
+    await risco(bia).waitFor({ state: "attached" }); await bia.waitForFunction(() => (document.querySelector(".doc-laser path")?.getAttribute("d") ?? "").length > 60); assert.notEqual(await risco(bia).getAttribute("fill"), "red");
+    const la = await risco(bia).evaluate((e) => e.getBoundingClientRect().toJSON()); assert.ok(la.left > b.x - 10 && la.right < b.x + 260 && la.top > b.y - 30 && la.bottom < b.y + 60, `no lugar certo ${JSON.stringify([la, b])}`); await bia.screenshot({ path: "outputs/laser-bia.png" });
+    await ana.mouse.up(); await risco(ana).waitFor({ state: "detached", timeout: 2500 }); await risco(bia).waitFor({ state: "detached", timeout: 4000 });
+    // Nada na página muda: nem seleção, nem link, nem texto. A roda continua rolando.
+    assert.equal(await ana.evaluate(() => getSelection().toString()), ""); await ana.mouse.click(a.x + 10, a.y + 10); assert.equal(ana.context().pages().length, 1, "o link não abre"); assert.deepEqual(await blocos(ana), texto);
+    await ana.mouse.wheel(0, 400); await ana.waitForFunction(() => document.querySelector(".doc-scroll").scrollTop > 200);
+    // O índice continua à mão.
+    const barras = await ana.locator(".doc-outline-bars").boundingBox(); await ana.mouse.move(barras.x + 20, barras.y + 10); await ana.locator(".doc-outline-list button").first().click(); await ana.waitForFunction(() => document.querySelector(".doc-scroll").scrollTop < 200);
+    // Esc desliga; K liga quando ninguém escreve; escrevendo, K é letra.
+    await k.press("Escape"); assert.equal(await ligado(), "false"); await k.press("k"); assert.equal(await ligado(), "true"); await k.press("k"); assert.equal(await ligado(), "false");
+    await ana.locator(".bn-editor p").last().click(); await k.press("Control+End"); await k.type("k"); assert.equal(await ligado(), "false"); assert.match((await blocos(ana)).at(-1), /k$/);
+    await botao.click(); await k.type("z"); assert.ok(!(await blocos(ana)).at(-1).endsWith("z"), "com o laser ligado o teclado não escreve"); await k.press("Escape"); await ana.locator(".bn-inline-content").first().dblclick(); assert.equal(await ana.evaluate(() => getSelection().toString().replaceAll("\u2060", "").trim()), "Título", "desligado, tudo volta");
+  },
   async indice() {
     const p = await abrir("ana", await novo("Indice")); await pronto(p); const k = p.keyboard, papel = p.locator(".doc-scroll"), lista = p.locator(".doc-outline-list"), barras = p.locator(".doc-outline-bars"), riscos = barras.locator("i");
     const encher = "Um parágrafo comprido para a página ter o que rolar, com três linhas ou mais na largura da coluna do documento. ".repeat(3);
@@ -187,7 +257,7 @@ const partes = {
     await mostrar("dois"); await alca.click(); await p.getByRole("menuitem", { name: "Excluir" }).click(); await igual(p, ["p:0:três", "p:0:três", "p:0:um"], "excluir"); await p.waitForTimeout(250);
     await bloco("três").click(); await k.press("Home"); await k.press("Shift+ArrowDown"); await k.press("Shift+End"); await k.press("Backspace"); await k.type("junto"); await igual(p, ["p:0:junto", "p:0:um"], "apagar vários blocos");
     await bloco("junto").dblclick(); await p.getByRole("button", { name: "Criar link" }).click(); await p.getByPlaceholder("Cole o endereço").fill("https://example.com"); await k.press("Enter"); await p.locator('.bn-editor a[href="https://example.com"]').waitFor();
-    await bloco("um").dblclick(); await p.getByRole("button", { name: "Comentar" }).click(); await p.locator(".doc-comment.open").waitFor();
+    await bloco("um").dblclick(); await p.locator(".bn-toolbar").getByRole("button", { name: "Comentar" }).click(); await p.locator(".doc-comment.open").waitFor();
   },
   async juntos() {
     const id = await novo("Juntos"), [ana, bia] = await Promise.all([abrir("ana", id), abrir("bia", id)]); await Promise.all([pronto(ana), pronto(bia)]); await ana.waitForTimeout(1500);
@@ -271,7 +341,7 @@ let falhou = false;
 // De três em três: com tudo ao mesmo tempo, a lentidão da máquina vira falha.
 await Promise.all([0, 1, 2].map(async () => {
   for (let n = nomes.shift(); n; n = nomes.shift())
-    await partes[n]().then(() => console.log("ok   ", n), (e) => { falhou = true; console.log("FALHA", n, e.stack); });
+    await partes[n]().then(() => console.log("ok   ", n), async (e) => { falhou = true; console.log("FALHA", n, e.stack); for (const [i, c] of nav.contexts().entries()) if (so) await c.pages()[0]?.screenshot({ path: `outputs/falha-${n}-${i}.png` }); });
 }));
 if (erros.length) console.log("Erros na página:", erros);
 process.exit(erros.length || falhou ? 1 : 0);

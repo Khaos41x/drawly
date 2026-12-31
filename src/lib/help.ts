@@ -179,6 +179,10 @@ export const shortcutGroups: ShortcutGroup[] = [
       s("Riscado", ["Mod+Shift+S", "Mod+Shift+X"], { also: "tachado" }),
       s("Código", "Mod+E"),
       s("Link", "Mod+K", { also: "endereço" }),
+      s("Comentar o trecho ou o bloco", "Mod+Shift+M", { also: "conversa" }),
+      s("Ponteiro de laser, sem o cursor no texto", "K", {
+        also: "apresentar rabisco apontar",
+      }),
       s("Texto comum", "Mod+Shift+0", { also: "parágrafo" }),
       s("Título grande", ["Mod+Shift+1", "#+Space"], {
         mac: ["Mod+Alt+1", "#+Space"],

@@ -240,11 +240,18 @@ Se duas pessoas mexerem na mesma peça no mesmo instante, fica a mudança mais r
 
 Quem só pode ver acompanha tudo e comenta, mas não muda o quadro.
 
+## Apontar no documento {#laser-documento}
+also: laser ponteiro apresentar rabisco chamar atenção
+
+O **Ponteiro de laser**, em cima do documento, faz rabiscos que somem sozinhos em um segundo, como no quadro. Quem está com você no documento vê, na sua cor. Aperte `Esc` para desligar.
+
 ## Comentários {#comentarios}
 also: conversa resolver mencionar responder caixa de entrada
 
 - No quadro, clique no balão da barra de ferramentas e depois no lugar da conversa.
-- No documento, selecione um trecho e escolha **Comentar**.
+- No documento, selecione um trecho e clique no balão, em cima. Sem nada selecionado, o balão abre a conversa sobre a página toda.
+- Para comentar um bloco inteiro, use **Comentar** no menu da alça, ao lado dele.
+- Clique num trecho marcado para abrir a conversa dele.
 - Digite `@` para chamar alguém.
 
 Responda na própria conversa e marque como resolvida quando acabar. O painel **Comentários**, em cima, junta as abertas, as que são para você e as resolvidas. No Início, **Comentários** mostra o que espera por você em todos os quadros.

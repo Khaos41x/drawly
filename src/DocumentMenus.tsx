@@ -67,16 +67,12 @@ import {
 import { documentSchema, type DocumentEditor } from "./documentBlocks";
 import { diagramFromText } from "./lib/diagram";
 import { putDiagram, showElements } from "./lib/diagramScene";
-import type { Anchor } from "./lib/comments";
 import { BlockAuthors } from "./DocumentPeople";
 import { copyOf } from "./lib/shortcuts";
 import { useStudio } from "./studioContext";
 
-export type TextAnchor = Extract<Anchor, { bloco: string }>;
-/** Starts a conversation about the selected text. */
-export const CommentContext = createContext<(anchor: TextAnchor) => void>(
-  () => {},
-);
+/** Starts a conversation about the selected text, or about a whole block. */
+export const CommentContext = createContext<(block?: string) => void>(() => {});
 
 export type NewBlock = Parameters<DocumentEditor["insertBlocks"]>[0][number];
 export interface SlashItem {
@@ -395,15 +391,7 @@ function TextActions() {
         className="bn-button"
         mainTooltip="Comentar este trecho"
         label="Comentar"
-        onClick={() => {
-          const block =
-            editor.getSelection()?.blocks[0] ??
-            editor.getTextCursorPosition().block;
-          comment({
-            bloco: block.id,
-            trecho: text.split("\n")[0].slice(0, 300),
-          });
-        }}
+        onClick={() => comment()}
       >
         <MessageCircle size={16} strokeWidth={1.7} aria-hidden="true" />
         <span className="doc-word">Comentar</span>
@@ -491,6 +479,25 @@ function DuplicateItem() {
     </Item>
   );
 }
+function CommentItem() {
+  const Item = useComponentsContext()!.Generic.Menu.Item;
+  const comment = useContext(CommentContext);
+  const editor = useBlockNoteEditor(documentSchema);
+  const id = useExtensionState(SideMenuExtension, {
+    editor,
+    selector: (state) => state?.blockId,
+  });
+  if (!id) return null;
+  return (
+    // The menu gives the focus back when it closes; the field asks for it later.
+    <Item
+      className="bn-menu-item"
+      onClick={() => setTimeout(() => comment(id), 60)}
+    >
+      <Labelled icon={MessageCircle}>Comentar</Labelled>
+    </Item>
+  );
+}
 const Labelled = ({
   icon: Icon,
   children,
@@ -506,6 +513,7 @@ const Labelled = ({
 function BlockMenu() {
   return (
     <DragHandleMenu>
+      <CommentItem />
       <TurnInto />
       <DuplicateItem />
       <BlockColorsItem>

@@ -2268,8 +2268,11 @@ button.doc-people:hover {
 .chrome-button[aria-pressed="true"] {
   background: var(--tint);
 }
-/* It would take only a Kanban, which has its own button. */
-[data-testid="toolbar-embeddable"] {
+/* It would take only a Kanban, which has its own button. The other one with
+   this name makes diagrams, as our "Texto vira diagrama": without them, the
+   title over that group has nothing under it. */
+[data-testid="toolbar-embeddable"],
+.App-toolbar__extra-tools-dropdown div[style]:not([class]) {
   display: none !important;
 }
 .toolbar-extras {
@@ -2391,6 +2394,20 @@ button.doc-people:hover {
 .side-panel > footer form {
   display: flex;
   gap: 8px;
+}
+.side-panel > footer .comment-field {
+  gap: 6px;
+  margin: 0;
+}
+.side-panel > footer .comment-field textarea {
+  background: var(--subtle);
+}
+.thread-row q {
+  padding-left: 8px;
+  border-left: 2px solid var(--accent);
+  color: var(--muted);
+  font-size: 12px;
+  quotes: none;
 }
 .side-panel > footer input {
   flex: 1;
@@ -3944,6 +3961,7 @@ input[role="switch"]:focus-visible {
 }
 .code-button .new-dot {
   position: absolute;
+  margin: 0;
   top: 5px;
   right: 5px;
 }

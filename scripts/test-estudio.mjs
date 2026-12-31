@@ -320,6 +320,15 @@ const partes = {
       await ana.context().close();
     }
   },
+  // Nenhum título sozinho no menu de três pontos da barra.
+  async ferramentas(loja) {
+    const ana = await entrar("ana");
+    await abrir(ana, loja);
+    await ana.locator(".App-toolbar__extra-tools-trigger").click();
+    const menu = ana.locator(".App-toolbar__extra-tools-dropdown");
+    await menu.getByText("Ponteiro de laser").waitFor();
+    assert.doesNotMatch(await menu.innerText(), /Gerar/);
+  },
   async ia(loja) {
     const ana = await entrar("ana");
     await abrir(ana, loja);

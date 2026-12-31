@@ -19,6 +19,7 @@ import { Avatar } from "./Avatar";
 import { BoardTools } from "./BoardTools";
 import { CommentDrop } from "./CommentDrop";
 import { CommentLayer } from "./CommentLayer";
+import { LaserIcon } from "./DocumentLaser";
 import { CommentsPanel } from "./CommentsPanel";
 import { CloudIndicator } from "./EditorChrome";
 import { GitHubPanel } from "./GitHubPanel";
@@ -76,6 +77,10 @@ function savedMode(board: Board): Mode {
   return board.documento?.principal ? "documento" : "quadro";
 }
 
+/** Someone asked for a document and never drew: there is no board to show. */
+const textOnly = (board: Board, api: ExcalidrawImperativeAPI | null) =>
+  !!board.documento?.principal && !api?.getSceneElements().length;
+
 /** The board with everything around it: document, conversations and panels. */
 export function Studio({
   board,
@@ -114,7 +119,10 @@ export function Studio({
   const [tools, setTools] = useState(false);
   const phone = tools ? null : hold;
   const [chosen, setModeState] = useState<Mode>(() =>
-    target?.kind === "document" ? "dividido" : savedMode(board),
+    // A result in the text never pulls the board next to a document.
+    target?.kind === "document" && savedMode(board) === "quadro"
+      ? "dividido"
+      : savedMode(board),
   );
   // There is no side by side on a phone.
   const mode =
@@ -130,6 +138,11 @@ export function Studio({
   const [openThread, setOpenThread] = useState<string | null>(
     target?.kind === "comment" ? target.id : null,
   );
+  const [lost, setLost] = useState<string | null>(null);
+  const [laserOn, setLaser] = useState(false);
+  const laser = laserOn && mode !== "quadro" && !phone;
+  // The document answers whether there was something selected to talk about.
+  const commentRef = useRef<(() => boolean) | null>(null);
   const [restoring, setRestoring] = useState<Blocks | null>(null);
   const [adding, setAdding] = useState("");
   const [canvas, setCanvas] = useState<HTMLElement | null>(null);
@@ -167,9 +180,7 @@ export function Studio({
     () => room?.listen("comentarios", () => setNews((value) => value + 1)),
     [room],
   );
-  const changed = useCallback(() => {
-    void reload();
-  }, [reload]);
+  const changed = useCallback(() => void reload(), [reload]);
   // Reading a conversation clears its dot.
   const opened = threads.find((thread) => thread.id === openThread);
   const unread =
@@ -197,6 +208,7 @@ export function Studio({
       setModeState((current) =>
         current === "quadro" ? current : phone ? "quadro" : "dividido",
       );
+      if (textOnly(board, api)) return setLost(thread.id);
       const piece = api
         ?.getSceneElements()
         .find((element) => element.id === anchor.elemento);
@@ -208,7 +220,7 @@ export function Studio({
         animation: true,
       });
     },
-    [api, phone],
+    [api, phone, board],
   );
   useEffect(() => {
     if (!target || !api || landed.current) return;
@@ -309,6 +321,30 @@ export function Studio({
     };
   }, [commenting, openThread]);
 
+  useEffect(() => {
+    if (mode === "quadro" || phone) return;
+    const key = (event: KeyboardEvent) => {
+      if (laser && event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        return setLaser(false);
+      }
+      // The letter of the board, when nobody is writing.
+      if (
+        mode === "documento" &&
+        event.target === document.body &&
+        event.key.toLowerCase() === "k" &&
+        !(event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) &&
+        !document.querySelector("dialog[open]")
+      ) {
+        event.preventDefault();
+        setLaser(!laser);
+      }
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [mode, phone, laser]);
+
   // Nobody holds the keyboard, as when the board opens or a menu closes: the
   // shortcuts of the tools belong to the board.
   useEffect(() => {
@@ -384,12 +420,16 @@ export function Studio({
     panel,
     setPanel,
     commenting,
-    setCommenting: (on) => {
-      if (on && mode === "documento") setMode("dividido");
-      setCommenting(on);
+    setCommenting,
+    laser,
+    setLaser: (on) => {
+      // The caret would keep the keyboard, and Esc and K belong to the laser.
+      if (on) (document.activeElement as HTMLElement | null)?.blur();
+      setLaser(on);
     },
     openThread,
     setOpenThread,
+    lostThread: !!openThread && lost === openThread,
     restoreDocument: (blocks) => {
       setRestoring(blocks);
       if (mode === "quadro") setMode("dividido");
@@ -407,9 +447,16 @@ export function Studio({
           openCount={openCount}
           peopleRef={setPeopleSlot}
           requests={ai.requests}
+          unread={threads.some(
+            (thread) =>
+              thread.novo || thread.respostas.some((item) => item.novo),
+          )}
+          commentRef={commentRef}
         />
       )}
-      <div className={`studio ${mode} ${phone ? `phone ${phone}` : ""}`}>
+      <div
+        className={`studio ${mode} ${phone ? `phone ${phone}` : ""} ${laser ? "laser" : ""}`}
+      >
         {panel === "diagrama" && (
           <Suspense fallback={null}>
             <DiagramPanel />
@@ -419,7 +466,7 @@ export function Studio({
           <Suspense fallback={wait}>
             <DocumentPane
               threads={threads}
-              onCommentsChanged={changed}
+              onCommentsChanged={reload}
               target={target}
               restoring={restoring}
               onRestored={restored}
@@ -428,6 +475,8 @@ export function Studio({
               onAdded={added}
               onRename={onRename}
               peopleSlot={peopleSlot}
+              commentRef={commentRef}
+              onLost={setLost}
             />
           </Suspense>
         )}
@@ -521,10 +570,13 @@ function Divider() {
 function PanelButton({
   name,
   label,
+  instead,
   children,
 }: {
   name: PanelName;
   label: string;
+  /** Something better to do now than opening the panel. */
+  instead?: () => boolean;
   children: React.ReactNode;
 }) {
   const { panel, setPanel } = useStudio();
@@ -534,7 +586,11 @@ function PanelButton({
       aria-label={label}
       title={label}
       aria-pressed={panel === name}
-      onClick={() => setPanel(panel === name ? null : name)}
+      // What is selected in the text stays selected.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => {
+        if (!instead?.()) setPanel(panel === name ? null : name);
+      }}
     >
       {children}
     </button>
@@ -561,14 +617,18 @@ function StudioBar({
   openCount,
   peopleRef,
   requests,
+  unread,
+  commentRef,
 }: {
   onBack: () => void;
   openCount: number;
   /** The document fills this place: it knows where each person is writing. */
   peopleRef: React.Ref<HTMLSpanElement>;
   requests: AiRequest[];
+  unread: boolean;
+  commentRef: React.RefObject<(() => boolean) | null>;
 }) {
-  const { board, mode, codeNews } = useStudio();
+  const { board, mode, codeNews, laser, setLaser } = useStudio();
   return (
     <header className={`studio-bar ${mode}`}>
       <div className="bar-start">
@@ -600,9 +660,27 @@ function StudioBar({
             <i className="new-dot" />
           </span>
         )}
-        <PanelButton name="comentarios" label="Comentários">
-          <CommentDrop size={17} />
-        </PanelButton>
+        {mode !== "quadro" && (
+          <button
+            className="chrome-button"
+            aria-label="Ponteiro de laser"
+            title={laser ? "Desligar o laser (Esc)" : "Ponteiro de laser (K)"}
+            aria-pressed={laser}
+            onClick={() => setLaser(!laser)}
+          >
+            <LaserIcon size={17} />
+          </button>
+        )}
+        <span className="code-button">
+          <PanelButton
+            name="comentarios"
+            label={mode === "quadro" ? "Comentários" : "Comentar"}
+            instead={() => mode !== "quadro" && !!commentRef.current?.()}
+          >
+            <CommentDrop size={17} />
+          </PanelButton>
+          {unread && <i className="new-dot" />}
+        </span>
         <BoardTools />
         {openCount > 0 && (
           <span className="sr-only">{openCount} conversas</span>
