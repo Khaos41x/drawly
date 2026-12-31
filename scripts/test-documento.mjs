@@ -99,51 +99,70 @@ const partes = {
   },
   /** O índice mede o espaço ao lado do texto, não a janela: nunca encosta nele, com ou sem o Otto. */
   async indice() {
-    const p = await abrir("ana", await novo("Indice")); await pronto(p); const k = p.keyboard, papel = p.locator(".doc-scroll"), lista = p.locator(".doc-outline-list");
+    const p = await abrir("ana", await novo("Indice")); await pronto(p); const k = p.keyboard, papel = p.locator(".doc-scroll"), lista = p.locator(".doc-outline-list"), barras = p.locator(".doc-outline-bars"), riscos = barras.locator("i");
     const encher = "Um parágrafo comprido para a página ter o que rolar, com três linhas ou mais na largura da coluna do documento. ".repeat(3);
     const titulos = ["Primeiro assunto do documento", "Segundo assunto", "Terceiro assunto com um nome tão comprido que não cabe de jeito nenhum em uma linha só", "Quarto assunto", "Curto", "Fim"];
     await p.locator(".bn-editor").click();
     await colar(p, titulos.map((t, i) => `## ${i === 1 ? `[${t}](https://example.com)` : t}\n\n${(i > 3 ? "Pouco." : encher + "\n\n" + encher)}${i === 0 ? "\n\n### Detalhe\n\nPouco." : ""}`).join("\n\n"));
-    const itens = lista.getByRole("button"); await itens.nth(6).waitFor({ state: "attached" });
+    const itens = lista.getByRole("button"); await riscos.nth(6).waitFor({ state: "attached" });
+    const fechada = async (aviso) => { await p.waitForTimeout(350); assert.equal(await lista.count(), 0, `nenhum nome fica na página: ${aviso}`); };
+    const passar = async () => { const b = await barras.boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await lista.waitFor(); await p.waitForTimeout(200); };
+    const sair = async (aviso) => { await p.mouse.move(600, 500); await fechada(aviso); };
+    await fechada("ao abrir"); await passar();
     assert.deepEqual(await itens.allTextContents(), [titulos[0], "Detalhe", ...titulos.slice(1)], "todo título entra, também o que é link");
     assert.deepEqual(await itens.evaluateAll((l) => l.map((b) => b.dataset.depth)), ["0", "1", "0", "0", "0", "0", "0"], "o recuo parte do primeiro nível usado");
+    assert.ok((await itens.evaluateAll((l) => l.map((b) => b.offsetHeight))).every((a) => a === 28), "cada nome em uma linha só");
+    await itens.nth(3).hover(); assert.equal(await itens.nth(3).getAttribute("title"), titulos[2], "o nome cortado aparece inteiro na dica");
+    await sair("depois do mouse");
     const medir = () => p.evaluate(() => {
       const caixa = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return b.width ? b : null; };
-      const linha = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
-      return { papel: caixa(".doc-scroll").width, indice: caixa(".doc-outline")?.right ?? null, tracos: !!caixa(".doc-outline-strokes"), titulo: linha(document.querySelector(".doc-page > h1")), texto: linha(document.querySelector(".bn-editor .bn-inline-content")) };
+      const linha = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); };
+      const papel = caixa(".doc-scroll"), b = caixa(".doc-outline-bars");
+      return { barras: b && { x: b.left, fim: b.right, meio: b.top + b.height / 2 }, papel: { fim: papel.left + document.querySelector(".doc-scroll").clientWidth, meio: papel.top + papel.height / 2 }, coluna: caixa(".doc-page").right, titulo: linha(document.querySelector(".doc-page > h1")).left, texto: linha(document.querySelector(".bn-editor .bn-inline-content")).left };
     });
-    const confere = async (forma, aviso) => {
-      await p.waitForTimeout(250); const m = await medir(), diz = `${aviso}: ${JSON.stringify(m)}`;
-      assert.equal(m.indice === null ? "nada" : m.tracos ? "traços" : "lista", forma, diz);
-      // 48px é a alça dos blocos.
-      if (m.indice !== null) assert.ok(m.indice <= m.texto - 48, "encosta no texto; " + diz);
+    const confere = async (tem, aviso) => {
+      await fechada(aviso); const m = await medir(), diz = `${aviso}: ${JSON.stringify(m)}`;
+      assert.equal(!!m.barras, tem, diz);
+      if (tem) {
+        assert.ok(Math.abs(m.barras.fim - m.papel.fim) < 1, "na borda direita do documento; " + diz);
+        assert.ok(Math.abs(m.barras.meio - m.papel.meio) < 3, "no meio da altura; " + diz);
+        // 24px é quanto a foto de quem comentou sai da coluna.
+        assert.ok(m.barras.x >= m.coluna + 24, "longe do texto e das conversas; " + diz);
+      }
       assert.ok(Math.abs(m.titulo - m.texto) < 4, "o índice não empurra o título; " + diz);
     };
     const otto = p.locator(".ask-button"), largura = (width) => p.setViewportSize({ width, height: 800 });
-    await papel.evaluate((e) => e.scrollTo(0, 0));
-    await confere("lista", "1440"); await otto.click(); await confere("traços", "1440 com o Otto"); await otto.click(); await confere("lista", "1440 de novo");
-    for (const [w, forma] of [[1920, "lista"], [1240, "lista"], [1176, "lista"], [1175, "traços"], [1000, "traços"], [760, "traços"], [759, "nada"]]) { await largura(w); await confere(forma, String(w)); }
+    await largura(1440); await papel.evaluate((e) => e.scrollTo(0, 0));
+    await confere(true, "1440"); await otto.click(); await confere(true, "1440 com o Otto"); await passar(); await sair("com o Otto"); await otto.click(); await confere(true, "1440 de novo");
+    for (const [w, tem] of [[1920, true], [1240, true], [1000, true], [800, true], [770, false]]) { await largura(w); await confere(tem, String(w)); }
     // Onde se está lendo.
-    await largura(1440); const atual = lista.locator("[aria-current]"), esta = (t) => p.waitForFunction((t) => (document.querySelector(".doc-outline [aria-current]")?.textContent ?? "") === t, t);
-    await esta(""); const alto = await papel.boundingBox();
-    await itens.nth(3).click(); await esta(titulos[2]); await p.waitForTimeout(900);
-    const topo = (t) => p.locator(".bn-editor h2", { hasText: t }).boundingBox().then((b) => b.y - alto.y);
-    assert.ok((await topo(titulos[2])) >= 0 && (await topo(titulos[2])) < 90, `o título escolhido para no alto: ${await topo(titulos[2])}`);
-    await itens.nth(5).click(); await p.waitForTimeout(900); await esta("Curto"); assert.equal(await atual.count(), 1, "o fim da página não troca o escolhido");
-    await p.mouse.move(720, 500); await p.mouse.wheel(0, -20000); await esta(""); await p.mouse.wheel(0, 20000); await esta("Fim");
+    await largura(1440); const atual = lista.locator("[aria-current]");
+    const esta = (n) => p.waitForFunction((n) => { const l = [...document.querySelectorAll(".doc-outline-bars i")]; return l.filter((i) => i.dataset.on === "true").length === 1 && l.at(n).dataset.on === "true"; }, n);
+    await esta(0); const alto = await papel.boundingBox();
+    await passar(); await itens.nth(3).click(); await esta(3); await p.waitForTimeout(900);
+    assert.equal(await atual.textContent(), titulos[2]);
+    const topo = await p.locator(".bn-editor h2", { hasText: titulos[2] }).boundingBox().then((b) => b.y - alto.y);
+    assert.ok(topo >= 0 && topo < 90, `o título escolhido para no alto: ${topo}`);
+    await itens.nth(5).click(); await p.waitForTimeout(900); await esta(5); await sair("depois do clique"); await esta(5);
+    await p.mouse.wheel(0, -20000); await esta(0); await p.mouse.wheel(0, 20000); await esta(6);
     // Ir a um título não tira o cursor de onde se escreve.
-    await p.locator(".bn-editor h2", { hasText: "Fim" }).click(); await k.press("End"); await itens.first().click(); await p.waitForTimeout(700); await k.type("!"); await p.waitForFunction(() => [...document.querySelectorAll(".doc-outline-list button")].at(-1).textContent === "Fim!");
-    // Traços: o mouse e o Tab abrem a lista; sem eles ela não atrapalha o texto.
-    await largura(1000); await p.mouse.move(600, 500); await p.waitForTimeout(500);
-    const vista = () => lista.evaluate((e) => [getComputedStyle(e).opacity, getComputedStyle(e).pointerEvents]);
-    assert.deepEqual(await vista(), ["0", "none"]); await p.mouse.move(20, alto.y + 90); await p.waitForTimeout(400); assert.deepEqual(await vista(), ["1", "auto"], "abre com o mouse");
-    await itens.nth(2).click(); await esta(titulos[1]); await p.mouse.move(700, 600); await p.waitForTimeout(500); assert.deepEqual(await vista(), ["0", "none"], "fecha ao sair, mesmo depois do clique");
-    await p.locator(".studio-bar button").last().focus(); await k.press("Tab"); await p.waitForTimeout(400); assert.deepEqual(await vista(), ["1", "auto"], "abre com o Tab"); await k.press("Tab"); await k.press("Enter"); await esta("Detalhe"); await k.press("Escape"); await p.waitForTimeout(400); assert.deepEqual(await vista(), ["0", "none"], "Esc fecha");
-    // Muitos títulos cabem na tela, nas duas formas.
-    await p.locator(".bn-editor p").last().click(); await k.press("Control+End"); await colar(p, "\n\n" + Array.from({ length: 80 }, (_, i) => `## Item ${i + 1}\n\nPouco.`).join("\n\n")); await itens.nth(80).waitFor({ state: "attached" });
-    for (const w of [1000, 1440]) { await largura(w); await p.waitForTimeout(300); const b = await p.locator(".doc-outline").boundingBox(); assert.ok(b.y + b.height <= 800, `${w}: cabe na altura ${JSON.stringify(b)}`); }
-    await itens.nth(40).click(); await p.waitForTimeout(900);
-    assert.ok(await atual.evaluate((e) => { const i = e.getBoundingClientRect(), l = e.parentElement.getBoundingClientRect(); return i.top >= l.top && i.bottom <= l.bottom; }), "o item atual está à vista");
+    await p.locator(".bn-editor h2", { hasText: "Fim" }).click(); await k.press("End"); await passar(); await itens.first().click(); await p.waitForTimeout(700); await k.type("!"); await p.waitForFunction(() => [...document.querySelectorAll(".doc-outline-list button")].at(-1).textContent === "Fim!");
+    await sair("depois de escrever");
+    // Teclado: as barras são um botão; a lista abre no título atual e Esc volta.
+    await papel.evaluate((e) => e.scrollTo(0, 0)); await esta(0); await barras.focus(); await fechada("só com o foco");
+    await k.press("Enter"); await lista.waitFor(); assert.ok(await atual.evaluate((e) => e === document.activeElement), "o foco entra no título atual");
+    await k.press("Tab"); await k.press("Enter"); await esta(1); await k.press("Escape"); await fechada("Esc"); assert.ok(await barras.evaluate((e) => e === document.activeElement), "o foco volta às barras");
+    await k.press("Enter"); await lista.waitFor(); await p.locator(".studio-bar button").first().focus(); await fechada("o foco saiu");
+    // Dedo: um toque abre, outro escolhe e fecha; tocar fora também fecha.
+    const t = await abrir("ana", new URL(p.url()).searchParams.get("quadro"), { viewport: { width: 1024, height: 768 }, hasTouch: true }); await pronto(t);
+    const nomes = t.locator(".doc-outline-list"); await t.locator(".doc-outline-bars").tap(); await nomes.waitFor(); await nomes.getByRole("button").nth(3).tap(); await nomes.waitFor({ state: "detached" });
+    await t.waitForFunction(() => document.querySelectorAll(".doc-outline-bars i")[3].dataset.on === "true"); await t.locator(".doc-outline-bars").tap(); await nomes.waitFor(); await t.touchscreen.tap(300, 500); await nomes.waitFor({ state: "detached" });
+    await t.context().close();
+    // Muitos títulos cabem na tela, fechado e aberto.
+    await p.locator(".bn-editor p").last().click(); await k.press("Control+End"); await colar(p, "\n\n" + Array.from({ length: 80 }, (_, i) => `## Item ${i + 1}\n\nPouco.`).join("\n\n")); await riscos.nth(80).waitFor({ state: "attached" });
+    const cabe = async (l) => { const b = await l.boundingBox(); assert.ok(b.y >= 60 && b.y + b.height <= 800, `cabe na altura ${JSON.stringify(b)}`); };
+    await cabe(barras); await passar(); await cabe(lista); await itens.nth(40).click(); await p.waitForTimeout(900); await sair("lista comprida"); await passar();
+    assert.ok(await atual.evaluate((e) => { const i = e.getBoundingClientRect(), l = e.parentElement.getBoundingClientRect(); return e.textContent && i.top >= l.top && i.bottom <= l.bottom; }), "abre com o título atual à vista");
   },
   /** Seleção pela margem: o Kanban sai junto com o texto, com Delete e com Backspace. */
   async apagar() {

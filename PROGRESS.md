@@ -484,3 +484,13 @@ Safari, Firefox e tablet físico. Nada publicado.
 Tipos, lint, build e testes unitários. No Chrome, com Auth, Storage e Realtime substitutos: os 16 percursos de `scripts/test-estudio.mjs` (novo: `perguntar`, em 1440, 1100 e 390px) e os 6 de `scripts/test-ao-vivo.mjs`. Não verificado: Safari, Firefox e celular físico.
 
 Publicado pela `main` junto com o índice do documento, com autorização do usuário. Sem migration.
+
+## Índice do documento só em barras (31/12/2026)
+
+- A lista de nomes ficava fixa em cinza na margem esquerda, como uma sobra de texto na página. Saiu: agora são sempre barras, na borda direita e no meio da altura.
+- Os nomes aparecem só com o mouse em cima, com toque ou com Enter nas barras. Fechada, a lista não existe na página.
+- Cada nome ocupa uma linha; o cortado aparece inteiro na dica. A lista abre no título que se está lendo.
+
+### Verificado localmente
+
+No Chrome, com o banco local: os 13 percursos de `scripts/test-documento.mjs` (`indice` refeito: seis larguras, com e sem o Otto, mouse, teclado, toque em 1024px e mais de 80 títulos) e `documento`, `historico`, `link`, `camadas` e `celular` de `scripts/test-estudio.mjs`. Tipos, lint, build e testes unitários. Não verificado: Safari, Firefox e tablet físico.

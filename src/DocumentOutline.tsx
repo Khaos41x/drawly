@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export type OutlineItem = { id: string; text: string; level: number };
 
@@ -12,9 +12,9 @@ const HANDS = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * The headings of the document. How it looks depends on the room beside the
- * text, never on the window: with room it is a list; without it, a few strokes
- * that open the same list over the page (see "Outline" in document.css).
+ * The headings of the document: one bar each, at the right edge of the page.
+ * The names only exist while the list is open, so nothing of them can linger
+ * on the page (see "Outline" in document.css).
  */
 export function DocumentOutline({
   items,
@@ -29,13 +29,12 @@ export function DocumentOutline({
   layout: number;
 }) {
   const [active, setActive] = useState<string | null>(null);
-  const list = useRef<HTMLDivElement>(null);
-  // Only matters while the strokes are there: the list is over the page.
   const [open, setOpen] = useState(false);
   const nav = useRef<HTMLElement>(null);
-  const strokes = useRef<HTMLDivElement>(null);
+  const bars = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const opening = useRef(false);
+  const byKeyboard = useRef(false);
   // The last headings may never reach the top: a chosen one stays marked until
   // the person scrolls.
   const chosen = useRef(false);
@@ -60,6 +59,7 @@ export function DocumentOutline({
       const line = root.scrollTop + READING;
       setActive(
         (atEnd ? places : places.filter(({ top }) => top <= line)).at(-1)?.id ??
+          places[0]?.id ??
           null,
       );
     };
@@ -80,6 +80,19 @@ export function DocumentOutline({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nodeOf only reads the page
   }, [items, layout, scroller]);
+
+  // The list opens where the reading is.
+  useLayoutEffect(() => {
+    const box = list.current;
+    if (!open || !box) return;
+    const item =
+      box.querySelector<HTMLElement>("[aria-current]") ??
+      box.querySelector<HTMLElement>("button")!;
+    box.scrollTop =
+      item.offsetTop - (box.clientHeight - item.offsetHeight) / 2;
+    if (byKeyboard.current) item.focus({ preventScroll: true });
+    byKeyboard.current = false;
+  }, [open]);
 
   // A long list follows the reading, without moving the page.
   useEffect(() => {
@@ -144,56 +157,63 @@ export function DocumentOutline({
         // A hand that slips out for a moment does not lose the list.
         onPointerLeave={(event) => {
           if (event.pointerType !== "mouse") return;
-          leaving.current = setTimeout(() => setOpen(false), 160);
-        }}
-        // The first touch only opens; it must not reach the item under it.
-        onPointerDownCapture={(event) => {
-          opening.current =
-            event.pointerType !== "mouse" &&
-            !open &&
-            !!strokes.current?.clientWidth;
-          if (opening.current) setOpen(true);
-        }}
-        onClickCapture={(event) => {
-          if (opening.current) event.stopPropagation();
-          opening.current = false;
+          leaving.current = setTimeout(() => {
+            if (!nav.current?.contains(document.activeElement)) setOpen(false);
+          }, 120);
         }}
         // The caret stays where the person was writing.
         onMouseDown={(event) => event.preventDefault()}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget))
+            setOpen(false);
+        }}
         onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
+          if (event.key !== "Escape" || !open) return;
+          event.stopPropagation();
+          bars.current?.focus();
           setOpen(false);
-          (document.activeElement as HTMLElement | null)?.blur();
         }}
       >
-        <div className="doc-outline-strokes" aria-hidden="true" ref={strokes}>
+        <button
+          type="button"
+          className="doc-outline-bars"
+          aria-label="Títulos do documento"
+          aria-expanded={open}
+          ref={bars}
+          onClick={(event) => {
+            byKeyboard.current = event.detail === 0;
+            setOpen(true);
+          }}
+        >
           {items.map(({ id, level }) => (
             <i key={id} data-depth={depth(level)} data-on={id === active} />
           ))}
-        </div>
-        <div className="doc-outline-list" ref={list}>
-          {items.map(({ id, text, level }) => (
-            <button
-              key={id}
-              type="button"
-              data-depth={depth(level)}
-              aria-current={id === active ? "location" : undefined}
-              onPointerEnter={({ currentTarget: item }) => {
-                const words = item.firstElementChild!;
-                item.title =
-                  words.scrollHeight > words.clientHeight ? text : "";
-              }}
-              onClick={({ nativeEvent }) => {
-                go(id);
-                // Under a finger the list would stay over the text.
-                if ((nativeEvent as PointerEvent).pointerType === "touch")
-                  setOpen(false);
-              }}
-            >
-              <span>{text}</span>
-            </button>
-          ))}
-        </div>
+        </button>
+        {open && (
+          <div className="doc-outline-list" ref={list}>
+            {items.map(({ id, text, level }) => (
+              <button
+                key={id}
+                type="button"
+                data-depth={depth(level)}
+                aria-current={id === active ? "location" : undefined}
+                onPointerEnter={({ currentTarget: item }) => {
+                  const words = item.firstElementChild!;
+                  item.title =
+                    words.scrollWidth > words.clientWidth ? text : "";
+                }}
+                onClick={({ nativeEvent }) => {
+                  go(id);
+                  // Under a finger the list would stay over the text.
+                  if ((nativeEvent as PointerEvent).pointerType === "touch")
+                    setOpen(false);
+                }}
+              >
+                <span>{text}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </nav>
     </div>
   );

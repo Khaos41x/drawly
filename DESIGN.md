@@ -8,7 +8,7 @@ Desenhos próprios (`public/identidade`, gerados por `scripts/exportar-identidad
 
 Quadro: os modos (Documento, Lado a lado, Quadro) ficam à esquerda, junto do Voltar; as ferramentas de desenho, sozinhas no centro; pessoas, comentários, Compartilhar e IA, à direita. O que se usa pouco fica no Mais e no botão de inserir. Lado a lado não tem moldura: mesmo fundo e uma linha quase invisível.
 
-Índice do documento (`src/DocumentOutline.tsx`): mede o espaço ao lado do texto, nunca a janela, porque o Otto e o quadro dividem a tela. Com 1176px ou mais é uma lista na margem; de 760px a 1175px vira traços, um por título, que abrem a mesma lista por cima da página (mouse, toque ou Tab); abaixo disso some. Nunca encosta no texto nem na alça dos blocos. Onde se está lendo fica em preto, o resto em cinza; sem azul e sem negrito, que mudaria a largura das linhas.
+Índice do documento (`src/DocumentOutline.tsx`): sempre barras na borda direita, no meio da altura, uma por título; nunca texto fixo na página. Os nomes só existem enquanto a lista está aberta (mouse em cima, toque, ou Enter nas barras) e somem de uma vez, sem esmaecer. Mede o espaço do documento, nunca a janela, porque o Otto e o quadro dividem a tela: abaixo de 780px as barras encostariam no texto ou nas conversas, então somem. Onde se está lendo: barra em preto, nome em azul.
 
 Página do link (`/v/código`, `src/PublicPage.tsx`): quem mostrou, título com o traço, texto e desenho no mesmo papel, "Feito com Drawly" embaixo. Sem barra de ferramentas e sem pedir conta.
 

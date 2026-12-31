@@ -93,12 +93,8 @@
   color: var(--muted);
   font-size: 17px;
 }
-/* Outline. It measures the room beside the text, not the window: panels open
-   and close, and the page can share the screen with the board.
-     1176px or more  the list, in the margin
-     760px or more   strokes; the list opens over the page
-     less            nothing: only the text and its handle fit
-   The numbers leave the column, the handle of the blocks (48px) and some air. */
+/* Outline: bars at the right edge; the names only under the mouse. It measures
+   the room of the page, not the window: Otto and the board share the screen. */
 .doc-outline-room {
   position: sticky;
   z-index: 4;
@@ -107,26 +103,49 @@
   container-type: inline-size;
 }
 .doc-outline {
-  --row: 28px;
   position: absolute;
-  top: 72px;
-  left: 0;
+  /* The middle of the page, below the bar of the studio. */
+  top: calc(50dvh - 30px);
+  right: 0;
   display: none;
+  translate: 0 -50%;
 }
-.doc-outline-strokes {
+/* From here on the bars are clear of the text and of the conversations. */
+@container (min-width: 780px) {
+  .doc-outline {
+    display: block;
+  }
+}
+.doc-outline .doc-outline-bars {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  width: 40px;
+  min-height: 0;
   max-height: calc(100dvh - 220px);
-  padding: 8px 4px 8px 12px;
+  padding: 8px 12px 8px 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: default;
 }
-/* Many headings: the strokes get closer instead of leaving the screen. */
-.doc-outline-strokes i {
-  flex: 0 1 12px;
+.doc-outline .doc-outline-bars:active {
+  scale: 1;
+}
+.doc-outline-bars:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+/* Many headings: the bars get closer instead of leaving the screen. */
+.doc-outline-bars i {
+  flex: 0 1 14px;
   min-height: 3px;
   display: flex;
   align-items: center;
 }
-.doc-outline-strokes i::before {
+.doc-outline-bars i::before {
   content: "";
   width: 16px;
   height: 2px;
@@ -134,51 +153,56 @@
   background: var(--scroll);
   transition: background-color 150ms;
 }
-.doc-outline-strokes i[data-depth="1"]::before {
-  width: 11px;
+.doc-outline-bars i[data-depth="1"]::before {
+  width: 12px;
 }
-.doc-outline-strokes i[data-depth="2"]::before {
-  width: 7px;
+.doc-outline-bars i[data-depth="2"]::before {
+  width: 8px;
 }
-.doc-outline-strokes i[data-on="true"]::before {
+.doc-outline-bars i[data-on="true"]::before {
   background: var(--ink);
 }
+.doc-outline[data-open="true"] .doc-outline-bars i {
+  visibility: hidden;
+}
+/* It takes the place of the bars and leaves at once, with no fading text. */
 .doc-outline-list {
-  position: relative;
-  max-height: calc(100dvh - 220px);
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 240px;
+  max-height: min(448px, 100dvh - 180px);
+  padding: 8px;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-.doc-outline-list::-webkit-scrollbar {
-  display: none;
+  border-radius: var(--doc-radius);
+  background: var(--panel);
+  box-shadow: var(--doc-float);
+  translate: 0 -50%;
+  animation: doc-appear 120ms;
 }
 .doc-outline-list button {
   display: block;
   width: 100%;
-  min-height: var(--row);
-  padding: 5px 8px;
+  min-height: 0;
+  padding: 4px 8px;
   border: 0;
   border-radius: 6px;
-  background: transparent;
+  background: none;
   color: var(--muted);
   font-size: 13px;
   font-weight: 400;
-  line-height: 18px;
+  line-height: 20px;
   text-align: left;
-  white-space: normal;
 }
 .doc-outline-list button:active {
   scale: 1;
 }
 .doc-outline-list button > span {
-  display: -webkit-box;
+  display: block;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  text-wrap: pretty;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .doc-outline-list button[data-depth="1"] {
   padding-left: 20px;
@@ -186,78 +210,16 @@
 .doc-outline-list button[data-depth="2"] {
   padding-left: 32px;
 }
-.doc-outline-list button:is(:hover, [aria-current]) {
+.doc-outline-list button:hover {
+  background: var(--tint);
   color: var(--ink);
+}
+.doc-outline-list button[aria-current] {
+  color: var(--accent);
 }
 .doc-outline-list button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
-}
-@container (min-width: 760px) {
-  .doc-outline {
-    display: block;
-  }
-  /* The same list, on a card. Hidden, it can still be reached by Tab. */
-  .doc-outline-list {
-    position: absolute;
-    top: 0;
-    left: 8px;
-    width: 296px;
-    padding: 6px;
-    border-radius: var(--doc-radius);
-    background: var(--panel);
-    box-shadow: var(--doc-float);
-    opacity: 0;
-    translate: -6px 0;
-    pointer-events: none;
-    transition:
-      opacity 120ms,
-      translate 120ms;
-  }
-  .doc-outline:is([data-open="true"], :has(:focus-visible)) .doc-outline-list {
-    opacity: 1;
-    translate: 0;
-    pointer-events: auto;
-    transition:
-      opacity 160ms 60ms,
-      translate 200ms 60ms var(--doc-out);
-  }
-  .doc-outline-list button:is(:hover, [aria-current]) {
-    background: var(--tint);
-  }
-  .doc-outline-list button[aria-current]:not(:hover) {
-    background: var(--subtle);
-  }
-}
-/* The names of who wrote each part use the same margin. */
-@container (max-width: 959px) {
-  .doc-scroll.authors .doc-outline {
-    display: none;
-  }
-}
-@container (min-width: 1176px) {
-  .doc-scroll:not(.authors) .doc-outline {
-    left: 24px;
-    width: min(280px, 50cqw - 388px);
-  }
-  .doc-scroll:not(.authors) .doc-outline-strokes {
-    display: none;
-  }
-  .doc-scroll:not(.authors) .doc-outline .doc-outline-list {
-    position: relative;
-    left: 0;
-    width: auto;
-    padding: 0;
-    background: none;
-    box-shadow: none;
-    opacity: 1;
-    translate: 0;
-    pointer-events: auto;
-    transition: none;
-  }
-  .doc-scroll:not(.authors) .doc-outline .doc-outline-list button {
-    background: none;
-  }
 }
 .studio.phone .doc-outline-room {
   display: none;
