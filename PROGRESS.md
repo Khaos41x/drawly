@@ -473,3 +473,14 @@ No Chrome, com o banco local: percurso novo `indice` em `scripts/test-documento.
 ### Não verificado
 
 Safari, Firefox e tablet físico. Nada publicado.
+
+## Interruptor "Perguntar antes de mudar o quadro" (31/12/2026)
+
+- O nome e a explicação saíam colados na mesma linha. Agora a explicação fica embaixo.
+- Ligar ou desligar trocava um texto por outro de tamanho diferente: a linha mudava de altura, a página rolava 6px e o botão andava 5px. Os dois textos agora ocupam o mesmo lugar e nada se move.
+
+### Verificado localmente
+
+Tipos, lint, build e testes unitários. No Chrome, com Auth, Storage e Realtime substitutos: os 16 percursos de `scripts/test-estudio.mjs` (novo: `perguntar`, em 1440, 1100 e 390px) e os 6 de `scripts/test-ao-vivo.mjs`. Não verificado: Safari, Firefox e celular físico.
+
+Publicado pela `main` junto com o índice do documento, com autorização do usuário. Sem migration.

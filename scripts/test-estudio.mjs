@@ -290,6 +290,36 @@ const partes = {
     await ana.waitForTimeout(1200);
     await ana.screenshot({ path: "outputs/estudio-busca-destino.png" });
   },
+  // Ligar ou desligar "Perguntar antes" não pode mexer em nada em volta.
+  async perguntar() {
+    for (const width of [1440, 1100, 390]) {
+      const ana = await entrar("ana", { viewport: { width, height: 700 } });
+      await ana.goto(SITE);
+      if (width < 768) await botao(ana, "Lugares").click();
+      await ana.getByRole("button", { name: /^Otto/ }).first().click();
+      const chave = ana.getByRole("switch", { name: /^Perguntar antes de mudar o quadro/ });
+      await ana.locator(".ai-past .ai-history, .ai-past .ai-note:not(:text('Abrindo'))").first().waitFor();
+      await chave.scrollIntoViewIfNeeded();
+      await ana.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      const lugar = () =>
+        ana.evaluate(() => {
+          const caixa = (s) => document.querySelector(s).getBoundingClientRect().toJSON();
+          return { rolagem: scrollY, altura: document.documentElement.scrollHeight, chave: caixa(".ai-ask input"), linha: caixa(".ai-ask"), conversas: caixa(".ai-past") };
+        });
+      const antes = await lugar();
+      for (const ligado of [false, true, false]) {
+        await chave.click();
+        assert.equal(await chave.isChecked(), ligado);
+        const texto = ana.locator(".ai-ask small:visible");
+        assert.match(await texto.innerText(), ligado ? /tracejada/ : /^Desligado/);
+        const [titulo, apoio] = [await ana.locator(".ai-ask strong").boundingBox(), await texto.boundingBox()];
+        assert.ok(apoio.y >= titulo.y + titulo.height, "a explicação fica embaixo do nome");
+        assert.deepEqual(await lugar(), antes, `algo andou em ${width}px`);
+      }
+      await ana.screenshot({ path: `outputs/perguntar-${width}.png` });
+      await ana.context().close();
+    }
+  },
   async ia(loja) {
     const ana = await entrar("ana");
     await abrir(ana, loja);

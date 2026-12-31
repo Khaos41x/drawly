@@ -41,11 +41,14 @@ export function AiPage({
       <label className="ai-ask">
         <span>
           <strong>Perguntar antes de mudar o quadro</strong>
-          <span>
-            {settings.ask
-              ? `O ${AI_NAME} mostra a ideia tracejada e você decide se fica`
-              : `Desligado: o ${AI_NAME} trabalha ao vivo na sua frente, e um clique desfaz`}
-          </span>
+          {/* Both texts share one cell, so switching never changes the height. */}
+          <small className={settings.ask ? "" : "off"}>
+            O {AI_NAME} mostra a ideia tracejada e você decide se fica
+          </small>
+          <small className={settings.ask ? "off" : ""}>
+            Desligado: o {AI_NAME} trabalha ao vivo na sua frente, e um clique
+            desfaz
+          </small>
         </span>
         <input
           type="checkbox"

@@ -2887,6 +2887,26 @@ button.doc-people:hover {
   padding: 24px 0;
   cursor: pointer;
 }
+.ai-ask > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  row-gap: 4px;
+}
+.ai-ask strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.ai-ask small {
+  grid-area: 2 / 1;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.ai-ask small.off {
+  visibility: hidden;
+}
 input[role="switch"] {
   appearance: none;
   flex: none;
