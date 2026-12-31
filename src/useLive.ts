@@ -13,6 +13,8 @@ import {
 } from "./lib/ai";
 import { mergeProposal } from "./lib/aiScene";
 import { freeSpot, putElements, showElements } from "./lib/diagramScene";
+import { calm, Stage } from "./lib/stage";
+import { waitsOf, type Task } from "./lib/swarm";
 import { DocWriter, type Run } from "./lib/docWriter";
 import { filesOf } from "./lib/icons";
 import {
@@ -24,7 +26,9 @@ import {
 import {
   drawingBetween,
   groupsOf,
+  isUnnamed,
   kanbanBack,
+  nameFor,
   noDrawing,
   stepDrawing,
   type Drawing,
@@ -38,14 +42,7 @@ const nothing: Proposal = {
   documento: "",
 };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Where Otto's cursor is, and the outline of what he is about to draw. */
-export interface Hand {
-  x: number;
-  y: number;
-  sketch: Sketch[];
-}
 /** What Otto did in one request, and the way back. */
 export interface Done {
   id: string;
@@ -113,17 +110,22 @@ export function useLive({
   api,
   board,
   title,
+  fast,
   show,
   rename,
 }: {
   api: ExcalidrawImperativeAPI | null;
   board: string;
   title: string;
+  /** Several hands at the same time. */
+  fast: boolean;
   /** Opens the part of the screen where the work appears. */
   show: (part: "documento" | "quadro") => void;
   rename?: (title: string) => void;
 }) {
-  const [hand, setHand] = useState<Hand | null>(null);
+  /** The outline of what Otto is about to draw; null while he rests. */
+  const [sketch, setSketch] = useState<Sketch[] | null>(null);
+  const [stage] = useState(() => new Stage());
   const [writer, setWriter] = useState<DocWriter | null>(null);
   const [done, setDone] = useState<Done[]>([]);
   /** Just finished: the way back stays at hand for a moment. */
@@ -133,9 +135,9 @@ export function useLive({
   const touched = useRef(0);
   const writing = useRef<DocWriter | null>(null);
   const memory = `drawly-ia-feito:${board}`;
-  const latest = useRef({ title, show, rename });
+  const latest = useRef({ title, fast, show, rename });
   useEffect(() => {
-    latest.current = { title, show, rename };
+    latest.current = { title, fast, show, rename };
   });
   useEffect(() => {
     let alive = true;
@@ -189,20 +191,60 @@ export function useLive({
             antes.text !== elemento.text),
       );
       const quiet = step.mudar.filter((change) => !visible.includes(change));
-      const parts: Drawing[] = [
-        ...(step.apagar.length
-          ? [{ ...noDrawing, apagar: step.apagar, apagados: step.apagados }]
-          : []),
-        ...visible.map((change) => ({ ...noDrawing, mudar: [change] })),
-        ...groupsOf(step.adicionar).map((adicionar) => ({
-          ...noDrawing,
-          adicionar,
+      const enter = (part: Partial<Drawing>, undo: "step" | "later") =>
+        putElements(
+          api,
+          mergeProposal(
+            api.getSceneElementsIncludingDeleted(),
+            { ...noDrawing, ...part },
+            step.adicionar,
+          ),
+          { undo, below: all.fundo },
+        );
+      const gone = groupsOf(step.apagados!);
+      const moved = groupsOf(visible.map((change) => change.elemento));
+      // The title opens the page, and then what goes behind everything.
+      const rank = (group: ExcalidrawElement[]) =>
+        group.some((item) => item.type === "text" && item.fontSize >= 36)
+          ? 0
+          : group.some((item) => all.fundo?.includes(item.id))
+            ? 1
+            : 2;
+      const made = groupsOf(step.adicionar).toSorted(
+        (a, b) => rank(a) - rank(b),
+      );
+      if (!gone.length && !moved.length && !made.length && !quiet.length)
+        return;
+      const before = new Map(visible.map((item) => [item.elemento.id, item]));
+      const waits = waitsOf([...gone, ...moved, ...made]);
+      const tasks: Task[] = [
+        ...gone.map((elements) => ({
+          elements,
+          way: "erase" as const,
+          commit: () =>
+            enter(
+              { apagar: elements.map(({ id }) => id), apagados: elements },
+              "later",
+            ),
         })),
-        // Links come after both ends exist.
-        ...(quiet.length ? [{ ...noDrawing, mudar: quiet }] : []),
-      ];
-      if (!parts.length) return;
-      api.addFiles(await filesOf(step.adicionar));
+        ...moved.map((elements) => ({
+          elements,
+          way: "move" as const,
+          from: elements.map(({ id }) => before.get(id)!.antes),
+          commit: () =>
+            enter(
+              { mudar: elements.map(({ id }) => before.get(id)!) },
+              "later",
+            ),
+        })),
+        ...made.map((elements) => ({
+          elements,
+          way: "draw" as const,
+          commit: () => enter({ adicionar: elements }, "later"),
+        })),
+      ].map((task, index) => ({ ...task, after: waits[index] }));
+      const pictures = await filesOf(step.adicionar);
+      api.addFiles(pictures);
       const seen = [
         ...step.apagados!,
         ...visible.map((change) => change.elemento),
@@ -220,37 +262,14 @@ export function useLive({
         ]);
         await sleep(calm() ? 0 : 350);
       }
-      const pause = Math.min(240, Math.max(50, 2200 / parts.length));
-      for (const part of parts) {
-        const elements = mergeProposal(
-          api.getSceneElementsIncludingDeleted(),
-          part,
-          step.adicionar,
-        );
-        const pieces = [
-          ...part.apagados!,
-          ...part.mudar.map((change) => change.elemento),
-          ...part.adicionar,
-        ];
-        const moves = part.mudar !== quiet;
-        if (moves) {
-          const { right, bottom } = boxOf(pieces);
-          setHand((old) => ({
-            x: right,
-            y: bottom,
-            sketch: old?.sketch ?? [],
-          }));
-          if (!calm()) await sleep(pause / 2);
-        }
-        if (elements.length)
-          putElements(api, elements, {
-            undo: part === parts.at(-1) ? "step" : "later",
-            below: all.fundo,
-          });
-        if (moves && !calm()) await sleep(pause / 2);
-      }
+      await stage.perform(tasks, {
+        fast: latest.current.fast,
+        files: [...Object.values(api.getFiles()), ...pictures],
+      });
+      // Links come after both ends exist, and close everything as one step.
+      enter({ mudar: quiet }, "step");
     },
-    [api],
+    [api, stage],
   );
 
   const advance = useCallback(
@@ -273,7 +292,7 @@ export function useLive({
         done.kanbans.push(made.id);
         if (placed.adicionar.length) {
           const { right, bottom } = boxOf(placed.adicionar);
-          setHand({ x: right, y: bottom, sketch: [] });
+          stage.point({ x: right, y: bottom });
         }
         job.last = { ...job.last, kanbans: [...job.last.kanbans, kanban] };
       }
@@ -302,12 +321,12 @@ export function useLive({
         apagados: next.apagados,
       };
     },
-    [api, board, draw],
+    [api, board, draw, stage],
   );
 
   /** One more part of the work arrived. */
   const play = useCallback(
-    (id: string, proposal: Proposal, final = false) => {
+    (id: string, proposal: Proposal, final = false, seen = false) => {
       if (!api) return line.current;
       const old = jobs.current.get(id);
       if (
@@ -320,6 +339,12 @@ export function useLive({
       const scene = api.getSceneElements();
       const next = {
         ...proposal,
+        // Nobody's work stays without a name.
+        titulo:
+          proposal.titulo ??
+          (final && isUnnamed(latest.current.title)
+            ? nameFor(proposal)
+            : undefined),
         apagados:
           proposal.apagados ??
           scene.filter((element) => proposal.apagar.includes(element.id)),
@@ -370,9 +395,10 @@ export function useLive({
       if (next.mao) {
         const sketch = next.mao.esboco;
         const place = placeOf(sketch);
+        setSketch(sketch);
         if (place) {
           const { right, bottom } = place.last;
-          setHand({ x: right, y: bottom, sketch });
+          stage.point({ x: right, y: bottom });
           if (!inView(api, place) && Date.now() - touched.current > 4000)
             api.setViewport({
               target: {
@@ -383,31 +409,34 @@ export function useLive({
               },
               fit: "scale-down",
               animation: !calm(),
-              offsets: { top: 90, bottom: 70, left: 40, right: 40 },
+              offsets: { top: 124, bottom: 80, left: 40, right: 40 },
             });
-        } else {
-          const { x, y } = freeSpot(scene);
-          setHand((old) => ({ ...(old ?? { x: x + 60, y: y - 60 }), sketch }));
-        }
-      } else setHand((old) => old && { ...old, sketch: [] });
+        } else if (!sketch.length) stage.rest(freeSpot(scene));
+      } else setSketch((old) => old && []);
+      // What was already seen in the preview enters at once.
       line.current = line.current
         .catch(() => undefined)
-        .then(() => advance(job, final))
+        .then(() => {
+          const work = advance(job, final);
+          return seen ? stage.rush(work).then(() => work) : work;
+        })
         .catch((cause: unknown) => {
-          setHand(null);
+          setSketch(null);
+          void stage.leave();
           throw cause;
         });
       line.current.catch(() => undefined);
       return line.current;
     },
-    [api, advance],
+    [api, advance, stage],
   );
   /** Everything arrived: waits for the last piece and keeps the way back. */
   const finish = useCallback(
     async (id: string) => {
       const job = jobs.current.get(id);
       if (!job) return;
-      await line.current.catch(() => undefined);
+      // Stopped in the middle: what already arrived does not make anyone wait.
+      await stage.rush(line.current);
       if (job.done.runs.length) {
         latest.current.show("documento");
         await writing.current?.finish();
@@ -422,14 +451,15 @@ export function useLive({
       if (api && stayed?.length && Date.now() - touched.current > 4000)
         showElements(api, stayed);
       jobs.current.delete(id);
-      setHand(null);
+      setSketch(null);
+      await stage.leave();
       setWriter(null);
       if (!job.done.words) return;
       remember((list) => [...list, job.done]);
       setRecent(id);
       setTimeout(() => setRecent((now) => (now === id ? "" : now)), 10_000);
     },
-    [api, remember],
+    [api, remember, stage],
   );
   const undo = useCallback(
     async (id: string) => {
@@ -465,5 +495,5 @@ export function useLive({
     },
     [api, done, remember],
   );
-  return { hand, writer, done, recent, play, finish, undo };
+  return { stage, sketch, writer, done, recent, play, finish, undo };
 }

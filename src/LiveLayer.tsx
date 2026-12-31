@@ -1,40 +1,55 @@
-import { MousePointer2 } from "lucide-react";
-import { AI_NAME, type Sketch } from "./lib/ai";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import type { Sketch } from "./lib/ai";
+import type { Stage } from "./lib/stage";
 import { useStudio } from "./studioContext";
 import { useView } from "./useView";
-import type { Hand } from "./useLive";
 
-/** Otto's hand on the board: his cursor, and what he is about to draw. */
-export function LiveLayer({ hand }: { hand: Hand | null }) {
-  const { api } = useStudio();
+/** The place over the board where the hands of a stage work. */
+export function StageView({
+  stage,
+  children,
+}: {
+  stage: Stage;
+  children?: ReactNode;
+}) {
+  const { api, theme } = useStudio();
   const view = useView(api);
-  if (!hand || !api) return null;
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => stage.mount(host.current!), [stage]);
+  useEffect(() => stage.prepare(api, theme), [stage, api, theme]);
+  return (
+    <div
+      className="live-scene"
+      style={
+        {
+          transform: `scale(${view.zoom}) translate(${view.x}px, ${view.y}px)`,
+          "--unzoom": 1 / view.zoom,
+        } as CSSProperties
+      }
+    >
+      {children}
+      <div ref={host} />
+    </div>
+  );
+}
+
+/** Otto's hands on the board, and the outline of what he is about to draw. */
+export function LiveLayer({
+  stage,
+  sketch,
+}: {
+  stage: Stage;
+  sketch: Sketch[] | null;
+}) {
   return (
     <div className="proposal-layer" aria-hidden="true">
-      <div
-        className="live-scene"
-        style={{
-          transform: `scale(${view.zoom}) translate(${view.x}px, ${view.y}px)`,
-        }}
-      >
+      <StageView stage={stage}>
         <svg className="live-sketch">
-          {hand.sketch.map((item, index) => (
-            <Outline key={index} item={item} all={hand.sketch} />
+          {sketch?.map((item, index) => (
+            <Outline key={index} item={item} all={sketch} />
           ))}
         </svg>
-        <span
-          className="live-cursor"
-          style={{ transform: `translate(${hand.x}px, ${hand.y}px)` }}
-        >
-          <span
-            className="proposal-cursor"
-            style={{ transform: `scale(${1 / view.zoom})` }}
-          >
-            <MousePointer2 size={18} fill="currentColor" />
-            <b>{AI_NAME}</b>
-          </span>
-        </span>
-      </div>
+      </StageView>
     </div>
   );
 }

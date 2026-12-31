@@ -1,16 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { exportScene, getCommonBounds } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
-import { MousePointer2 } from "lucide-react";
 import { AI_NAME, describe, seen, type AiRequest } from "./lib/ai";
 import { filesOf } from "./lib/icons";
 import { showElements } from "./lib/diagramScene";
+import { groupsOf } from "./lib/live";
+import { Stage } from "./lib/stage";
+import { waitsOf } from "./lib/swarm";
+import { StageView } from "./LiveLayer";
 import { useView } from "./useView";
 import type { Ai } from "./useAi";
 import { useStudio, type Studio } from "./studioContext";
 
 type Shown = Parameters<typeof exportScene>[0]["data"]["elements"];
 const padding = 12;
+/** An idea that has been waiting for long is not drawn again. */
+const fresh = 10 * 60_000;
+/** What was already drawn in this tab, by request. */
+const drawn = new Map<string, Set<string>>();
 
 const piecesOf = (api: Studio["api"]) =>
   new Map(
@@ -21,22 +28,41 @@ const piecesOf = (api: Studio["api"]) =>
 export function ProposalLayer({
   waiting: request,
   still = false,
+  fast = false,
 }: {
   waiting: AiRequest | null;
   /** Someone else is moving the camera. */
   still?: boolean;
+  /** Several hands at the same time. */
+  fast?: boolean;
 }) {
   return request?.proposta ? (
-    <Proposed key={request.id} request={request} still={still} />
+    <Proposed key={request.id} request={request} still={still} fast={fast} />
   ) : null;
 }
 
-function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
+function Proposed({
+  request,
+  still,
+  fast,
+}: {
+  request: AiRequest;
+  still: boolean;
+  fast: boolean;
+}) {
   const { api, theme } = useStudio();
   const proposal = request.proposta!;
   const view = useView(api);
   const holder = useRef<HTMLDivElement>(null);
+  const [stage] = useState(
+    () => new Stage(request.id === "github" ? "GitHub" : undefined),
+  );
   const [box, setBox] = useState<number[] | null>(null);
+  const line = useRef<Promise<void>>(Promise.resolve());
+  const how = useRef({ fast, still });
+  useEffect(() => {
+    how.current = { fast, still };
+  });
   const [current, setCurrent] = useState(() => piecesOf(api));
   // A page that opens with an idea waiting gets here before its drawing.
   useEffect(() => {
@@ -75,38 +101,68 @@ function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
         : { strokeColor: "#2b6cff", strokeStyle: "dashed" }),
     })) as ExcalidrawElement[];
     let alive = true;
-    if (pieces.length) {
-      const [left, top, right, bottom] = getCommonBounds(pieces);
-      void filesOf(pieces)
-        .then((icons) =>
-          exportScene({
-            type: "svg",
-            data: {
-              elements: pieces as unknown as Shown,
-              files: Object.fromEntries(
-                [...Object.values(api.getFiles()), ...icons].map((file) => [
-                  file.id,
-                  file,
-                ]),
-              ),
-            },
-            config: { canvasBackgroundColor: false, theme, padding },
-          }),
-        )
-        .then((svg) => {
-          if (!alive) return;
-          holder.current?.replaceChildren(svg);
-          setBox([left, top, right, bottom]);
-          const { scrollX, scrollY, width, height, zoom } = api.getAppState();
-          // Clear of the toolbar on top and of the answer at the bottom.
-          const visible =
-            left > -scrollX + 20 / zoom.value &&
-            top > -scrollY + 100 / zoom.value &&
-            right < -scrollX + (width - 20) / zoom.value &&
-            bottom < -scrollY + (height - 140) / zoom.value;
-          if (!visible && !still) showElements(api, pieces);
+    const known = drawn.get(request.id) ?? new Set<string>();
+    const watched =
+      drawn.has(request.id) ||
+      Date.now() - Date.parse(request.criado_em) < fresh;
+    drawn.set(request.id, known);
+    const paint = async () => {
+      if (!alive) return;
+      const files = [
+        ...Object.values(api.getFiles()),
+        ...(await filesOf(pieces)),
+      ];
+      const shown = async (elements: ExcalidrawElement[]) => {
+        if (!elements.length) return holder.current?.replaceChildren();
+        const [left, top] = getCommonBounds(elements);
+        const svg = await exportScene({
+          type: "svg",
+          data: {
+            elements: elements as unknown as Shown,
+            files: Object.fromEntries(files.map((file) => [file.id, file])),
+          },
+          config: { canvasBackgroundColor: false, theme, padding },
         });
-    }
+        if (!alive) return;
+        holder.current?.replaceChildren(svg);
+        setBox([left, top]);
+      };
+      const [left, top, right, bottom] = getCommonBounds(pieces);
+      const { scrollX, scrollY, width, height, zoom } = api.getAppState();
+      // Clear of the toolbar on top and of the answer at the bottom.
+      const visible =
+        left > -scrollX + 20 / zoom.value &&
+        top > -scrollY + 100 / zoom.value &&
+        right < -scrollX + (width - 20) / zoom.value &&
+        bottom < -scrollY + (height - 140) / zoom.value;
+      const camera = !visible && !how.current.still;
+      if (camera) showElements(api, pieces);
+      const entering = groupsOf(
+        pieces.filter((element) => !known.has(element.id)),
+      );
+      const waits = waitsOf(entering);
+      await shown(pieces.filter((element) => known.has(element.id)));
+      if (camera && watched)
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      if (!alive) return;
+      if (watched)
+        await stage.perform(
+          entering.map((elements, index) => ({
+            elements,
+            way: "draw" as const,
+            after: waits[index],
+            commit: () => elements.forEach(({ id }) => known.add(id)),
+          })),
+          { fast: how.current.fast, files, keep: true },
+        );
+      else pieces.forEach(({ id }) => known.add(id));
+      if (!alive) return;
+      await shown(pieces);
+      stage.clear();
+      stage.point({ x: right, y: bottom });
+    };
+    if (pieces.length)
+      line.current = line.current.then(paint).catch(() => undefined);
     // The old version hides under the new one; what would leave steps back.
     api.setElementRenderOverrides(
       new Map<string, { opacity: number }>([
@@ -118,7 +174,7 @@ function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
       alive = false;
       api.setElementRenderOverrides(null);
     };
-  }, [api, theme, proposal, changed, current, still]);
+  }, [api, theme, proposal, changed, current, stage, request]);
   return (
     <div className="proposal-layer" aria-hidden="true">
       <div
@@ -152,17 +208,7 @@ function Proposed({ request, still }: { request: AiRequest; still: boolean }) {
           ))}
         </svg>
       )}
-      {box && (
-        <span
-          className="proposal-cursor"
-          style={{
-            transform: `translate(${(box[2] + view.x) * view.zoom - 10}px, ${(box[3] + view.y) * view.zoom + 6}px)`,
-          }}
-        >
-          <MousePointer2 size={18} fill="currentColor" />
-          <b>{request.id === "github" ? "GitHub" : AI_NAME}</b>
-        </span>
-      )}
+      <StageView stage={stage} />
     </div>
   );
 }

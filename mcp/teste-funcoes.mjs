@@ -102,6 +102,45 @@ test("diagrama: posiciona sem sobrepor e, ao atualizar, respeita o que a pessoa 
   await assert.rejects(usar("diagrama", { quadro: id, nome: "x", nos: [{ id: "a", texto: "A" }], ligacoes: [{ de: "a", para: "b" }] }), /Os ids são: a/);
 });
 
+test("diagrama sem título não mostra o nome interno", async () => {
+  const id = await novo("Nome interno");
+  await usar("diagrama", { quadro: id, nome: "system-design-x", nos: [{ id: "a", texto: "API" }] });
+  const textos = (await elementosDe(id)).map((e) => e.text);
+  assert.ok(textos.includes("System design x") && !textos.includes("system-design-x"));
+});
+
+test("diagrama: ícone dentro da caixa, pessoa com rosto, e tudo anda junto", async () => {
+  const id = await novo("Ícones");
+  const pedido = {
+    quadro: id, nome: "x", titulo: "X em alto tráfego",
+    nos: [
+      { id: "u", texto: "Usuários", tipo: "pessoa" }, { id: "api", texto: "API", destaque: true }, { id: "r", texto: "Timelines", tipo: "banco", icone: "Redis" },
+      { id: "k", texto: "Fila", tipo: "fila", icone: "kafka" }, { id: "z", texto: "Outra coisa", icone: "marca que não existe" },
+    ],
+    ligacoes: [{ de: "u", para: "api" }, { de: "api", para: "r", texto: "lê" }, { de: "api", para: "k", texto: "publica" }, { de: "k", para: "z" }],
+  };
+  const { avisos, imagem } = await usar("diagrama", pedido);
+  guardar("diagrama-icones", imagem);
+  assert.match(avisos.join(), /marca que não existe/);
+  const conferir = (todos) => {
+    for (const [no, arquivo] of [["r", "icone-redis"], ["k", "icone-apachekafka"]]) {
+      const caixa = todos.find((e) => e.customData?.drawly?.no === no), icone = todos.find((e) => e.fileId === arquivo), nome = todos.find((e) => e.containerId === caixa.id);
+      assert.ok(icone.x > caixa.x && icone.x + icone.width <= nome.x && icone.y > caixa.y && icone.y + icone.height < caixa.y + caixa.height, `${arquivo} dentro da caixa, antes do nome`);
+      assert.ok(todos.indexOf(icone) > todos.indexOf(caixa), "o fundo não cobre o ícone");
+      assert.deepEqual([icone.groupIds, nome.groupIds], [caixa.groupIds, caixa.groupIds]); assert.equal(caixa.groupIds.length, 1);
+    }
+    const rosto = todos.find((e) => e.customData?.drawly?.no === "u"), nome = todos.find((e) => e.text === "Usuários");
+    assert.match(rosto.fileId, /^rosto-/); assert.ok(Math.abs(rosto.x + rosto.width / 2 - nome.x - nome.width / 2) < 2 && nome.y > rosto.y + rosto.height, "o nome fica embaixo do rosto");
+    assert.equal(todos.filter((e) => e.text === "X em alto tráfego").length, 1);
+  };
+  const antes = await elementosDe(id);
+  conferir(antes);
+  await usar("diagrama", { ...pedido, nos: [...pedido.nos, { id: "m", texto: "Métricas", icone: "grafana" }] });
+  const depois = await elementosDe(id);
+  conferir(depois);
+  assert.equal(depois.find((e) => e.customData?.drawly?.no === "u").fileId, antes.find((e) => e.customData?.drawly?.no === "u").fileId, "a pessoa continua a mesma");
+});
+
 test("diagrama grande: 45 nós sem sobreposição", async () => {
   const id = await novo("Grande");
   const nos = Array.from({ length: 45 }, (_, i) => ({ id: `s${i}`, texto: `Serviço ${i}${i % 5 ? "" : " com nome comprido"}`, tipo: ["sistema", "banco", "fila"][i % 3] }));

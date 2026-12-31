@@ -218,7 +218,8 @@ async function editar(mudanca, mapa) {
       height: forma.height,
       boundElements: [...setas, { id: texto.id, type: "text" }],
     });
-    mapa.set(texto.id, { ...rotulo, ...texto, index: rotulo?.index ?? null, groupIds: antigo.groupIds });
+    // Com ícone ao lado, o nome fica um pouco para a direita.
+    mapa.set(texto.id, { ...rotulo, ...texto, x: texto.x + (mudanca.recuo ?? 0), index: rotulo?.index ?? null, groupIds: antigo.groupIds });
   } else if (rotulo && (dx || dy)) {
     mapa.set(rotulo.id, { ...rotulo, x: rotulo.x + dx, y: rotulo.y + dy });
   }
@@ -296,8 +297,15 @@ async function compor({ elementos, adicionar = [], editar: mudancas = [], apagar
 
   remover.forEach((id) => exigir(id, "apagar"));
   if (remover.length) apagar(remover, mapa);
+  // Peça nova no grupo de uma antiga entra no grupo que ela já tem.
+  const grupos = {};
   for (const mudanca of mudancas) {
     exigir(mudanca.id, "editar");
+    if (mudanca.grupo) {
+      const antigo = mapa.get(mudanca.id);
+      grupos[mudanca.grupo] = antigo.groupIds?.length ? antigo.groupIds : [novoId()];
+      mapa.set(mudanca.id, { ...antigo, groupIds: grupos[mudanca.grupo] });
+    }
     await editar(mudanca, mapa);
   }
   refazerSetas(new Set(mudancas.map((m) => m.id)), mapa, avisos, { soltarCaminhos, curvas });
@@ -309,16 +317,16 @@ async function compor({ elementos, adicionar = [], editar: mudancas = [], apagar
     refs[item.ref] = id;
   }
   const resolver = (nome) => (nome === undefined ? undefined : (refs[nome] ?? nome));
-  const grupos = {};
   const frente = [];
   const fundo = [];
   const incluir = (item, criados) => {
-    if (item.grupo) grupos[item.grupo] ??= novoId();
+    if (item.grupo) grupos[item.grupo] ??= [novoId()];
     for (const e of criados) {
       mapa.set(e.id, {
         ...e,
+        ...(item.recuo && e.containerId && { x: e.x + item.recuo }),
         index: null,
-        groupIds: item.grupo ? [grupos[item.grupo]] : [],
+        groupIds: item.grupo ? grupos[item.grupo] : [],
         ...(item.link && { link: item.link }),
         ...(item.camada && { customData: item.camada }),
         ...(item.marca && !e.containerId && { customData: { drawly: item.marca } }),

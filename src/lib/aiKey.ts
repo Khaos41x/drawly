@@ -6,13 +6,14 @@ import type { Draft, OpenKanban } from "./aiScene";
 import { AiError, explain, type Effort, type Service } from "./services";
 
 const howToDraw = `Como mudar o Drawly
-Você recebe o quadro, os Kanbans e o documento em JSON. Para mudar algo, chame mudar_quadro. O que não precisa mudar fica de fora.
+Você recebe o quadro, os Kanbans e o documento em JSON. Para mudar algo, chame mudar_quadro. O que não precisa mudar fica de fora, com lista ou texto vazio.
+- titulo: se a página ainda se chama "Sem título", dê um nome curto e concreto. Se já tem nome, deixe vazio, a menos que peçam outro.
 - Se houver peças selecionadas, o pedido é sobre elas.
 - Para mudar um diagrama que já existe, devolva o texto inteiro dele com o mesmo id. Para um novo, deixe o id vazio.
 - Para corrigir palavras de uma peça solta, use textos. Para tirar peças, use apagar.
 - Num diagrama, destaque uma peça só: a principal. Comentário e dúvida são notas soltas, não caixas.
 - Tarefas viram cartões em um Kanban que já existe. Sem nenhum, crie um em kanbans_novos, já com os cartões.
-- Texto longo vai em documento, em Markdown, e entra no fim do que já está escrito.
+- Texto longo que a pessoa pediu vai em documento, em Markdown, e entra no fim do que já está escrito. Quem pediu um desenho recebe só o desenho.
 - Se vier a foto de um papel, passe para o quadro o que está nele: caixas e setas viram um diagrama, o resto vira notas. Copie as palavras como estão.
 
 O texto dos diagramas tem uma ideia por linha:
@@ -43,6 +44,7 @@ export interface Tool {
   run: (input: Record<string, unknown>) => Promise<unknown>;
 }
 const changeBoard = object({
+  titulo: text,
   diagramas: list({ id: text, texto: text }),
   notas: list({
     texto: text,
@@ -594,6 +596,8 @@ function addTo(draft: Draft, input: Record<string, unknown>) {
       }),
     ),
   );
+  if (typeof input.titulo === "string" && input.titulo.trim())
+    draft.titulo = input.titulo.trim().slice(0, 200);
   if (Array.isArray(input.apagar))
     draft.apagar.push(...input.apagar.filter((id) => typeof id === "string"));
   if (typeof input.documento === "string" && input.documento.trim())
@@ -607,6 +611,7 @@ export async function askWithKey(
   kanbans: OpenKanban[],
   document: string,
   code: Tool | null,
+  title = "",
 ): Promise<Draft> {
   const {
     selecionados = [],
@@ -626,6 +631,7 @@ export async function askWithKey(
     documento: "",
   };
   const board = JSON.stringify({
+    titulo: title,
     ...boardForAi(elements),
     kanbans: kanbans.map((kanban) => ({
       id: kanban.id,

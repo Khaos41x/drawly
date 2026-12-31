@@ -85,6 +85,8 @@ export function mergeProposal(
 // ---------- The own key answers with words; the pieces are made here.
 export interface Draft {
   resposta: string;
+  /** The new name of the page. */
+  titulo?: string;
   diagramas: { id: string; texto: string }[];
   notas: { texto: string; tamanho: "titulo" | "normal"; perto_de: string }[];
   textos: { id: string; texto: string }[];
@@ -232,6 +234,7 @@ export async function proposalFrom(
       })),
     })),
     documento: draft.documento.trim(),
+    ...(draft.titulo && { titulo: draft.titulo }),
   };
 }
 

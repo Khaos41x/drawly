@@ -507,3 +507,22 @@ No Chrome, com o banco local: os 13 percursos de `scripts/test-documento.mjs` (`
 ### Verificado localmente
 
 Tipos, lint, build e testes unitários (novo: `laser.test.ts`). No Chrome, com Auth, Storage e Realtime substitutos: todos os percursos de `scripts/test-documento.mjs` (novos: `comentar` e `laser`), de `scripts/test-estudio.mjs` (novo: `ferramentas`) e de `scripts/test-ao-vivo.mjs`. Sem migration. Não verificado: Safari, Firefox, celular e tablet físicos.
+
+## Otto que desenha como gente e modo Fast (31/12/2026)
+
+- O cursor do Otto traça cada peça no quadro em vez de pular entre blocos prontos. Vale para qualquer IA, também com "Perguntar antes" ligado (a ideia tracejada é desenhada à mão antes de a pessoa decidir).
+- Modo Fast (raio ao lado do globo, lembrado no navegador): até seis cursores em paralelo; sem esforço escolhido, usa o mais baixo que o modelo tiver.
+- Diagramas: experimenta seis arranjos e fica com o que se lê melhor, ícone dentro da caixa (`icone` em cada nó), pessoa com rosto, setas que contornam as peças e nomes de seta que não caem uns sobre os outros. O site usa o mesmo motor (`mcp/distribuir.mjs`).
+- Otto: nome curto num pedido é nome próprio (X é o antigo Twitter); desenho pedido não gera documento; página "Sem título" ganha nome, e o site dá um pelo título do desenho se a IA esquecer.
+- Rostos do quadro com traço grosso e disco azul-claro.
+- `drawly-mcp` 0.4.4. Com o 0.4.3 já valem o cursor, o Fast, os rostos, o título e o aviso contra documento; o desenho novo e o entendimento do pedido dependem do 0.4.4.
+
+### Verificado localmente
+
+Tipos, lint (0 erros), build, 148 testes unitários, 45 do MCP. No Chrome, com Auth, Storage e Realtime substitutos: 15 percursos de `scripts/test-documento.mjs`, os de `scripts/test-estudio.mjs` e os 8 de `scripts/test-ao-vivo.mjs` (novos: `pessoa` e `enxame`, com 11 peças, 11 setas e Ctrl+Z). `ia` e `celularInicio` caíram ao lado de partes que ligam um computador na mesma conta e passaram sozinhos; `texto` caiu na conta de quem não é dono do quadro (o título não muda) e passou na do dono.
+
+Uso real do Claude Code (Haiku 5.5, Fast) no site local com "faça para mim um system design do X para aguentar um grande tráfego": entendeu o antigo Twitter, deu título, não criou documento, cerca de 30 s.
+
+### Não verificado
+
+Codex e serviços por chave de verdade com o desenho novo, celular físico, Safari e Firefox. Banco sem mudança: `test:db:local` não foi repetido.

@@ -528,6 +528,12 @@
 .ai-web[aria-pressed="true"]:not(:disabled) {
   color: var(--accent);
 }
+.ai-fast[aria-pressed="true"] {
+  color: var(--accent);
+}
+.ai-fast[aria-pressed="true"] svg {
+  fill: currentColor;
+}
 .ai-model {
   min-width: 0;
   min-height: 34px;

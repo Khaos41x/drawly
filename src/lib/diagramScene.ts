@@ -457,7 +457,7 @@ export const showElements = (
     target: { x: left, y: top, width: right - left, height: bottom - top },
     fit: "scale-down",
     animation,
-    offsets: { top: 90, bottom: 70, left: 40, right: 40 },
+    offsets: { top: 124, bottom: 80, left: 40, right: 40 },
   });
 };
 

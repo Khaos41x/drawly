@@ -5,7 +5,9 @@ import { mergeProposal } from "./aiScene";
 import {
   drawingBetween,
   groupsOf,
+  isUnnamed,
   kanbanBack,
+  nameFor,
   neat,
   noDrawing,
   stepDrawing,
@@ -126,4 +128,21 @@ it("texto cortado no meio não mostra marca aberta", () => {
   expect(neat("Pronto, com [link](https://a.b) dentro.")).toBe(
     "Pronto, com [link](https://a.b) dentro.",
   );
+});
+
+it("dá nome à página pelo título do desenho ou do texto", () => {
+  const title = (text: string, fontSize: number) =>
+    piece(text, 1, { type: "text", originalText: text, text, fontSize });
+  expect(isUnnamed("Sem título") && isUnnamed("")).toBe(true);
+  expect(isUnnamed("Loja")).toBe(false);
+  expect(
+    nameFor({
+      adicionar: [title("Usuários", 20), title("X em alto\ntráfego", 48)],
+      documento: "# Outro",
+    }),
+  ).toBe("X em alto tráfego");
+  expect(nameFor({ adicionar: [], documento: "oi\n\n## O **mercado**" })).toBe(
+    "O mercado",
+  );
+  expect(nameFor({ adicionar: [], documento: "oi" })).toBe(undefined);
 });

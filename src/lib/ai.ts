@@ -303,6 +303,8 @@ export interface Choice {
   /** By plan or service, so that each one remembers its own. */
   models?: Record<string, string>;
   effort?: Effort;
+  /** Several cursors draw at the same time, and he thinks less before it. */
+  fast?: boolean;
 }
 const choiceKey = "drawly-ia-escolha";
 export function useAiSettings(userId: string) {
@@ -429,6 +431,11 @@ export interface Who {
   /** The program on the computer is from before the choice of models. */
   outdated: boolean;
 }
+/** Fast thinks less, unless someone asked for more. */
+const effortOf = ({ effort, fast }: Choice, efforts: Effort[]) =>
+  [effort, fast ? ("low" as const) : undefined].find(
+    (item): item is Effort => !!item && efforts.includes(item),
+  );
 export function whoAnswers(
   choice: Choice,
   connected: ServiceId[],
@@ -464,7 +471,7 @@ export function whoAnswers(
       model,
       models,
       efforts,
-      effort: efforts.includes(choice.effort!) ? choice.effort : undefined,
+      effort: effortOf(choice, efforts),
       web: service.web,
       outdated: false,
     };
@@ -489,7 +496,7 @@ export function whoAnswers(
     model,
     models,
     efforts,
-    effort: efforts.includes(choice.effort!) ? choice.effort : undefined,
+    effort: effortOf(choice, efforts),
     web: !computer || !!computer.web,
     outdated: !!computer && !computer.web,
   };

@@ -139,10 +139,15 @@ export function useAi({
   /** The search is on; turning it off is only for this chat. */
   const [offline, setOffline] = useState("");
   const web = who.web && offline !== chat;
+  const title = useRef(board.titulo);
+  useEffect(() => {
+    title.current = board.titulo;
+  });
   const player = useLive({
     api,
     board: board.id,
     title: board.titulo,
+    fast: !!settings.choice.fast,
     show,
     rename,
   });
@@ -234,6 +239,7 @@ export function useAi({
             open,
             text.data?.texto ?? "",
             repositorio ? await codeTool(repositorio, ways.onStep) : null,
+            title.current,
           );
           const proposal = await proposalFrom(draft, elements, open);
           const changes = describe(
@@ -274,7 +280,9 @@ export function useAi({
           web,
           vendo: {
             documento: "só o documento",
-            quadro: "só o quadro",
+            // Said to every version of the program on the computer.
+            quadro:
+              "só o quadro. Desenho pedido fica só nele, sem documento nem Kanban que ninguém pediu",
             dividido: "o documento e o quadro, lado a lado",
           }[mode],
           ...(repo && { repositorio: repo }),
@@ -394,7 +402,7 @@ export function useAi({
       setProblem("");
       try {
         if (keep) {
-          await play(request.id, request.proposta, true);
+          await play(request.id, request.proposta, true, !isLive(request));
           await finish(request.id);
         }
         if (request.id === local?.id) setLocal(null);
@@ -407,7 +415,7 @@ export function useAi({
         setDeciding(false);
       }
     },
-    [api, play, finish, reload, local],
+    [api, play, finish, reload, local, isLive],
   );
   // The work enters part by part; the last one closes the request.
   const entered = useRef(new Set<string>());
@@ -454,7 +462,9 @@ export function useAi({
           ) ?? null)
         : null),
     isLive,
-    hand: player.hand,
+    stage: player.stage,
+    sketch: player.sketch,
+    fast: !!settings.choice.fast,
     writer: player.writer,
     done: player.done,
     recent: player.recent,

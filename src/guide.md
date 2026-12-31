@@ -287,6 +287,7 @@ O globo liga e desliga a busca. Ela funciona com o Claude Code, com o Codex e co
 ### Pedir bem
 - Selecione as peças antes, se o pedido for só sobre elas. Sem seleção, vale o quadro inteiro.
 - Diga o resultado, não os passos: "organize estas notas por assunto".
+- Quer mais rápido? Ligue o raio, **Fast**, ao lado do globo: até seis Ottos desenham ao mesmo tempo, e ele pensa menos antes de começar.
 - O Otto trabalha ao vivo: você vê o cursor dele desenhar e escrever, e **Desfazer** volta tudo. Prefere decidir antes? Em **Otto**, no Início, dá para mudar isso.
 
 ## Desenhar a partir da sua IA {#mcp}

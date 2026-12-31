@@ -168,3 +168,23 @@ export function neat(markdown: string) {
     if (line.split(mark).length % 2 === 0) line += mark;
   return markdown.slice(0, start) + line;
 }
+
+export const isUnnamed = (title: string) =>
+  /^(sem título|quadro sem título)?$/i.test(title.trim());
+/** A name for the page, from the title of the drawing or of the text. */
+export function nameFor({
+  adicionar,
+  documento,
+}: Pick<Proposal, "adicionar" | "documento">): string | undefined {
+  const titles = adicionar.flatMap((element) =>
+    element.type === "text" && !element.containerId && element.fontSize >= 32
+      ? [element]
+      : [],
+  );
+  const drawn = titles.toSorted((a, b) => b.fontSize - a.fontSize)[0];
+  const words =
+    drawn?.originalText ??
+    /^#{1,3}\s+(.+)$/m.exec(documento)?.[1].replace(/[*_`~]/g, "");
+  const name = words?.replace(/\s+/g, " ").trim();
+  return name && name.length <= 90 ? name : undefined;
+}

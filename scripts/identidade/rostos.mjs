@@ -38,7 +38,8 @@ export const ROSTOS={
  davi:["camisa",{cabelo:"curto",boca:"lado",sobr:"alta",fx:4}],
  ivo:["careca",{cabelo:"tufos",oculos:"K",olhos:"feliz",sobr:"alta",boca:"aberta"}],
 };
-export function rosto(n,s,{p=s<=48}={}){
+/** fundo: no quadro, o disco azul-claro separa o rosto branco da tela e deixa ver gente mesmo de longe */
+export function rosto(n,s,{p=s<=48,fundo="@G"}={}){
  const[r,op]=ROSTOS[n],e=p?1.980:1.680,w=(p?7.500:4.400)/e,i="r"+n+s;espessura(w);
- return`<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 200 200"><clipPath id="${i}"><circle cx="100" cy="100" r="100"/></clipPath><g clip-path="url(#${i})"><rect width="200" height="200" fill="@G"/>${g(ROUPA[r]()+cabeca({...op,w,p}),100,p?102:98,e)}</g></svg>`;
+ return`<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 200 200"><clipPath id="${i}"><circle cx="100" cy="100" r="100"/></clipPath><g clip-path="url(#${i})"><rect width="200" height="200" fill="${fundo}"/>${g(ROUPA[r]()+cabeca({...op,w,p}),100,p?102:98,e)}</g></svg>`;
 }

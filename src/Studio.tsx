@@ -488,8 +488,12 @@ export function Studio({
         >
           {children}
           <CommentLayer threads={threads} onChanged={changed} />
-          <ProposalLayer waiting={ai.preview ?? preview} still={!!phone} />
-          <LiveLayer hand={ai.hand} />
+          <ProposalLayer
+            waiting={ai.preview ?? preview}
+            still={!!phone}
+            fast={ai.fast}
+          />
+          <LiveLayer stage={ai.stage} sketch={ai.sketch} />
           {!phone && <PhotoAction ai={ai} />}
           <ToolbarExtras canvas={canvas} />
           {api && <IconCommand api={api} />}

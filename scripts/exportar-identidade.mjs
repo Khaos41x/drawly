@@ -19,7 +19,7 @@ for (const nome of Object.keys(CENAS)) {
   gravar(`artes/quadro/${nome}.svg`, cor(cena(nome, 640, 520)));
 }
 for (const estado of ESTADOS) desenhos.push([`ia/${estado}`, cor(ottoSvg(estado, 128, { p: true }))], [`ia/grande/${estado}`, cor(ottoSvg(estado, 400))]);
-for (const nome of Object.keys(ROSTOS)) desenhos.push([`rostos/${nome}`, cor(rosto(nome, 128, { p: true }))], [`rostos/grandes/${nome}`, cor(rosto(nome, 400))]);
+for (const nome of Object.keys(ROSTOS)) desenhos.push([`rostos/${nome}`, cor(rosto(nome, 128, { p: true }))], [`rostos/grandes/${nome}`, cor(rosto(nome, 400, { p: true, fundo: "#a9c1ff" }))]);
 
 const navegador = await chromium.launch({ channel: "chrome" });
 const pagina = await navegador.newPage();

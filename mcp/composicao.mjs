@@ -1,3 +1,4 @@
+import { corta } from "./distribuir.mjs";
 import { rotaDaSeta } from "./geometria.mjs";
 
 /** Quebra o texto por largura estimada, sem cortar palavras. */
@@ -135,7 +136,7 @@ export function rotear(caixas, ligacoes) {
       };
       let nota = ordem * 3;
       caixas.forEach((c, i) => {
-        if (i !== de && i !== para && caminho.some((p) => dentro(p, c, 6))) nota += 1000;
+        if (i !== de && i !== para && caminho.some((p, k) => k && corta(caminho[k - 1], p, c, 6))) nota += 1000;
         if (etiqueta && cruzam(etiqueta, c, 4)) nota += i === de || i === para ? 60 : 400;
       });
       if (etiqueta && rotulos.some((r) => cruzam(etiqueta, r, 6))) nota += 300;

@@ -24,7 +24,7 @@ DESENHOS (tipo icone; ache com buscar_icones)
 - Logo de marca só quando a tecnologia é citada, ao lado do nome.
 
 O MESMO JEITO NO RESTO
-- Diagrama: destaque em um nó só; ele já sai no azul certo.
+- Diagrama: destaque em um nó só; ele já sai no azul certo. O ícone vai no campo icone do nó, dentro da caixa.
 - Kanban: cartão sem cor, a não ser que a cor queira dizer algo.
 - Documento: frases curtas, um título que conclui, um aviso no máximo.
 - Texto na tela: português simples, sem ponto de exclamação e sem emoji.

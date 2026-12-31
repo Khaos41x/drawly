@@ -21,6 +21,14 @@ export function buscarIcones(termo) {
     .map(([, { id, nome, grupo }]) => ({ id, nome, grupo }));
 }
 
+/** Pelo id, pelo nome ou por um começo bem parecido: "redis", "Amazon S3", "celular". */
+export function achar(nome) {
+  if (porId.has(nome)) return nome;
+  const alvo = simples(nome);
+  const nomes = (i) => [i.id, i.nome, ...i.apelidos].map(simples);
+  return (icones.find((i) => nomes(i).includes(alvo)) ?? (alvo.length > 3 && icones.find((i) => nomes(i).some((n) => n.startsWith(alvo)))) ?? undefined)?.id;
+}
+
 /** Os mesmos bytes de src/lib/icons.ts: o mesmo ícone é um arquivo só no quadro. */
 export function arquivoDoIcone(id) {
   const icone = porId.get(id);

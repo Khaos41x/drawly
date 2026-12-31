@@ -30,7 +30,7 @@ import { juntarPecas, resumir, revisar } from "./revisao.mjs";
 import { desenharTelas, TIPOS_DE_BLOCO } from "./wireframe.mjs";
 
 const SITE = "https://usedrawly.vercel.app/";
-export const VERSAO = "0.4.3";
+export const VERSAO = "0.4.4";
 
 // Alguns programas cortam este texto perto de 2 mil letras: aqui fica só o essencial, e o resto em guia.
 const INSTRUCOES = `Drawly é um quadro branco (editor Excalidraw) com documento e Kanban. Estas ferramentas leem e desenham na conta conectada.
@@ -194,6 +194,7 @@ function expandir(item, indice) {
   }
   return [item];
 }
+const arquivoDe = (icone) => (ehDesenho(icone) ? arquivoDoDesenho(icone) : arquivoDoIcone(icone));
 const membrosDe = (alvo, elementos) => {
   const membros = elementos.filter((e) => !e.isDeleted && e.groupIds?.includes(alvo)).map((e) => e.id);
   return membros.length ? membros : [alvo];
@@ -283,11 +284,12 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
     return resultado?.png;
   }
 
-  async function gravar(id, { simular, escuro, semRevisao, arquivos = [] }, montar) {
+  async function gravar(id, { simular, escuro, semRevisao, arquivos: soltos = [] }, montar) {
     const estilo = lerJson(ESTILO);
     for (let tentativa = 1; ; tentativa++) {
       const quadro = await nuvem.abrir(id);
-      const { relatorio, problemas, ...pedido } = await montar(quadro.conteudo);
+      const { relatorio, problemas, arquivos: daqui = [], ...pedido } = await montar(quadro.conteudo);
+      const arquivos = [...soltos, ...[...new Set(daqui)].map(arquivoDe)];
       // Um desenho com erro de verdade (móvel dentro da parede, por exemplo) volta para correção.
       const reprovado = problemas?.length > 0;
       const cena = await compor({
@@ -477,7 +479,7 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
       const itens = adicionar?.flatMap(expandir).map((item) => noTema(item, tema));
       if (itens?.length > LIMITE_ITENS) throw new Error(`O desenho viraria ${itens.length} peças; o limite é ${LIMITE_ITENS}.`);
       const icones = new Set(adicionar?.filter((i) => i.tipo === "icone").map((i) => i.icone));
-      return gravar(id, { simular, escuro: escuro ?? tema === "escuro", arquivos: [...icones].map((i) => (ehDesenho(i) ? arquivoDoDesenho(i) : arquivoDoIcone(i))) }, ({ elements }) => ({
+      return gravar(id, { simular, escuro: escuro ?? tema === "escuro", arquivos: [...icones].map(arquivoDe) }, ({ elements }) => ({
         adicionar: itens,
         editar: editar?.map((m) => noTema(m, tema)),
         apagar: apagar?.flatMap((alvo) => membrosDe(alvo, elements)),
@@ -637,6 +639,7 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
             id: nomeCurto.describe("Estável entre atualizações, como o nome do módulo"),
             texto: z.string().trim().min(1).max(300),
             tipo: z.enum(TIPOS_DE_NO).optional(),
+            icone: z.string().trim().min(1).max(60).optional().describe("Entra dentro da caixa. Nome da marca ou de um ícone simples em português: redis, kafka, cloudflare, busca, imagem, sino, escudo. Não precisa buscar antes. Em pessoa, um rosto-*; sem informar, um rosto é escolhido"),
             grupo: nomeCurto.optional().describe("Área que cerca os nós de mesmo grupo"),
             destaque: z.boolean().optional().describe("Só para o ponto principal"),
           }),

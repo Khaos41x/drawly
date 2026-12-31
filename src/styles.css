@@ -2810,8 +2810,7 @@ button.doc-people:hover {
   position: absolute;
   top: 0;
   left: 0;
-  color: #2b6cff;
-  transition: transform 0.4s ease;
+  color: var(--hand, #2b6cff);
 }
 .proposal-cursor b {
   position: absolute;
@@ -2819,10 +2818,11 @@ button.doc-people:hover {
   left: 14px;
   padding: 4px 9px;
   border-radius: 3px 9px 9px 9px;
-  background: #2b6cff;
+  background: var(--hand, #2b6cff);
   color: #fff;
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .live-scene {
   position: absolute;
@@ -2860,11 +2860,37 @@ button.doc-people:hover {
   position: absolute;
   top: 0;
   left: 0;
-  transition: transform 0.28s cubic-bezier(0.77, 0, 0.175, 1);
+  z-index: 1;
+  animation: live-in 0.18s ease-out;
 }
+.live-cursor.leaving {
+  opacity: 0;
+  transition: opacity 0.18s ease-in;
+}
+/* The same size at any zoom, with the tip exactly where the ink comes out. */
 .live-cursor > .proposal-cursor {
+  transform: scale(var(--unzoom, 1)) translate(-3px, -3px);
   transform-origin: 0 0;
-  transition: none;
+}
+.live-cursor svg {
+  display: block;
+  fill: currentColor;
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px #0000004d);
+  transform-origin: 3px 3px;
+  transition: transform 0.12s ease-out;
+}
+.live-cursor.down svg {
+  transform: scale(0.86);
+}
+.live-ink {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  overflow: visible;
 }
 .proposal-bar {
   position: absolute;
@@ -2963,8 +2989,8 @@ input[role="switch"]:focus-visible {
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .proposal-cursor,
   .live-cursor,
+  .live-cursor svg,
   input[role="switch"],
   input[role="switch"]::after {
     transition: none;

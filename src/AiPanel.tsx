@@ -24,6 +24,7 @@ import {
   SquareKanban,
   SquarePen,
   X,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { AiConnect } from "./AiConnect";
@@ -313,10 +314,12 @@ function Answer({
                 ? "Na fila"
                 : "Guardado. Começa quando o seu computador ligar."
               : settling
-                ? "Terminando"
+                ? ai.writer
+                  ? "Escrevendo no documento"
+                  : "Desenhando"
                 : ai.writer && request.situacao === "fazendo"
                   ? "Escrevendo no documento"
-                  : ai.hand && request.situacao === "fazendo"
+                  : ai.sketch && request.situacao === "fazendo"
                     ? "Desenhando"
                     : request.resposta
                       ? "Escrevendo"
@@ -569,6 +572,21 @@ function AiComposer({ ai, onConnect }: { ai: Ai; onConnect: () => void }) {
           <Globe size={17} />
           {ai.who.web && !ai.web && <span>Sem web</span>}
         </button>
+        <button
+          type="button"
+          className="icon-button ai-fast"
+          aria-label="Modo Fast"
+          aria-pressed={ai.fast}
+          title={
+            ai.fast
+              ? "Modo Fast ligado: vários Ottos desenham ao mesmo tempo"
+              : "Modo Fast: vários Ottos desenham ao mesmo tempo"
+          }
+          onClick={() => ai.choose({ fast: !ai.fast })}
+        >
+          <Zap size={17} />
+          {ai.fast && <span>Fast</span>}
+        </button>
         <AiModel ai={ai} onConnect={onConnect} />
         {running && !text.trim() ? (
           <button
@@ -665,7 +683,7 @@ export function AiPanel({ ai }: { ai: Ai }) {
   }, [last?.id, ai.chat]);
   // On a narrow screen it leaves room to see what he is making.
   const making =
-    !!ai.hand ||
+    !!ai.sketch ||
     !!ai.writer ||
     last?.situacao === "fila" ||
     last?.situacao === "fazendo" ||

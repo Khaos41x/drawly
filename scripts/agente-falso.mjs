@@ -44,6 +44,21 @@ if (/cache/.test(pedir)) {
   });
   result = "Coloquei o **Redis** ao lado da API. O resto ficou onde você deixou.";
 }
+if (/system design/.test(pedir)) {
+  await usar("organizar_quadro", { quadro, titulo: "X (Twitter) em alto tráfego" });
+  await usar("diagrama", {
+    quadro, nome: "x", titulo: "X (Twitter) em alto tráfego",
+    nos: [
+      { id: "u", texto: "Usuários", tipo: "pessoa" }, { id: "cdn", texto: "CDN e WAF", icone: "cloudflare", grupo: "Borda" }, { id: "lb", texto: "Load balancer", icone: "nginx", grupo: "Borda" },
+      { id: "api", texto: "API sem estado", destaque: true, grupo: "Aplicação" }, { id: "w", texto: "Fan-out das timelines", grupo: "Aplicação" },
+      { id: "r", texto: "Timelines prontas", tipo: "banco", icone: "redis", grupo: "Dados" }, { id: "k", texto: "Fila de posts", tipo: "fila", icone: "kafka", grupo: "Dados" }, { id: "pg", texto: "Posts e perfis", tipo: "banco", icone: "postgresql", grupo: "Dados" },
+      { id: "s3", texto: "Fotos e vídeos", tipo: "externo", icone: "imagem" }, { id: "es", texto: "Busca e trends", icone: "elasticsearch", grupo: "Dados" }, { id: "push", texto: "Notificações", icone: "sino", tipo: "externo" },
+    ],
+    ligacoes: [{ de: "u", para: "cdn" }, { de: "cdn", para: "lb" }, { de: "lb", para: "api" }, { de: "api", para: "r", texto: "lê primeiro" }, { de: "api", para: "k", texto: "publica" }, { de: "k", para: "w", texto: "consome" }, { de: "w", para: "r", texto: "escreve" }, { de: "api", para: "pg" }, { de: "cdn", para: "s3", texto: "mídia", tracejada: true }, { de: "k", para: "es", texto: "indexa" }, { de: "w", para: "push", tracejada: true }],
+    notas: [{ texto: "99% do tráfego é leitura: a timeline já está pronta quando a pessoa abre", perto_de: "r" }],
+  });
+  result = "Desenhei o X em alto tráfego.";
+}
 if (/ver_foto/.test(pedido) && /papel para o quadro/.test(pedir)) {
   escrever({ type: "assistant", message: { content: [{ type: "tool_use", name: "mcp__drawly__ver_foto", input: {} }] } });
   const { content } = await mcp.callTool({ name: "ver_foto", arguments: {} });

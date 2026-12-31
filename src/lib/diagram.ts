@@ -1,4 +1,4 @@
-import { Graph, layout } from "@dagrejs/dagre";
+import { distribuir } from "../../mcp/distribuir.mjs";
 
 export interface DiagramNode {
   key: string;
@@ -208,60 +208,25 @@ export function diagramFromText(text: string): string {
 export type Size = { width: number; height: number };
 export type Box = Size & { x: number; y: number };
 
-/** Places the pieces: the wider or the taller arrangement, whichever fits a screen better. */
+/** Places the pieces the way that reads best: big letters, short arrows, few crossings. */
 export function placeDiagram(
   diagram: Diagram,
   sizes: Map<string, Size>,
   labels: (Size | null)[],
 ): Map<string, Box> {
-  const grouped = diagram.nodes.some((node) => node.group);
-  const arrange = (rankdir: "LR" | "TB") => {
-    const graph = new Graph({ compound: true, multigraph: true });
-    graph.setGraph({
-      rankdir,
-      nodesep: grouped ? 80 : 56,
-      ranksep: grouped ? 110 : 96,
-    });
-    graph.setDefaultEdgeLabel(() => ({}));
-    for (const node of diagram.nodes) {
-      graph.setNode(node.key, { ...sizes.get(node.key)! });
-      if (!node.group) continue;
-      graph.setNode(`g:${node.group}`, {});
-      graph.setParent(node.key, `g:${node.group}`);
-    }
-    diagram.links.forEach((link, index) =>
-      graph.setEdge(
-        link.from,
-        link.to,
-        {
-          width: labels[index]?.width ?? 0,
-          height: labels[index]?.height ?? 0,
-          labelpos: "c",
-        },
-        String(index),
-      ),
-    );
-    layout(graph);
-    const boxes = new Map<string, Box>();
-    for (const node of diagram.nodes) {
-      const { x, y, width, height } = graph.node(node.key) as Box;
-      boxes.set(node.key, {
-        x: x - width / 2,
-        y: y - height / 2,
-        width,
-        height,
-      });
-    }
-    const all = [...boxes.values()];
-    const width =
-      Math.max(...all.map((box) => box.x + box.width)) -
-      Math.min(...all.map((box) => box.x));
-    const height =
-      Math.max(...all.map((box) => box.y + box.height)) -
-      Math.min(...all.map((box) => box.y));
-    return { boxes, off: Math.abs(Math.log(width / height / 1.7)) };
-  };
-  const wide = arrange("LR");
-  const tall = arrange("TB");
-  return (tall.off < wide.off ? tall : wide).boxes;
+  const { lugares } = distribuir(
+    diagram.nodes.map(({ key, group }) => {
+      const { width, height } = sizes.get(key)!;
+      return { id: key, largura: width, altura: height, grupo: group };
+    }),
+    diagram.links.map(({ from, to }, index) => ({
+      de: from,
+      para: to,
+      largura: labels[index]?.width,
+      altura: labels[index]?.height,
+    })),
+  );
+  return new Map(
+    [...lugares].map(([key, spot]) => [key, { ...sizes.get(key)!, ...spot }]),
+  );
 }
