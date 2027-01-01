@@ -543,3 +543,11 @@ Tipos, lint, build, 148 testes unitários e 46 do MCP. No Chrome, com serviços 
 ### Não verificado
 
 Codex e serviços por chave de verdade, celular físico, Safari e Firefox. Banco sem mudança.
+
+## Vídeo do modo Fast (01/01/2027)
+
+- `scripts/filme-fast`: vídeo de 33 s apresentando o modo Fast. Gera com `node scripts/filme-fast/gravar.mjs video <pasta>` (1080p, 60 quadros por segundo; o modo leve ainda não foi testado, e em 4K com três abas o computador travou); `folha` tira quadros para conferir.
+- O desenho saiu do motor do Otto, o campo de mensagem foi fotografado do site, e as seis mãos seguem as regras de `src/lib/swarm.ts`. `material/` guarda essas peças.
+- Câmera própria em WebGL, com foco e borrão de movimento por média de dezenas de amostras. Trilha e sons sintetizados no código, sem arquivo de terceiros. Codificação pelo próprio Chrome; nenhuma dependência nova.
+- No vídeo o enxame leva cerca de 9 s, mais devagar que no produto, para dar tempo de ver. O tempo de a IA pensar não aparece.
+- O vídeo fica em `outputs/fast`, fora do Git.
