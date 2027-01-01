@@ -13,7 +13,7 @@ const textoDe = (e, todos) => e.text ?? todos.find((t) => t.containerId === e.id
 function sobrepostos(todos, tolerancia = -2) {
   const blocos = todos.filter((e) => !e.customData?.drawly?.area && !["arrow", "line", "freedraw", "frame"].includes(e.type) && !e.containerId);
   const pares = [];
-  blocos.forEach((a, i) => blocos.slice(i + 1).forEach((b) => cruzam(caixaDe(a), caixaDe(b), tolerancia) && pares.push([textoDe(a, todos), textoDe(b, todos)])));
+  blocos.forEach((a, i) => blocos.slice(i + 1).forEach((b) => !a.groupIds.some((g) => b.groupIds.includes(g)) && cruzam(caixaDe(a), caixaDe(b), tolerancia) && pares.push([textoDe(a, todos), textoDe(b, todos)])));
   return pares;
 }
 
@@ -79,7 +79,7 @@ test("diagrama: posiciona sem sobrepor e, ao atualizar, respeita o que a pessoa 
   assert.deepEqual(feito.setas_que_atravessam, []);
   let todos = await elementosDe(id);
   assert.deepEqual(sobrepostos(todos), []);
-  assert.equal(todos.filter((e) => e.type === "arrow" && e.startBinding && e.endBinding).length, SISTEMA.ligacoes.length);
+  assert.equal(todos.filter((e) => e.type === "arrow" && e.startBinding && e.endBinding).length, SISTEMA.ligacoes.length + SISTEMA.notas.length);
   conferirAreas(todos, SISTEMA.nos);
 
   const no = (nome) => todos.find((e) => e.customData?.drawly?.no === nome);
@@ -98,7 +98,7 @@ test("diagrama: posiciona sem sobrepor e, ao atualizar, respeita o que a pessoa 
   assert.equal(no("dono"), undefined);
   assert.deepEqual(sobrepostos(todos), []);
   conferirAreas(todos, mudado.nos);
-  assert.equal(todos.filter((e) => e.type === "arrow").length, mudado.ligacoes.length);
+  assert.equal(todos.filter((e) => e.type === "arrow").length, mudado.ligacoes.length + mudado.notas.length);
   await assert.rejects(usar("diagrama", { quadro: id, nome: "x", nos: [{ id: "a", texto: "A" }], ligacoes: [{ de: "a", para: "b" }] }), /Os ids são: a/);
 });
 
@@ -123,12 +123,18 @@ test("diagrama: ícone dentro da caixa, pessoa com rosto, e tudo anda junto", as
   guardar("diagrama-icones", imagem);
   assert.match(avisos.join(), /marca que não existe/);
   const conferir = (todos) => {
-    for (const [no, arquivo] of [["r", "icone-redis"], ["k", "icone-apachekafka"]]) {
+    for (const [no, arquivo] of [["r", "icone-redis"]]) {
       const caixa = todos.find((e) => e.customData?.drawly?.no === no), icone = todos.find((e) => e.fileId === arquivo), nome = todos.find((e) => e.containerId === caixa.id);
       assert.ok(icone.x > caixa.x && icone.x + icone.width <= nome.x && icone.y > caixa.y && icone.y + icone.height < caixa.y + caixa.height, `${arquivo} dentro da caixa, antes do nome`);
       assert.ok(todos.indexOf(icone) > todos.indexOf(caixa), "o fundo não cobre o ícone");
+      assert.equal(todos.filter((e) => e.type === "ellipse" && e.groupIds.some((g) => caixa.groupIds.includes(g))).length, 1, "o banco é um cilindro");
       assert.deepEqual([icone.groupIds, nome.groupIds], [caixa.groupIds, caixa.groupIds]); assert.equal(caixa.groupIds.length, 1);
     }
+    const fila = todos.find((e) => e.customData?.drawly?.no === "k"), kafka = todos.find((e) => e.fileId === "icone-apachekafka");
+    assert.ok(kafka.y >= fila.y + fila.height && kafka.groupIds[0] === fila.groupIds[0], "o nome da fila fica embaixo das casas");
+    assert.ok(!todos.some((e) => e.fileId === "icone-l-shield"), "ícone genérico não entra");
+    const [principal, comum] = ["api", "z"].map((no) => todos.find((e) => e.containerId === todos.find((n) => n.customData?.drawly?.no === no).id));
+    assert.ok(principal.fontSize > comum.fontSize * 1.5, "uma peça manda");
     const rosto = todos.find((e) => e.customData?.drawly?.no === "u"), nome = todos.find((e) => e.text === "Usuários");
     assert.match(rosto.fileId, /^rosto-/); assert.ok(Math.abs(rosto.x + rosto.width / 2 - nome.x - nome.width / 2) < 2 && nome.y > rosto.y + rosto.height, "o nome fica embaixo do rosto");
     assert.equal(todos.filter((e) => e.text === "X em alto tráfego").length, 1);
@@ -139,6 +145,30 @@ test("diagrama: ícone dentro da caixa, pessoa com rosto, e tudo anda junto", as
   const depois = await elementosDe(id);
   conferir(depois);
   assert.equal(depois.find((e) => e.customData?.drawly?.no === "u").fileId, antes.find((e) => e.customData?.drawly?.no === "u").fileId, "a pessoa continua a mesma");
+});
+
+test("diagrama de ideias: a principal no meio, frases soltas sem caixa e fios sem ponta", async () => {
+  const id = await novo("Ideias");
+  const pedido = {
+    quadro: id, nome: "ideias", titulo: "Vender sem anúncio", subtitulo: "quem veste vende", direcao: "volta",
+    nos: [
+      { id: "m", texto: "Cliente vestindo", destaque: true }, { id: "a", texto: "Foto vira cupom" }, { id: "b", texto: "Estampa da cidade" }, { id: "c", texto: "Camiseta do time" }, { id: "d", texto: "Edição de 50" },
+      { id: "a1", texto: "10% na próxima para quem postar", tipo: "texto" }, { id: "b1", texto: "a padaria da esquina, o ônibus 302", tipo: "texto" }, { id: "d1", texto: "numerada à mão", tipo: "texto" },
+    ],
+    ligacoes: [["m", "a"], ["m", "b"], ["m", "c"], ["m", "d"], ["a", "a1"], ["b", "b1"], ["d", "d1"]].map(([de, para]) => ({ de, para })),
+  };
+  const { imagem, setas_que_atravessam } = await usar("diagrama", pedido);
+  guardar("diagrama-ideias", imagem);
+  assert.deepEqual(setas_que_atravessam, []);
+  const todos = await elementosDe(id);
+  assert.deepEqual(sobrepostos(todos), []);
+  const no = (nome) => todos.find((e) => e.customData?.drawly?.no === nome);
+  assert.equal(no("a1").type, "text");
+  assert.ok(todos.filter((e) => e.type === "arrow").every((e) => !e.endArrowhead));
+  const meio = (e) => e.x + e.width / 2, xs = ["a", "b", "c", "d"].map((n) => meio(no(n)));
+  assert.ok(Math.min(...xs) < meio(no("m")) && Math.max(...xs) > meio(no("m")), "há ideias dos dois lados");
+  await usar("diagrama", { ...pedido, nos: pedido.nos.map((n) => (n.id === "a1" ? { ...n, texto: "15% agora" } : n)) });
+  assert.ok((await elementosDe(id)).some((e) => e.text === "15% agora"));
 });
 
 test("diagrama grande: 45 nós sem sobreposição", async () => {

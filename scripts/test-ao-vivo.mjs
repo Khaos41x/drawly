@@ -110,7 +110,7 @@ const partes = {
     assert.equal(await p.locator(".live-scene .live-cursor, .live-ink").count(), 0, "nada sobra na tela");
     await espera(async () => (await vivos()).some((e) => e.text === "Notificações"), "gravou o desenho");
     const setas = (await vivos()).filter((e) => e.type === "arrow" && e.customData?.drawly?.diagrama === "x");
-    assert.equal(setas.length, 11); assert.ok(setas.every((s) => s.startBinding && s.endBinding), "as setas continuam presas");
+    assert.equal(setas.length, 12); assert.ok(setas.every((s) => s.startBinding && s.endBinding), "as setas continuam presas");
     // Um Ctrl+Z desfaz o trabalho inteiro.
     await p.locator(".excalidraw canvas").last().click({ position: { x: 300, y: 700 } }); await p.keyboard.press("Control+z");
     await espera(async () => (await vivos()).length === antes, "Ctrl+Z desfaz de uma vez");

@@ -26,7 +26,7 @@ O login abre em `http://127.0.0.1:5173/`, endereço já autorizado no Supabase; 
 | `desenhar` | Adiciona, edita e apaga de uma vez; `simular` mostra sem gravar |
 | `pintar` | Reproduz uma foto do computador com peças de cor editáveis; aceita `foco`, `recorte` e `claridade` |
 | `arrumar` | Move o que já existe para grupos com título, sem sobrepor |
-| `diagrama` | Nós e ligações com posição calculada; repetir o `nome` atualiza sem desfazer o que a pessoa moveu |
+| `diagrama` | Fluxo, arquitetura, ideias ou resumo na cara do Drawly: nós e ligações com posição calculada, cilindro para banco, casas para fila, notas com setinha; repetir o `nome` atualiza sem desfazer o que a pessoa moveu |
 | `transcrever` | Passa a limpo foto de caderno ou lousa |
 | `planta` | Planta baixa em metros; não grava se móvel bater, porta não abrir ou faltar passagem |
 | `wireframe` | Telas de app ou site a partir de blocos, com fluxo entre elas |

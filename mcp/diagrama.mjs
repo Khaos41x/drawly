@@ -1,25 +1,32 @@
-import { afastar, caixaDe, cruzam, encaixarPerto, envolver, lugarLivre, quebrar, rotear } from "./composicao.mjs";
+import { AREA } from "./arrumado.mjs";
+import { afastar, caixaDe, cruzam, encaixarPerto, envolver, equilibrar, lugarLivre, quebrar, rotear } from "./composicao.mjs";
 import { corta, distribuir } from "./distribuir.mjs";
-import { achar } from "./icones.mjs";
+import { achar, ehMarca } from "./icones.mjs";
 import { AZUL, ehDesenho, marcar } from "./identidade.mjs";
 
-const DESTAQUE = { cor: AZUL, fundo: "#e6eeff", preenchimento: "solido" };
+// Cada forma diz uma coisa: caixa é etapa, cilindro guarda, fila espera a vez, losango decide, rosto é gente.
+const DESTAQUE = { cor: AZUL, fundo: "#dfe8ff", preenchimento: "solido" };
+const CINZA = "#6e6e73";
 const FORMAS = {
-  sistema: { tipo: "retangulo", arredondado: true, folga: [44, 34] },
-  pessoa: { tipo: "elipse", folga: [40, 34], fator: Math.SQRT2 },
-  banco: { tipo: "retangulo", folga: [48, 40], fundo: "#dee2e6", preenchimento: "hachura" },
-  fila: { tipo: "retangulo", folga: [60, 26], fundo: "#efeff1", preenchimento: "solido", arredondado: true },
-  externo: { tipo: "retangulo", folga: [44, 34], tracado: "tracejado" },
-  decisao: { tipo: "losango", folga: [30, 24], fator: 2 },
+  sistema: { tipo: "retangulo", arredondado: true },
+  pessoa: { tipo: "elipse", fator: Math.SQRT2 },
+  banco: { tipo: "retangulo" },
+  fila: { tipo: "retangulo", arredondado: true },
+  externo: { tipo: "retangulo", arredondado: true },
+  decisao: { tipo: "losango" },
+  texto: { tipo: "texto" },
 };
 const NATIVA = { elipse: "ellipse", losango: "diamond", retangulo: "rectangle" };
 export const TIPOS_DE_NO = Object.keys(FORMAS);
 
-const ICONE = 28;
-const ROSTO = 84;
-const VAO = 10;
+// Poucas peças: letra grande e ar dentro delas. Muitas: tudo encolhe junto, para ainda caber na tela.
+const SOLTO = { letra: 24, manda: 40, seta: 18, nota: 20, area: 20, titulo: 72, apoio: 26, icone: 34, rosto: 116, aba: 32, fila: [184, 60], folga: [80, 56], folgaManda: [120, 88], folgaLosango: [44, 30], linha: 260 };
+const DENSO = { letra: 20, manda: 30, seta: 16, nota: 18, area: 20, titulo: 56, apoio: 22, icone: 28, rosto: 84, aba: 24, fila: [150, 48], folga: [48, 36], folgaManda: [76, 56], folgaLosango: [30, 24], linha: 230 };
+const CABE_SOLTO = 16;
+const AREAS_SOLTO = 2;
+const VAO = 12;
 /** Gente comum, com cabelo que se reconhece de longe. */
-const GENTE = ["rosto-nina", "rosto-teo", "rosto-maya", "rosto-caio", "rosto-june", "rosto-davi"];
+const GENTE = ["rosto-caio", "rosto-maya", "rosto-gil", "rosto-duda", "rosto-tom", "rosto-june"];
 
 /** "system-design-x" é nome de arquivo: na tela vira "System design x". */
 const tituloDe = (nome) => {
@@ -28,8 +35,24 @@ const tituloDe = (nome) => {
 };
 const areaDe = (membros) => {
   const c = envolver(membros);
-  return { x: c.x - 28, y: c.y - 58, largura: c.largura + 56, altura: c.altura + 86 };
+  return { x: c.x - AREA.lado, y: c.y - AREA.cima, largura: c.largura + AREA.lado * 2, altura: c.altura + AREA.cima + AREA.baixo };
 };
+/** Cilindro em volta da caixa, que fica sem traço e guarda o nome. */
+function cilindro({ x, y, largura, altura }, aba, estilo, fundo) {
+  const meia = aba / 2;
+  const arco = Array.from({ length: 13 }, (_, i) => {
+    const t = (Math.PI * i) / 12;
+    return [Math.round((x + largura / 2 - Math.cos(t) * (largura / 2)) * 10) / 10, Math.round((y + altura - meia + Math.sin(t) * meia) * 10) / 10];
+  });
+  const cheio = fundo && { fundo, preenchimento: "solido" };
+  return [
+    ...(fundo ? [{ tipo: "linha", pontos: [[x, y + meia], ...arco, [x + largura, y + meia], [x, y + meia]], ...estilo, cor: "transparent", ...cheio }] : []),
+    { tipo: "linha", pontos: [[x, y + meia], ...arco, [x + largura, y + meia]], ...estilo },
+    { tipo: "elipse", x, y, largura, altura: aba, ...estilo, ...cheio },
+  ];
+}
+const divisorias = ({ x, y, largura }, altura, estilo) =>
+  [0.27, 0.51, 0.75].map((f) => ({ tipo: "linha", pontos: [[Math.round(x + largura * f), y], [Math.round(x + largura * f), y + altura]], ...estilo }));
 const bordas = ({ x, y, largura, altura }) => [
   { x, y, largura, altura: 40 },
   { x, y: y + altura - 2, largura, altura: 4 },
@@ -41,9 +64,9 @@ const bordas = ({ x, y, largura, altura }) => [
  * Cria o diagrama ou, se `nome` já existe no quadro, atualiza: quem continua fica onde a pessoa
  * deixou, quem saiu é apagado e quem entrou vai para perto dos vizinhos.
  */
-export async function diagramar(elementos, { nome, titulo, nos, ligacoes = [], notas = [], direcao, x, y }, medir) {
+export async function diagramar(elementos, { nome, titulo, subtitulo, nos: pedidos, ligacoes = [], notas = [], direcao, x, y }, medir) {
   const conhecidos = new Set();
-  for (const { id } of nos) {
+  for (const { id } of pedidos) {
     if (conhecidos.has(id)) throw new Error(`O nó "${id}" está repetido.`);
     conhecidos.add(id);
   }
@@ -54,77 +77,94 @@ export async function diagramar(elementos, { nome, titulo, nos, ligacoes = [], n
 
   const meus = elementos.filter((e) => !e.isDeleted && e.customData?.drawly?.diagrama === nome);
   const antigos = new Map(meus.filter((e) => e.customData.drawly.no).map((e) => [e.customData.drawly.no, e]));
+  const T = pedidos.length <= CABE_SOLTO ? SOLTO : DENSO;
+  const { nos, semArea } = escolherAreas(pedidos);
+  const avisos = [];
   const semIcone = [];
   let pessoas = 0;
   const desenhos = nos.map((n) => {
-    const pessoa = n.tipo === "pessoa" && (antigos.get(n.id)?.type ?? "image") === "image";
-    if (pessoa) {
-      const antes = antigos.get(n.id)?.fileId;
+    const velho = antigos.get(n.id);
+    if (n.tipo === "pessoa" && (velho?.type ?? "image") === "image") {
+      const antes = velho?.fileId;
       return { retrato: n.icone?.startsWith("rosto-") && ehDesenho(n.icone) ? n.icone : (antes ?? GENTE[pessoas++ % GENTE.length]) };
     }
-    if (!n.icone) return {};
-    const icone = ehDesenho(n.icone) ? n.icone : achar(n.icone);
-    if (!icone) semIcone.push(n.icone);
-    return { icone };
+    // Peça de um desenho antigo continua com a forma que tinha.
+    const nova = !velho || velho.strokeColor === "transparent" || velho.customData.drawly.forma === n.tipo;
+    const forma = nova && (n.tipo === "banco" || n.tipo === "fila") ? n.tipo : undefined;
+    const icone = n.icone && (ehDesenho(n.icone) ? n.icone : achar(n.icone));
+    if (n.icone && !icone) semIcone.push(n.icone);
+    // Desenho genérico em toda caixa é enfeite: quem diz o que a peça é são a forma e o nome.
+    return { forma, icone: icone && (ehDesenho(icone) || ehMarca(icone)) ? icone : undefined };
   });
-  const textos = nos.map((n) => ({ texto: quebrar(n.texto, 230, 20), tamanho_fonte: n.destaque ? 28 : 20 }));
-  const escritos = ligacoes.map((l) => l.texto && { texto: quebrar(l.texto, 170, 16), tamanho_fonte: 16 });
-  const medidas = await medir([
-    ...textos,
-    ...escritos.filter(Boolean),
-    ...notas.map((n) => ({ texto: quebrar(n.texto, 260, 18), tamanho_fonte: 18 })),
-    { texto: titulo ?? tituloDe(nome), tamanho_fonte: 48 },
-  ]);
+  const letraDe = (n) => (n.destaque ? T.manda : n.tipo === "texto" ? T.nota : T.letra);
+  const textos = nos.map((n) => ({ texto: equilibrar(n.texto, n.destaque ? T.linha * 1.5 : n.tipo === "decisao" ? T.linha * 0.7 : T.linha, letraDe(n)), tamanho_fonte: letraDe(n) }));
+  const escritos = ligacoes.map((l) => l.texto && { texto: quebrar(l.texto, 170, T.seta), tamanho_fonte: T.seta });
+  const comentarios = notas.map((n) => ({ texto: equilibrar(n.texto, 290, T.nota), tamanho_fonte: T.nota }));
+  const cabeca = titulo ?? tituloDe(nome);
+  const medidas = await medir([...textos, ...escritos.filter(Boolean), ...comentarios, { texto: cabeca, tamanho_fonte: T.titulo }, { texto: subtitulo ?? " ", tamanho_fonte: T.apoio }]);
+  const [alturaTitulo, apoio] = [medidas.at(-2), medidas.at(-1)];
   let proxima = nos.length;
   const rotulos = escritos.map((e) => e && medidas[proxima++]);
 
+  const medidasDasNotas = notas.map((_, i) => medidas[proxima + i]);
+
   const caixas = nos.map((n, i) => {
-    const forma = FORMAS[n.tipo ?? "sistema"];
-    const fator = forma.fator ?? 1;
-    const { retrato, icone } = desenhos[i];
-    if (retrato)
-      return { ...n, ...textos[i], retrato, icone: undefined, letras: medidas[i], forma: "rectangle", largura: Math.round(Math.max(ROSTO, medidas[i].largura)), altura: Math.round(ROSTO + 8 + medidas[i].altura) };
-    if (icone)
-      return {
-        ...n,
-        ...textos[i],
-        icone,
-        letras: medidas[i],
-        forma: NATIVA[forma.tipo],
-        largura: Math.round((medidas[i].largura + ICONE + VAO + forma.folga[0]) * fator),
-        altura: Math.round((Math.max(medidas[i].altura, ICONE) + forma.folga[1]) * fator),
-      };
+    const { tipo, fator = 1 } = FORMAS[n.tipo ?? "sistema"];
+    const { retrato, icone, forma } = desenhos[i];
+    const letras = medidas[i];
+    const folga = n.destaque ? T.folgaManda : T.folga;
+    const linha = { largura: letras.largura + (icone ? T.icone + VAO : 0), altura: Math.max(letras.altura, icone ? T.icone : 0) };
+    const comum = { ...n, ...textos[i], retrato, icone, letras, linha, desenho: forma, forma: NATIVA[tipo] };
+    // Rosto e fila levam o nome embaixo: a figura fala primeiro.
+    if (retrato || forma === "fila") {
+      const figura = retrato ? [T.rosto, T.rosto] : [Math.max(T.fila[0], Math.round(linha.largura)), T.fila[1] * (n.destaque ? 1.4 : 1)];
+      return { ...comum, figura, forma: "rectangle", largura: Math.round(Math.max(figura[0], linha.largura)), altura: Math.round(figura[1] + 10 + linha.altura) };
+    }
+    if (n.tipo === "texto") return { ...comum, icone: undefined, largura: Math.round(letras.largura), altura: Math.round(letras.altura) };
+    // No losango só cabe o que está no meio: metade da largura e metade da altura.
+    if (n.tipo === "decisao") {
+      const largura = Math.round(Math.max(linha.largura * 2 + 28 + T.folgaLosango[0], T.letra * 7));
+      return { ...comum, largura, altura: Math.round(Math.max(linha.altura * 2 + 24 + T.folgaLosango[1], largura * 0.56)) };
+    }
     return {
-      ...n,
-      ...textos[i],
-      icone: undefined,
-      forma: NATIVA[forma.tipo],
-      largura: Math.round((medidas[i].largura + forma.folga[0]) * fator),
-      altura: Math.round((medidas[i].altura + forma.folga[1]) * fator),
+      ...comum,
+      largura: Math.round((linha.largura + folga[0]) * fator),
+      altura: Math.round((linha.altura + folga[1]) * fator + (forma === "banco" ? T.aba * 0.8 : 0)),
     };
   });
   const base = lugarLivre(elementos.filter((e) => !meus.includes(e)));
-  const altoTitulo = medidas.at(-1).altura + 60;
+  const ladoALado = alturaTitulo.largura + apoio.largura < 1300;
+  const altoTitulo = alturaTitulo.altura + (subtitulo && !ladoALado ? apoio.altura + 44 : 0) + 76;
   let caminhos = [];
+  const lugarDaNota = [];
   if (!antigos.size) {
-    const feito = distribuir(caixas, ligacoes.map((l, k) => ({ ...l, ...rotulos[k] })), direcao);
+    const aMao = T === SOLTO;
+    const soltas = aMao ? medidasDasNotas.map((m, i) => ({ ...m, id: `nota ${i}`, nota: true })) : [];
+    const feito = distribuir(
+      [...caixas, ...soltas],
+      [...ligacoes.map((l, k) => ({ ...l, ...rotulos[k] })), ...soltas.map((n, i) => ({ de: n.id, para: notas[i].perto_de }))],
+      direcao,
+      { aMao },
+    );
     const { lugares } = feito;
-    const canto = envolver(caixas.map((c) => ({ ...c, ...lugares.get(c.id) })));
-    const margem = nos.some((n) => n.grupo) ? 70 : 0;
+    const canto = envolver([...caixas, ...soltas].map((c) => ({ ...c, ...lugares.get(c.id) })));
+    const margem = nos.some((n) => n.grupo) ? AREA.cima : 0;
     for (const c of caixas) {
       const l = lugares.get(c.id);
-      c.x = Math.round((x ?? base.x) + l.x - canto.x + (margem ? 28 : 0));
+      c.x = Math.round((x ?? base.x) + l.x - canto.x + (margem ? AREA.lado : 0));
       c.y = Math.round((y ?? base.y) + altoTitulo + margem + l.y - canto.y);
     }
     const [ox, oy] = [caixas[0].x - lugares.get(caixas[0].id).x, caixas[0].y - lugares.get(caixas[0].id).y];
-    caminhos = feito.caminhos.map((pontos) => pontos.map(([px, py]) => [px + ox, py + oy]));
+    // Comentário fica onde foi arrumado, a não ser que o arranjo tenha vindo das colunas.
+    if (aMao && !feito.caminhos.length) for (const n of soltas) lugarDaNota.push({ x: lugares.get(n.id).x + ox, y: lugares.get(n.id).y + oy, largura: n.largura, altura: n.altura });
+    caminhos = feito.caminhos.slice(0, ligacoes.length).map((pontos) => pontos.map(([px, py]) => [px + ox, py + oy]));
   } else {
     for (const c of caixas) {
       const velho = antigos.get(c.id);
       if (!velho) continue;
       const atual = caixaDe(velho);
-      if (c.retrato) {
-        // O que tem lugar próprio é o rosto; o nome segue embaixo dele.
+      if (c.figura) {
+        // O que tem lugar próprio é a figura; o nome segue embaixo dele.
         Object.assign(c, { x: atual.x + (atual.largura - c.largura) / 2, y: atual.y });
         continue;
       }
@@ -150,11 +190,15 @@ export async function diagramar(elementos, { nome, titulo, nos, ligacoes = [], n
   // Seta que desce de uma pessoa sai de baixo do nome, sem riscar as letras.
   const pontaDe = (id, outro) => {
     const [a, b] = [caixas[indice.get(id)], caixas[indice.get(outro)]];
-    if (!a.retrato) return refDe(id);
-    const [dx, dy] = [b.x + b.largura / 2 - a.x - a.largura / 2, b.y + b.altura / 2 - a.y - a.altura / 2];
-    return dy > 0 && dy * a.largura > Math.abs(dx) * a.altura ? nomeDe(id) : refDe(id);
+    if (!a.figura) return refDe(id);
+    const [dx, dy] = [b.x + b.largura / 2 - a.x - a.largura / 2, b.y + b.altura / 2 - a.y - a.figura[1] / 2];
+    return dy > 0 && dy * a.figura[0] > Math.abs(dx) * a.figura[1] ? nomeDe(id) : refDe(id);
   };
-  const rotas = rotear(caixas, ligacoes.map((l, i) => ({ de: indice.get(l.de), para: indice.get(l.para), rotulo: rotulos[i] })));
+  const pontaDaNota = (id, lugar) => {
+    const a = caixas[indice.get(id)];
+    return a.figura && lugar.y > a.y + a.altura ? nomeDe(id) : refDe(id);
+  };
+  const rotas = rotear(caixas, ligacoes.map((l, i) => ({ de: indice.get(l.de), para: indice.get(l.para), rotulo: rotulos[i] })), T === SOLTO ? 0.05 : 0);
   const etiquetaDe = (i) => {
     if (!rotulos[i]) return null;
     const [mx, my] = rotas[i].meio ?? rotas[i].caminho[12];
@@ -171,47 +215,58 @@ export async function diagramar(elementos, { nome, titulo, nos, ligacoes = [], n
     const area = areaDe(caixas.filter((n) => n.grupo === grupo));
     molduras.push(area);
     adicionar.push(
-      { tipo: "retangulo", ...area, cor: "#adb5bd", tracado: "tracejado", espessura: 1, arredondado: true, atras: true, marca: marca({ area: grupo }) },
-      { tipo: "texto", x: area.x + 16, y: area.y + 12, texto: grupo, tamanho_fonte: 20, cor: "#868e96", marca: marca({}) },
+      { tipo: "retangulo", ...area, cor: CINZA, tracado: "tracejado", espessura: 1, arredondado: true, atras: true, marca: marca({ area: grupo }) },
+      { tipo: "texto", x: area.x + 20, y: area.y + 16, texto: grupo, tamanho_fonte: T.area, cor: CINZA, marca: marca({}) },
     );
   }
   for (const c of caixas) {
-    const { fator: _, folga: __, ...forma } = FORMAS[c.tipo ?? "sistema"];
+    const { fator: _, ...forma } = FORMAS[c.tipo ?? "sistema"];
     const velho = antigos.get(c.id);
-    // Rosto e nome, ou caixa e ícone, andam juntos quando a pessoa arrasta.
-    const grupo = c.retrato || c.icone ? `junto:${c.id}` : undefined;
-    if (c.retrato) {
+    const grupo = c.figura || c.icone || c.desenho ? `junto:${c.id}` : undefined;
+    const no = marca({ no: c.id, ...(c.desenho && { forma: c.desenho }) });
+    const traco = { grupo, espessura: 2, cor: c.destaque ? AZUL : "#1e1e1e", marca: marca({}) };
+    const logo = (x, y) => c.icone && adicionar.push({ tipo: "imagem", arquivo: ehDesenho(c.icone) ? c.icone : `icone-${c.icone}`, grupo, x, y, largura: T.icone, altura: T.icone, marca: marca({}) });
+    // Figura e nome, ou caixa e logo, andam juntos quando a pessoa arrasta.
+    if (c.figura) {
+      const [largura, altura] = c.figura;
+      const lugar = { x: c.x + (c.largura - largura) / 2, y: c.y, largura, altura };
       if (velho) editar.push({ id: velho.id, grupo });
-      else
-        adicionar.push({ tipo: "imagem", arquivo: c.retrato, ref: refDe(c.id), grupo, x: c.x + (c.largura - ROSTO) / 2, y: c.y, largura: ROSTO, altura: ROSTO, marca: marca({ no: c.id }) });
+      else if (c.retrato) adicionar.push({ tipo: "imagem", arquivo: c.retrato, ref: refDe(c.id), grupo, ...lugar, marca: no });
+      else adicionar.push({ tipo: "retangulo", ref: refDe(c.id), ...lugar, ...traco, ...(c.destaque && DESTAQUE), marca: no });
+      if (!c.retrato) adicionar.push(...divisorias(lugar, altura, traco));
+      const inicio = c.x + (c.largura - c.linha.largura) / 2;
+      const topo = c.y + altura + 10;
+      logo(inicio, topo + (c.linha.altura - T.icone) / 2);
       // Texto centralizado se prende pelo meio.
-      adicionar.push({ tipo: "texto", ref: nomeDe(c.id), grupo, x: c.x + c.largura / 2, y: c.y + ROSTO + 8, texto: c.texto, tamanho_fonte: c.tamanho_fonte, alinhamento: "centro", marca: marca({}) });
+      adicionar.push({ tipo: "texto", ref: nomeDe(c.id), grupo, x: inicio + c.linha.largura - c.letras.largura / 2, y: topo + (c.linha.altura - c.letras.altura) / 2, texto: c.texto, tamanho_fonte: c.tamanho_fonte, alinhamento: "centro", ...(c.destaque && { cor: AZUL }), marca: marca({}) });
       continue;
     }
-    if (velho) {
-      const { largura, altura, texto } = c;
-      editar.push({ id: velho.id, largura, altura, texto, ...(c.icone && { grupo, recuo: (ICONE + VAO) / 2 }) });
-    } else {
+    if (c.tipo === "texto") {
+      if (velho) editar.push({ id: velho.id, texto: c.texto });
+      else adicionar.push({ tipo: "texto", ref: refDe(c.id), x: c.x, y: c.y, texto: c.texto, tamanho_fonte: c.tamanho_fonte, marca: no });
+      continue;
+    }
+    const recuo = c.icone ? (T.icone + VAO) / 2 : 0;
+    const recuo_y = c.desenho === "banco" ? T.aba * 0.4 : 0;
+    const { x, y, largura, altura, texto, tamanho_fonte } = c;
+    // O fundo do cilindro principal entra antes do nome.
+    if (c.desenho === "banco" && c.destaque) adicionar.push(...cilindro(c, T.aba, traco, DESTAQUE.fundo));
+    if (velho) editar.push({ id: velho.id, largura, altura, texto, recuo, recuo_y, ...(grupo && { grupo }) });
+    else
       adicionar.push({
         ...forma,
         ...(c.destaque && DESTAQUE),
+        espessura: c.destaque ? 3 : 2,
+        // Quem aparece é o cilindro; a caixa segura o nome e as setas.
+        ...(c.desenho === "banco" && { cor: "transparent", fundo: "transparent", cor_letra: traco.cor }),
         ref: refDe(c.id),
         grupo,
-        x: c.x,
-        y: c.y,
-        largura: c.largura,
-        altura: c.altura,
-        texto: c.texto,
-        tamanho_fonte: c.tamanho_fonte,
-        ...(c.icone && { recuo: (ICONE + VAO) / 2 }),
-        marca: marca({ no: c.id }),
+        x, y, largura, altura, texto, tamanho_fonte, recuo, recuo_y,
+        marca: no,
       });
-    }
-    // Depois da caixa, senão o fundo dela cobre o ícone.
-    if (c.icone) {
-      const bloco = c.letras.largura + ICONE + VAO;
-      adicionar.push({ tipo: "imagem", arquivo: ehDesenho(c.icone) ? c.icone : `icone-${c.icone}`, grupo, x: c.x + (c.largura - bloco) / 2, y: c.y + (c.altura - ICONE) / 2, largura: ICONE, altura: ICONE, marca: marca({}) });
-    }
+    if (c.desenho === "banco" && !c.destaque) adicionar.push(...cilindro(c, T.aba, traco));
+    // Depois da caixa, senão o fundo dela cobre o logo.
+    logo(x + (largura - c.linha.largura) / 2, y + recuo_y + (altura - T.icone) / 2);
   }
   ligacoes.forEach((l, i) =>
     adicionar.push({
@@ -221,27 +276,39 @@ export async function diagramar(elementos, { nome, titulo, nos, ligacoes = [], n
       ...(rotas[i].pontos ? { pontos: rotas[i].pontos } : { curva: rotas[i].curva }),
       ...(escritos[i] ?? {}),
       ...(l.tracejada && { tracado: "tracejado" }),
+      // Ideia em volta de ideia não vai a lugar nenhum: é um fio, sem ponta.
+      ...(direcao === "volta" && { ponta_fim: "nenhuma" }),
       marca: marca({}),
     }),
   );
   const etiquetas = rotas.flatMap((_, i) => etiquetaDe(i) ?? []);
-  const ocupados = [...caixas, ...etiquetas, ...molduras.flatMap(bordas)];
-  notas.forEach((n) => {
-    const medida = medidas[proxima++];
-    const lugar = encaixarPerto(caixas[indice.get(n.perto_de)], medida, ocupados, rotas.map((r) => r.caminho));
-    ocupados.push(lugar);
-    adicionar.push({ tipo: "texto", x: lugar.x, y: lugar.y, texto: quebrar(n.texto, 260, 18), tamanho_fonte: 18, cor: "#868e96", marca: marca({}) });
+  const ocupados = [...caixas, ...etiquetas, ...molduras.flatMap(bordas), ...lugarDaNota];
+  notas.forEach((n, i) => {
+    const alvo = caixas[indice.get(n.perto_de)];
+    const lugar = lugarDaNota[i] ?? encaixarPerto(alvo, medidasDasNotas[i], ocupados, rotas.map((r) => r.caminho), 64);
+    if (!lugarDaNota[i]) ocupados.push(lugar);
+    const ref = `comentario:${i}`;
+    // A letra é da mão que desenhou; a setinha azul diz de quem ela fala.
+    adicionar.push(
+      { tipo: "texto", ref, x: lugar.x, y: lugar.y, ...comentarios[i], marca: marca({}) },
+      { tipo: "seta", de: ref, para: pontaDaNota(n.perto_de, lugar), curva: i % 2 ? -0.16 : 0.16, cor: AZUL, espessura: 2, marca: marca({}) },
+    );
   });
   const tudo = envolver([...ocupados, ...molduras]);
   // Vai na frente: quem desenha à mão começa pelo título.
-  adicionar.unshift({
-    tipo: "texto",
-    x: tudo.x,
-    y: tudo.y - altoTitulo,
-    texto: titulo ?? tituloDe(nome),
-    tamanho_fonte: 48,
-    marca: marca({}),
-  }, ...marcar({ marca: "sublinhado", x: tudo.x + 4, y: tudo.y - altoTitulo + medidas.at(-1).altura + 4, largura: Math.min(220, medidas.at(-1).largura * 0.6) }, nome).map((traco) => ({ ...traco, marca: marca({}) })));
+  const [tx, ty] = [tudo.x, tudo.y - altoTitulo];
+  // O risco é a assinatura: passa embaixo da última palavra, não da frase toda.
+  const ultima = cabeca.split(" ").at(-1);
+  const risco = Math.min(300, Math.max(120, alturaTitulo.largura * (ultima.length / cabeca.length)));
+  adicionar.unshift(
+    { tipo: "texto", x: tx, y: ty, texto: cabeca, tamanho_fonte: T.titulo, marca: marca({}) },
+    ...marcar({ marca: "sublinhado", x: tx + alturaTitulo.largura - risco, y: ty + alturaTitulo.altura - 8, largura: risco, altura: risco * 0.2, espessura: 6 }, nome).map((traco) => ({ ...traco, marca: marca({}) })),
+    ...(subtitulo
+      ? [{ tipo: "texto", ...(ladoALado ? { x: tx + alturaTitulo.largura + 48, y: ty + alturaTitulo.altura - apoio.altura - 14 } : { x: tx, y: ty + alturaTitulo.altura + 50 }), texto: subtitulo, tamanho_fonte: T.apoio, cor: CINZA, marca: marca({}) }]
+      : []),
+  );
+  if (semIcone.length) avisos.push(`Sem logo com o nome: ${semIcone.join(", ")}. O diagrama ficou sem eles.`);
+  if (semArea.length) avisos.push(`Áreas demais viram cerca: ficaram sem contorno ${semArea.join(", ")}.`);
   const ficam = new Set(caixas.map((c) => antigos.get(c.id)?.id));
   return {
     adicionar,
@@ -253,9 +320,22 @@ export async function diagramar(elementos, { nome, titulo, nos, ligacoes = [], n
       atualizado: antigos.size > 0,
       novos: caixas.filter((c) => !antigos.has(c.id)).map((c) => c.id),
       removidos: [...antigos.keys()].filter((id) => !conhecidos.has(id)),
-      ...(semIcone.length && { avisos: [`Sem ícone com o nome: ${semIcone.join(", ")}. O diagrama ficou sem eles.`] }),
+      ...(avisos.length && { avisos }),
       setas_que_atravessam: ligacoes.filter((_, i) => rotas[i].atravessa).map((l) => `${l.de} → ${l.para}`),
     },
+  };
+}
+
+/** Com poucas peças, só as áreas que contam algo: a da peça principal e a maior das outras. */
+function escolherAreas(pedidos) {
+  if (pedidos.length > CABE_SOLTO) return { nos: pedidos, semArea: [] };
+  const grupos = [...Map.groupBy(pedidos.filter((n) => n.grupo), (n) => n.grupo)]
+    .map(([nome, membros]) => ({ nome, vale: membros.length < 2 ? -1 : membros.length + (membros.some((n) => n.destaque) ? 100 : 0) }))
+    .sort((a, b) => b.vale - a.vale);
+  const ficam = new Set(grupos.filter((g) => g.vale > 0).slice(0, AREAS_SOLTO).map((g) => g.nome));
+  return {
+    nos: pedidos.map((n) => (n.grupo && !ficam.has(n.grupo) ? { ...n, grupo: undefined } : n)),
+    semArea: grupos.filter((g) => g.vale > 0 && !ficam.has(g.nome)).map((g) => g.nome),
   };
 }
 

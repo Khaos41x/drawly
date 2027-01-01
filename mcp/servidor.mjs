@@ -30,7 +30,7 @@ import { juntarPecas, resumir, revisar } from "./revisao.mjs";
 import { desenharTelas, TIPOS_DE_BLOCO } from "./wireframe.mjs";
 
 const SITE = "https://usedrawly.vercel.app/";
-export const VERSAO = "0.4.4";
+export const VERSAO = "0.4.5";
 
 // Alguns programas cortam este texto perto de 2 mil letras: aqui fica só o essencial, e o resto em guia.
 const INSTRUCOES = `Drawly é um quadro branco (editor Excalidraw) com documento e Kanban. Estas ferramentas leem e desenham na conta conectada.
@@ -43,7 +43,7 @@ SEMPRE NESTA ORDEM
 5. Grave sem simular e entregue o link. Nunca entregue sem olhar.
 
 QUAL FERRAMENTA
-- caixas e setas, fluxo: diagrama
+- fluxo, arquitetura, ideias, brainstorm, resumo: diagrama
 - telas: wireframe
 - cômodo visto de cima: planta
 - foto vira pintura: pintar
@@ -56,7 +56,7 @@ QUAL FERRAMENTA
 - o resto: desenhar
 
 IDENTIDADE DO DRAWLY (vale em todo desenho, salvo se o quadro já tem outro estilo ou a pessoa pedir outro)
-- Traço preto #1e1e1e à mão, fundo branco, cinza #efeff1 para apoio.
+- Traço preto #1e1e1e à mão, fundo branco, cinza #6e6e73 no texto de apoio.
 - Azul #2b6cff só no ponto principal. Nenhuma outra cor sem motivo.
 - Um risco azul sob o título: tipo marca. Até duas marcas por quadro.
 - Pessoa é rosto-*, IA é ia-*, momento é arte-* (buscar_icones). Uma cena por quadro.
@@ -155,7 +155,7 @@ const elemento = z.discriminatedUnion("tipo", [
     x: numero,
     y: numero,
     largura: tamanho,
-    altura: tamanho.optional().describe("Padrão 18 no sublinhado; nas outras, igual à largura"),
+    altura: tamanho.optional().describe("Padrão um quinto da largura no sublinhado; nas outras, igual à largura"),
     cor: estilo.cor,
     espessura: estilo.espessura,
     grupo: comum.grupo,
@@ -628,20 +628,21 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
 
   ferramenta(
     "diagrama",
-    "Desenha arquitetura, fluxo ou mapa a partir de nós e ligações; a posição e as setas são calculadas. Chamar de novo com o mesmo nome atualiza: mantém os nós onde a pessoa deixou, tira os que saíram e encaixa os novos. Para desenhar um projeto de código, leia os arquivos antes e só inclua o que existe neles.",
+    "Desenha arquitetura, fluxo, mapa de ideias, brainstorm, resumo ou comparação a partir de nós e ligações, já na cara do Drawly; a posição e as setas são calculadas. Chamar de novo com o mesmo nome atualiza: mantém os nós onde a pessoa deixou, tira os que saíram e encaixa os novos. Para desenhar um projeto de código, leia os arquivos antes e só inclua o que existe neles.",
     {
       quadro: idQuadro,
       nome: nomeCurto.describe("Identifica o diagrama no quadro para atualizar depois"),
-      titulo: nomeCurto.optional(),
+      titulo: nomeCurto.optional().describe("De 2 a 5 palavras, grande no alto"),
+      subtitulo: z.string().trim().min(1).max(90).optional().describe("Meia frase em cinza ao lado do título: o que o desenho mostra"),
       nos: z
         .array(
           z.object({
             id: nomeCurto.describe("Estável entre atualizações, como o nome do módulo"),
             texto: z.string().trim().min(1).max(300),
-            tipo: z.enum(TIPOS_DE_NO).optional(),
-            icone: z.string().trim().min(1).max(60).optional().describe("Entra dentro da caixa. Nome da marca ou de um ícone simples em português: redis, kafka, cloudflare, busca, imagem, sino, escudo. Não precisa buscar antes. Em pessoa, um rosto-*; sem informar, um rosto é escolhido"),
-            grupo: nomeCurto.optional().describe("Área que cerca os nós de mesmo grupo"),
-            destaque: z.boolean().optional().describe("Só para o ponto principal"),
+            tipo: z.enum(TIPOS_DE_NO).optional().describe("A forma: banco é um cilindro (tudo que guarda: banco, cache, arquivos), fila são casas em linha, decisao um losango, pessoa um rosto, texto é frase solta sem caixa; sistema e externo são caixas"),
+            icone: z.string().trim().min(1).max(60).optional().describe("Logo de uma tecnologia ou marca real: redis, kafka, postgresql, cloudflare, stripe. Ícone genérico (servidor, escudo, sino) não entra: a forma já diz o que a peça é. Não precisa buscar antes. Em pessoa, um rosto-*; sem informar, um rosto é escolhido"),
+            grupo: nomeCurto.optional().describe("Área tracejada em volta. No máximo uma, duas se fizer muita falta"),
+            destaque: z.boolean().optional().describe("Um nó só, o que manda: sai azul e bem maior"),
           }),
         )
         .min(1)
@@ -650,8 +651,8 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
         .array(z.object({ de: z.string(), para: z.string(), texto: z.string().trim().min(1).max(120).optional(), tracejada: z.boolean().optional() }))
         .max(300)
         .optional(),
-      notas: z.array(z.object({ texto: z.string().trim().min(1).max(400), perto_de: z.string() })).max(30).optional().describe("Comentários soltos ao lado de um nó"),
-      direcao: z.enum(["direita", "baixo"]).optional(),
+      notas: z.array(z.object({ texto: z.string().trim().min(1).max(400), perto_de: z.string() })).max(30).optional().describe("Um ou dois comentários à mão, com setinha azul até o nó: o motivo, o limite, o número que surpreende"),
+      direcao: z.enum(["direita", "baixo", "volta"]).optional().describe("volta: ideias em torno da principal, ligadas por fios sem ponta"),
       ...lugar,
     },
     { destructiveHint: true },

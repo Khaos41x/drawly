@@ -18,6 +18,15 @@ export function quebrar(texto, largura, tamanho) {
     .join("\n");
 }
 
+/** Quebra em linhas parecidas, sem deixar uma palavra sozinha no fim. */
+export function equilibrar(texto, largura, tamanho) {
+  const linhas = (limite) => quebrar(texto, limite, tamanho).split("\n").length;
+  const total = linhas(largura);
+  let limite = largura;
+  while (limite > tamanho * 4 && linhas(limite - tamanho / 2) === total) limite -= tamanho / 2;
+  return quebrar(texto, limite, tamanho);
+}
+
 export function caixaDe(e) {
   const xs = (e.points ?? [[0, 0]]).map((p) => p[0]);
   const ys = (e.points ?? [[0, 0]]).map((p) => p[1]);
@@ -116,15 +125,18 @@ const CURVAS = [0.07, -0.07, 0.16, -0.16, 0.28, -0.28, 0.42, -0.42, 0.6, -0.6];
 
 /**
  * Escolhe a curva de cada ligação para não atravessar blocos, rótulos nem outras setas.
- * `ligacoes`: { de, para, rotulo?: {largura, altura} } com índices em `caixas`.
+ * `solta` deixa toda seta um pouco mais curva. `ligacoes`: { de, para, rotulo?: {largura, altura} } com índices em `caixas`.
  */
-export function rotear(caixas, ligacoes) {
-  const rotulos = [];
-  const feitas = [];
-  return ligacoes.map(({ de, para, rotulo }) => {
+export function rotear(caixas, ligacoes, solta = 0) {
+  const feitas = Array(ligacoes.length);
+  const escolher = ({ de, para, rotulo }, vez) => {
     const [a, b] = [caixas[de], caixas[para]];
+    const outras = feitas.filter((f, i) => f && i !== vez);
+    // Ida e volta: cada uma abre para o seu lado, e sobra lugar para os dois nomes.
+    const vaiEVolta = solta && ligacoes.some((l) => l.de === para && l.para === de);
     let melhor;
-    for (const [ordem, curva] of CURVAS.entries()) {
+    for (const [ordem, base] of CURVAS.entries()) {
+      const curva = base + Math.sign(base) * (vaiEVolta ? 0.14 : solta);
       const pontos = rotaDaSeta({ de: comoForma(a), para: comoForma(b), pontos: [], curva });
       const caminho = amostrar(pontos);
       const [mx, my] = pontos[1];
@@ -134,23 +146,25 @@ export function rotear(caixas, ligacoes) {
         largura: rotulo.largura,
         altura: rotulo.altura,
       };
-      let nota = ordem * 3;
+      let nota = ordem * 3 + (vaiEVolta && base < 0 ? 40 : 0);
       caixas.forEach((c, i) => {
         if (i !== de && i !== para && caminho.some((p, k) => k && corta(caminho[k - 1], p, c, 6))) nota += 1000;
         if (etiqueta && cruzam(etiqueta, c, 4)) nota += i === de || i === para ? 60 : 400;
       });
-      if (etiqueta && rotulos.some((r) => cruzam(etiqueta, r, 6))) nota += 300;
-      nota += rotulos.filter((r) => caminho.some((p) => dentro(p, r, 2))).length * 120;
-      for (const outra of feitas) {
-        const encostam = caminho.slice(3, -3).filter((p) => outra.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 12));
+      for (const outra of outras) {
+        if (etiqueta && outra.etiqueta && cruzam(etiqueta, outra.etiqueta, 6)) nota += 300;
+        if (outra.etiqueta) nota += caminho.some((p) => dentro(p, outra.etiqueta, 2)) ? 120 : 0;
+        if (solta && etiqueta && outra.caminho.some((p, k) => k && corta(outra.caminho[k - 1], p, etiqueta, 4))) nota += 120;
+        const encostam = caminho.slice(3, -3).filter((p) => outra.caminho.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 12));
         nota += encostam.length * 8;
       }
       if (!melhor || nota < melhor.nota) melhor = { nota, curva, caminho, etiqueta };
     }
-    feitas.push(melhor.caminho);
-    if (melhor.etiqueta) rotulos.push(melhor.etiqueta);
-    return { curva: melhor.curva, caminho: melhor.caminho, atravessa: melhor.nota >= 1000 };
-  });
+    feitas[vez] = melhor;
+  };
+  // Com poucas peças vale olhar de novo: a primeira seta não sabia das outras.
+  for (let volta = 0; volta < (solta ? 3 : 1); volta++) ligacoes.forEach(escolher);
+  return feitas.map(({ curva, caminho, nota }) => ({ curva, caminho, atravessa: nota >= 1000 }));
 }
 
 /** Ponto livre mais próximo de `alvo` para uma caixa deste tamanho. */

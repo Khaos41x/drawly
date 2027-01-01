@@ -1,8 +1,9 @@
 import { Graph, layout } from "@dagrejs/dagre";
+import { arrumado } from "./arrumado.mjs";
 
 const TELA = [1100, 720];
 const lado = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-const cruza = (a, b, c, d) => lado(a, b, c) * lado(a, b, d) < 0 && lado(c, d, a) * lado(c, d, b) < 0;
+export const cruza = (a, b, c, d) => lado(a, b, c) * lado(a, b, d) < 0 && lado(c, d, a) * lado(c, d, b) < 0;
 /** O retângulo guarda um pedaço do segmento? */
 export function corta([x1, y1], [x2, y2], { x, y, largura, altura }, folga = 0) {
   let [t0, t1] = [0, 1];
@@ -61,17 +62,30 @@ function nota({ caixas }, pares) {
 /**
  * Posição de cada nó e caminho de cada ligação. Experimenta vários arranjos e fica com o que se lê melhor.
  * nos: { id, largura, altura, grupo? }; ligacoes: { de, para, largura?, altura? } (tamanho do nome da seta).
+ * Com aMao, poucas peças são arrumadas uma a uma e as setas seguem direto: caminhos vem vazio.
+ * Nó com nota: true é um comentário, ligado à peça de que fala.
  */
-export function distribuir(nos, ligacoes, direcao) {
+export function distribuir(nos, ligacoes, direcao, { aMao = false } = {}) {
   const temGrupo = nos.some((n) => n.grupo);
   const indice = new Map(nos.map((n, i) => [n.id, i]));
   const pares = ligacoes.map((l) => [indice.get(l.de), indice.get(l.para)]);
   let melhor;
-  for (const rankdir of direcao ? [direcao === "baixo" ? "TB" : "LR"] : ["LR", "TB"])
+  const opcoes = [];
+  for (const rankdir of direcao && direcao !== "volta" ? [direcao === "baixo" ? "TB" : "LR"] : ["LR", "TB"])
     for (const ranker of ["network-simplex", "tight-tree", "longest-path"]) {
       const opcao = arranjo(nos, ligacoes, { rankdir, ranker, temGrupo });
       const valor = nota(opcao, pares);
+      opcoes.push({ ...opcao, valor });
       if (!melhor || valor > melhor.valor + 0.001) melhor = { ...opcao, valor };
     }
+  if (aMao && nos.length > 1) {
+    const nomes = ligacoes.map((l) => (l.largura ? { largura: l.largura, altura: l.altura } : null));
+    const feitos = opcoes
+      .sort((a, b) => b.valor - a.valor)
+      .slice(0, 4)
+      .flatMap((o) => arrumado(nos, pares, nomes, o.caixas, direcao) ?? [])
+      .sort((a, b) => a.valor - b.valor);
+    if (feitos.length) return { lugares: new Map(nos.map((n, i) => [n.id, feitos[0].lugares[i]])), caminhos: [] };
+  }
   return { lugares: new Map(nos.map((n, i) => [n.id, { x: melhor.caixas[i].x, y: melhor.caixas[i].y }])), caminhos: melhor.caminhos };
 }

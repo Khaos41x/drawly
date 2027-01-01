@@ -94,7 +94,7 @@ export async function buildDiagram(
       files: [],
     };
   const parts = diagram.nodes.map((node) => {
-    const size = node.strong ? 26 : 20;
+    const size = node.strong ? 40 : 24;
     const icon =
       node.icon === "none"
         ? undefined
@@ -103,10 +103,10 @@ export async function buildDiagram(
           : iconFor(node.text);
     const place = node.icon ?? "left";
     const beside = place === "left" || place === "right";
-    const label = measure(node.text, 230, size);
+    const label = measure(node.text, node.strong ? 390 : 260, size);
     const grow =
       node.shape === "diamond" ? 2 : node.shape === "ellipse" ? 1.42 : 1;
-    const side = icon ? (beside ? size + 8 : size * 2) : 0;
+    const side = icon ? (beside ? size + 10 : size * 2) : 0;
     const gap = icon ? (beside ? 12 : 10) : 0;
     // The icon and the name are one block, in the middle of the piece.
     const block = {
@@ -123,13 +123,13 @@ export async function buildDiagram(
       size,
       label,
       box: {
-        width: Math.round((block.width + 44) * grow),
-        height: Math.round((block.height + 36) * grow),
+        width: Math.round((block.width + (node.strong ? 110 : grow > 1 ? 50 : 76)) * grow),
+        height: Math.round((block.height + (node.strong ? 80 : grow > 1 ? 34 : 52)) * grow),
       } satisfies Size,
     };
   });
   const names = diagram.links.map((link) =>
-    link.text ? measure(link.text, 170, 16) : null,
+    link.text ? measure(link.text, 170, 18) : null,
   );
   const placed = placeDiagram(
     diagram,
@@ -151,7 +151,7 @@ export async function buildDiagram(
         y:
           (origin?.y ?? 0) -
           Math.min(...first.map((box) => box.y)) +
-          (diagram.title ? 90 : 0),
+          (diagram.title ? 150 : 0),
       };
   const spot = new Map<string, Box & { em: [number, number] }>();
   for (const [key, box] of placed) {
@@ -194,11 +194,11 @@ export async function buildDiagram(
         node.shape === "ellipse"
           ? null
           : { type: node.shape === "diamond" ? 2 : 3 },
-      strokeWidth: 2,
+      strokeWidth: node.strong ? 3 : 2,
       // Colors chosen by hand survive the next line of text.
       strokeColor: old?.strokeColor ?? (node.strong ? "#2b6cff" : "#1e1e1e"),
       backgroundColor:
-        old?.backgroundColor ?? (node.strong ? "#e6eeff" : "transparent"),
+        old?.backgroundColor ?? (node.strong ? "#dfe8ff" : "transparent"),
       fillStyle: "solid",
       groupIds,
       customData: mark(node.key, {
@@ -319,7 +319,7 @@ export async function buildDiagram(
         ? {
             label: {
               text: names[index].text,
-              fontSize: 16,
+              fontSize: 18,
               fontFamily: FONT_FAMILY.Excalifont,
               strokeColor: "#6e6e73",
               customData: mark(`${chave}:texto`),
@@ -334,9 +334,9 @@ export async function buildDiagram(
       type: "text",
       id: shapeId("#titulo"),
       x: Math.min(...boxes.map((box) => box.x)),
-      y: Math.min(...boxes.map((box) => box.y)) - 90,
+      y: Math.min(...boxes.map((box) => box.y)) - 150,
       text: diagram.title,
-      fontSize: 36,
+      fontSize: 64,
       fontFamily: FONT_FAMILY.Excalifont,
       customData: mark("titulo"),
     } as Skeleton);
@@ -347,7 +347,7 @@ export async function buildDiagram(
       .filter((node) => node.group === group)
       .map((node) => spot.get(node.key)!);
     const left = Math.min(...inside.map((box) => box.x)) - 28;
-    const top = Math.min(...inside.map((box) => box.y)) - 52;
+    const top = Math.min(...inside.map((box) => box.y)) - 66;
     skeleton.unshift(
       {
         type: "rectangle",
@@ -356,7 +356,7 @@ export async function buildDiagram(
         y: top,
         width: Math.max(...inside.map((box) => box.x + box.width)) + 28 - left,
         height: Math.max(...inside.map((box) => box.y + box.height)) + 28 - top,
-        strokeColor: "#868e96",
+        strokeColor: "#6e6e73",
         strokeStyle: "dashed",
         strokeWidth: 1,
         roundness: { type: 3 },
@@ -366,10 +366,10 @@ export async function buildDiagram(
         type: "text",
         id: shapeId(`grupo:${group}:nome`),
         x: left + 14,
-        y: top + 10,
+        y: top + 16,
         text: group,
-        fontSize: 16,
-        strokeColor: "#868e96",
+        fontSize: 20,
+        strokeColor: "#6e6e73",
         fontFamily: FONT_FAMILY.Excalifont,
         customData: mark(`grupo:${group}:nome`),
       } as Skeleton,

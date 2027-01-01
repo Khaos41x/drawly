@@ -29,6 +29,9 @@ export function achar(nome) {
   return (icones.find((i) => nomes(i).includes(alvo)) ?? (alvo.length > 3 && icones.find((i) => nomes(i).some((n) => n.startsWith(alvo)))) ?? undefined)?.id;
 }
 
+/** Logo de verdade, e não um desenho genérico de servidor ou escudo. */
+export const ehMarca = (id) => Boolean(porId.get(id)?.d);
+
 /** Os mesmos bytes de src/lib/icons.ts: o mesmo ícone é um arquivo só no quadro. */
 export function arquivoDoIcone(id) {
   const icone = porId.get(id);

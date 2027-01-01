@@ -63,7 +63,7 @@ const TRACOS = {
   visto: [[[0, 0.55], [0.16, 0.7], [0.34, 1], [0.52, 0.6], [0.76, 0.22], [1, 0]]],
 };
 export const MARCAS = Object.keys(TRACOS);
-export function marcar({ marca, x, y, largura, altura = marca === "sublinhado" ? 18 : largura, cor = AZUL, espessura = 4, ...resto }, indice) {
+export function marcar({ marca, x, y, largura, altura = marca === "sublinhado" ? Math.max(18, Math.min(60, largura * 0.2)) : largura, cor = AZUL, espessura = largura > 150 ? 6 : 4, ...resto }, indice) {
   return TRACOS[marca].map((traco) => ({
     ...resto,
     tipo: "linha",

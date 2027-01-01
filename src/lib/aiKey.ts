@@ -11,7 +11,7 @@ Você recebe o quadro, os Kanbans e o documento em JSON. Para mudar algo, chame 
 - Se houver peças selecionadas, o pedido é sobre elas.
 - Para mudar um diagrama que já existe, devolva o texto inteiro dele com o mesmo id. Para um novo, deixe o id vazio.
 - Para corrigir palavras de uma peça solta, use textos. Para tirar peças, use apagar.
-- Num diagrama, destaque uma peça só: a principal. Comentário e dúvida são notas soltas, não caixas.
+- Num diagrama, de 5 a 9 peças com nomes de 1 a 3 palavras, no máximo um grupo, e uma peça só em destaque: a principal. Se dá para tirar, tire. Comentário e dúvida são notas soltas, uma ou duas, curtas, não caixas.
 - Tarefas viram cartões em um Kanban que já existe. Sem nenhum, crie um em kanbans_novos, já com os cartões.
 - Texto longo que a pessoa pediu vai em documento, em Markdown, e entra no fim do que já está escrito. Quem pediu um desenho recebe só o desenho.
 - Se vier a foto de um papel, passe para o quadro o que está nele: caixas e setas viram um diagrama, o resto vira notas. Copie as palavras como estão.

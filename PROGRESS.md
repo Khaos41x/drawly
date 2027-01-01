@@ -526,3 +526,20 @@ Uso real do Claude Code (Haiku 5.5, Fast) no site local com "faça para mim um s
 ### Não verificado
 
 Codex e serviços por chave de verdade com o desenho novo, celular físico, Safari e Firefox. Banco sem mudança: `test:db:local` não foi repetido.
+
+## O padrão dos desenhos do Otto (31/12/2026)
+
+- Os desenhos do Otto seguem o que foi medido em dois quadros do usuário, lidos com autorização dele pela sessão do conector e sem alteração: "Identidade visual" e "Landing e Início". As regras estão em `DESIGN.md`.
+- Formas próprias para banco e fila, título com frase de apoio, notas com setinha azul, uma peça principal bem maior, menos peças e nenhum ícone genérico. O motor aplica; não depende de a IA lembrar.
+- Arranjo novo (`mcp/arrumado.mjs`) para até 16 peças. Acima disso segue o de colunas, mais compacto.
+- Brainstorm, resumo e comparação usam o mesmo motor, com a ideia principal no meio.
+- Diagramas por texto do site: mesmos tamanhos e cores. Cilindro, fila e o arranjo novo ainda não existem neles, nem nos desenhos feitos com chave própria, que usam esse texto.
+- `drawly-mcp` 0.4.5.
+
+### Verificado localmente
+
+Tipos, lint, build, 148 testes unitários e 46 do MCP. No Chrome, com serviços substitutos: os 8 percursos de `scripts/test-ao-vivo.mjs`, os 15 de `scripts/test-documento.mjs` e os de `scripts/test-estudio.mjs`. Uso real do Claude Code (Haiku 5.5, Fast) no site local, olhando cada imagem: system design do X, arquitetura do iFood, login com Google, brainstorm e resumo de aula, de 17 a 37 s.
+
+### Não verificado
+
+Codex e serviços por chave de verdade, celular físico, Safari e Firefox. Banco sem mudança.

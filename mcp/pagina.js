@@ -91,7 +91,7 @@ function esqueleto(item, id) {
     ...base,
     width: item.largura,
     height: item.altura,
-    label: item.texto ? { fontFamily: FONTES.mao, ...letra(item) } : undefined,
+    label: item.texto ? definidos({ fontFamily: FONTES.mao, strokeColor: item.cor_letra, ...letra(item) }) : undefined,
   });
 }
 
@@ -147,7 +147,7 @@ async function criarSeta(item, id, mapa) {
       roundness: { type: 2 },
       startArrowhead: PONTAS[item.ponta_inicio ?? "nenhuma"],
       endArrowhead: PONTAS[item.ponta_fim ?? "seta"],
-      label: item.texto ? { fontFamily: FONTES.mao, ...letra(item) } : undefined,
+      label: item.texto ? definidos({ fontFamily: FONTES.mao, strokeColor: item.cor_letra, ...letra(item) }) : undefined,
     }),
   ]);
   const seta = criados.find((e) => e.id === id);
@@ -219,7 +219,7 @@ async function editar(mudanca, mapa) {
       boundElements: [...setas, { id: texto.id, type: "text" }],
     });
     // Com ícone ao lado, o nome fica um pouco para a direita.
-    mapa.set(texto.id, { ...rotulo, ...texto, x: texto.x + (mudanca.recuo ?? 0), index: rotulo?.index ?? null, groupIds: antigo.groupIds });
+    mapa.set(texto.id, { ...rotulo, ...texto, x: texto.x + (mudanca.recuo ?? 0), y: texto.y + (mudanca.recuo_y ?? 0), index: rotulo?.index ?? null, groupIds: antigo.groupIds });
   } else if (rotulo && (dx || dy)) {
     mapa.set(rotulo.id, { ...rotulo, x: rotulo.x + dx, y: rotulo.y + dy });
   }
@@ -324,7 +324,7 @@ async function compor({ elementos, adicionar = [], editar: mudancas = [], apagar
     for (const e of criados) {
       mapa.set(e.id, {
         ...e,
-        ...(item.recuo && e.containerId && { x: e.x + item.recuo }),
+        ...(e.containerId && item.tipo !== "seta" && { x: e.x + (item.recuo ?? 0), y: e.y + (item.recuo_y ?? 0) }),
         index: null,
         groupIds: item.grupo ? grupos[item.grupo] : [],
         ...(item.link && { link: item.link }),
