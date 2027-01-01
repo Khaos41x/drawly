@@ -80,8 +80,16 @@ export class Lente {
     if (this.aniso) g.texParameterf(g.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 16);
     g.generateMipmap(g.TEXTURE_2D);
   }
+  /** Espera a placa terminar o que recebeu e descansa na mesma medida, para o computador continuar usável. */
+  async respirar(folga) {
+    const g = this.g, t = performance.now(), marco = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    g.flush();
+    while (g.clientWaitSync(marco, 0, 0) === g.TIMEOUT_EXPIRED) await new Promise((r) => setTimeout(r, 1));
+    g.deleteSync(marco);
+    await new Promise((r) => setTimeout(r, Math.max(2, (performance.now() - t) * folga)));
+  }
   /** montar(fração do obturador) devolve { camera, pecas } daquele instante. */
-  fotografar(montar, { claro = 1, letra, semente = 0 }) {
+  async fotografar(montar, { claro = 1, letra, semente = 0, folga = 0 }) {
     const g = this.g, { peca } = this;
     g.viewport(0, 0, this.w, this.h);
     g.bindFramebuffer(g.FRAMEBUFFER, this.todas.f);
@@ -132,6 +140,7 @@ export class Lente {
       g.bindTexture(g.TEXTURE_2D, this.uma.t);
       g.uniform1f(this.soma.u.p, 1 / n);
       g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+      if (folga && i % 4 === 3) await this.respirar(folga);
     }
     g.disable(g.BLEND);
     g.bindFramebuffer(g.FRAMEBUFFER, null);

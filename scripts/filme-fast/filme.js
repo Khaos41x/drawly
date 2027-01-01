@@ -339,7 +339,7 @@ function escreve(t) {
 }
 
 const OBTURADOR = 0.5 / 60;
-export function quadro(t) {
+export async function quadro(t, folga = 0) {
   const [de, ate, tomada] = tomadas.find(([a, b]) => t >= a && t < b) ?? tomadas.at(-1);
   escreve(t);
   let claro = tomada ? 1 : 0;
@@ -347,12 +347,12 @@ export function quadro(t) {
   if (de === 8) claro = suave(entre(t, 8, 8.5)) * (1 - suave(entre(t, 11.75, 12)) * 0.9);
   if (de === 20) claro = 1 - suave(entre(t, 25.55, 26));
   tomada?.prepara?.(t);
-  lente.fotografar((f) => tomada?.monta(Math.min(ate - 1e-4, t + f * OBTURADOR)), { claro, letra: letreiro, semente: Math.round(t * 60) });
+  await lente.fotografar((f) => tomada?.monta(Math.min(ate - 1e-4, t + f * OBTURADOR)), { claro, letra: letreiro, semente: Math.round(t * 60), folga });
 }
 /** Filma de um quadro até outro e manda os pedaços codificados para o gravador. */
-async function filmar(de, ate, fps, saidas, pausa = 0) {
+async function filmar(de, ate, fps, saidas, folga = 0) {
   const prontos = [];
-  for (const { w, h, mbps, codec } of saidas) {
+  for (const { w, h, qualidade, codec } of saidas) {
     const dados = [], partes = [];
     let descricao = null, tudo = 0;
     const cod = new VideoEncoder({
@@ -366,20 +366,19 @@ async function filmar(de, ate, fps, saidas, pausa = 0) {
       },
       error: (e) => console.error(e.message),
     });
-    cod.configure({ codec, width: w, height: h, framerate: fps, bitrate: mbps * 1e6, bitrateMode: "variable", latencyMode: "quality", avc: { format: "avc" }, hardwareAcceleration: "prefer-hardware" });
+    cod.configure({ codec, width: w, height: h, framerate: fps, bitrateMode: "quantizer", latencyMode: "quality", avc: { format: "avc" }, hardwareAcceleration: "prefer-hardware" });
     const menor = w === L ? null : papel(w, h);
-    prontos.push({ cod, dados, partes, menor, c: menor?.getContext("2d"), fecha: () => ({ partes, descricao, tudo }) });
+    prontos.push({ cod, qualidade, dados, partes, menor, c: menor?.getContext("2d"), fecha: () => ({ partes, descricao, tudo }) });
   }
   for (let f = de; f < ate; f++) {
-    quadro(f / fps);
+    await quadro(f / fps, folga);
     for (const s of prontos) {
       if (s.menor) (s.c.imageSmoothingQuality = "high"), s.c.drawImage(tela, 0, 0, s.menor.width, s.menor.height);
       const v = new VideoFrame(s.menor ?? tela, { timestamp: Math.round((f * 1e6) / fps), duration: Math.round(1e6 / fps) });
-      s.cod.encode(v, { keyFrame: f === de || f % (fps * 2) === 0 });
+      s.cod.encode(v, { keyFrame: f === de || f % (fps * 2) === 0, avc: { quantizer: s.qualidade } });
       v.close();
       while (s.cod.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 2));
     }
-    if (pausa) await new Promise((r) => setTimeout(r, pausa));
   }
   const volta = [];
   for (const [i, s] of prontos.entries()) {
