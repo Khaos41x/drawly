@@ -551,3 +551,23 @@ Codex e serviços por chave de verdade, celular físico, Safari e Firefox. Banco
 - Câmera própria em WebGL, com foco e borrão de movimento por média de dezenas de amostras. Trilha e sons sintetizados no código, sem arquivo de terceiros. Codificação pelo próprio Chrome; nenhuma dependência nova.
 - No vídeo o enxame leva cerca de 9 s, mais devagar que no produto, para dar tempo de ver. O tempo de a IA pensar não aparece.
 - O vídeo fica em `outputs/fast`, fora do Git.
+
+## Toda a parte de IA refeita (02/01/2027)
+
+- Cursores contínuos (`src/lib/route.ts`): uma rota só, com velocidade e direção sem quebras. Desenho com mais de 60 peças é pintado em camadas numa varredura; a cópia de uma foto (1.900 peças) entra em cerca de 5 s.
+- Painel e página do Otto refeitos: mesmo campo nos dois, rascunho guardado, imagem colada, arrastada ou escolhida, conversa que acompanha até o fim, falha com "Tentar de novo" e "Trocar de IA", pedido que começa da página e cria o quadro.
+- opencode como terceira opção do computador ligado, com os modelos dos provedores da pessoa. Ferramentas dele limitadas às do Drawly e à web.
+- Ferramentas novas: `tabela`, `circuito` (42 símbolos e `ci`, fios traçados), `desenho_tecnico` (vistas, cortes, cotas). `pintar` aceita a imagem do pedido, 2.000 peças por padrão e cores fiéis nos dois temas. Planta na identidade.
+- As mesmas quatro valem para quem usa chave própria (`src/lib/aiDrawings.ts`); a foto é separada num worker.
+- `drawly-mcp` 0.5.0.
+- Migração `202701010001_drawly_43.sql`: aceita `opencode` em `pedidos_ia.agente`. Precisa entrar no Supabase antes do site.
+
+### Verificado localmente
+
+Tipos, lint (0 erros), build, 155 testes unitários, 59 do MCP e 38 no PostgreSQL local. No Chrome, com serviços substitutos: as 9 rotas de `scripts/test-ao-vivo.mjs` e as 17 partes de `scripts/test-estudio.mjs` (quatro repetidas em separado depois de falharem com todas juntas). Cursores a 58 a 60 quadros por segundo.
+
+Uso real no site local, olhando cada imagem: Claude Code com Haiku 5.5 (esquema de sensor de luz, prateleira cotada, apartamento de 50 m², app de entregas, cópia de tabela e de esquema) e Sonnet 5.6 (cópia de uma foto de escritório). opencode de verdade com um modelo de teste local.
+
+### Não verificado
+
+opencode com um modelo de empresa (os gratuitos estavam no limite), Codex e chaves de verdade com as ferramentas novas, celular físico, Safari e Firefox. A exportação avisa que o worker de fontes do Excalidraw não carrega no site compilado e faz o mesmo trabalho na própria página.

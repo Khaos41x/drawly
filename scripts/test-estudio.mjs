@@ -9,8 +9,8 @@ import path from "node:path";
 import { chromium } from "playwright";
 import { semear } from "./dados-locais.mjs";
 
-const API = "http://127.0.0.1:54321";
-const SITE = "http://127.0.0.1:5199/";
+const API = process.env.API ?? "http://127.0.0.1:54321";
+const SITE = process.env.SITE ?? "http://127.0.0.1:5199/";
 const navegador = await chromium.launch({ channel: "chrome" });
 const erros = [];
 async function entrar(nome, opcoes = {}) {
@@ -335,6 +335,7 @@ const partes = {
     await botao(ana, "Pedir ao Otto").click();
     // Sem nenhuma IA, o painel oferece as assinaturas e as onze chaves ali mesmo.
     await ana.getByText("Esperando o seu computador").waitFor();
+    await ana.getByRole("button", { name: /^Mais \d+ opções/ }).click();
     assert.equal(await ana.getByRole("button", { name: /^Conectar / }).count(), 11);
     await ana.evaluate(() => localStorage.setItem("drawly-ia-escolha", JSON.stringify({ agent: "claude" })));
     await ana.reload();

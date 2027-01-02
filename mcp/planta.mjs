@@ -341,7 +341,7 @@ export async function desenharPlanta(elementos, { titulo, subtitulo, comodos, po
     const { largura, altura } = medidas[i];
     const dePe = Math.abs(Math.sin((m.angulo * Math.PI) / 180)) > 0.7;
     const [comprido, estreito] = [m.w * E, m.d * E];
-    const deitadoCabe = largura < (dePe ? estreito : comprido) - 6 && altura < (dePe ? comprido : estreito) - 4;
+    const deitadoCabe = largura < (dePe ? estreito : comprido) - 10 && altura < (dePe ? comprido : estreito) - 4;
     const giradoCabe = largura < (dePe ? comprido : estreito) - 6 && altura < (dePe ? estreito : comprido) - 4;
     if (!deitadoCabe && !giradoCabe) return semEspaco.push(m);
     const [l, a] = deitadoCabe ? [largura, altura] : [altura, largura];
@@ -349,7 +349,9 @@ export async function desenharPlanta(elementos, { titulo, subtitulo, comodos, po
       const [cx, cy] = px(m.levar([m.w / 2, m.d * v]));
       return { cx, cy, x: cx - l / 2, y: cy - a / 2, largura: l, altura: a };
     });
-    const { cx, cy } = lugares.find((c) => !emCima.some((o) => cruzam(c, o, 2))) ?? lugares[0];
+    const caixa = envolver(m.poligono.map((q) => ({ x: px(q)[0], y: px(q)[1], largura: 0, altura: 0 })));
+    const cabe = (c) => c.x >= caixa.x && c.y >= caixa.y && c.x + l <= caixa.x + caixa.largura && c.y + a <= caixa.y + caixa.altura;
+    const { cx, cy } = lugares.find((c) => cabe(c) && !emCima.some((o) => cruzam(c, o, 2))) ?? lugares[0];
     adicionar.push({ tipo: "texto", x: cx - largura / 2, y: cy - altura / 2, texto: m.nome, tamanho_fonte: 16, ...(!deitadoCabe && { angulo: -90 }) });
   });
   salas.forEach((c, i) => {

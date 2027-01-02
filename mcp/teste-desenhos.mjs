@@ -44,7 +44,7 @@ const CIRCUITOS = {
   },
   "ampop": {
     titulo: "Amplificador de 11 vezes", pecas: [
-      { id: "Vi", tipo: "terminal", coluna: 0, linha: 1.2, nome: "Entrada" }, { id: "U1", tipo: "ampop", coluna: 2, linha: 1.06, valor: "LM358", destaque: true }, { id: "R2", tipo: "resistor", coluna: 2, linha: 0, valor: "10 kΩ" }, { id: "R1", tipo: "resistor", coluna: 0.9, linha: 0, valor: "1 kΩ" }, { id: "G", tipo: "terra", coluna: 0.3, linha: 0.5 }, { id: "Vo", tipo: "terminal", coluna: 3.4, linha: 1.06, nome: "Saída" },
+      { id: "Vi", tipo: "terminal", coluna: 0, linha: 1.2, nome: "Entrada" }, { id: "U1", tipo: "ampop", coluna: 2, linha: 1.06, valor: "LM358", destaque: true }, { id: "R2", tipo: "resistor", coluna: 2, linha: 0, valor: "10 kΩ" }, { id: "R1", tipo: "resistor", coluna: 0.9, linha: 0, valor: "1 kΩ" }, { id: "G", tipo: "terra", coluna: 0.3, linha: 0.5 }, { id: "Vo", tipo: "terminal", coluna: 3.4, linha: 0.7, nome: "Saída" },
     ],
     fios: [["Vi", "U1.+"], ["U1.-", "R1.b"], ["R1.a", "G"], ["R1.b", "R2.a"], ["R2.b", "U1.s"], ["U1.s", "Vo"]],
   },
@@ -96,7 +96,7 @@ test("desenho técnico: peça em três vistas e detalhe de obra", async () => {
     quadro, titulo: "Mancal do eixo", subtitulo: "furo de 30 com folga para o rolamento", unidade: "mm",
     vistas: [
       { nome: "Frontal", coluna: 0, linha: 0, formas: [{ tipo: "poligono", pontos: [[0, 90], [0, 75], [30, 75], [30, 40], [90, 40], [90, 75], [120, 75], [120, 90]] , traco: "fina" }, { tipo: "retangulo", x: 0, y: 75, largura: 120, altura: 15 }, { tipo: "arco", x: 60, y: 40, raio: 30, inicio: 180, fim: 360 }, { tipo: "linha", pontos: [[30, 40], [30, 75]] }, { tipo: "linha", pontos: [[90, 40], [90, 75]] }, { tipo: "circulo", x: 60, y: 40, raio: 15, destaque: true }, { tipo: "linha", pontos: [[10, 75], [10, 90]], traco: "oculta" }, { tipo: "linha", pontos: [[20, 75], [20, 90]], traco: "oculta" }, { tipo: "linha", pontos: [[100, 75], [100, 90]], traco: "oculta" }, { tipo: "linha", pontos: [[110, 75], [110, 90]], traco: "oculta" }], cotas: [{ de: [0, 90], para: [120, 90] }, { de: [15, 90], para: [105, 90], lado: "baixo" }, { de: [120, 75], para: [120, 90] }, { de: [0, 40], para: [0, 90], lado: "esquerda" }, { em: [60, 40], raio: 15 }, { em: [60, 40], raio: 30, diametro: false }] },
-      { nome: "Corte A-A", coluna: 1, linha: 0, formas: [{ tipo: "retangulo", x: 0, y: 10, largura: 40, altura: 80, hachura: true }, { tipo: "retangulo", x: 0, y: 25, largura: 40, altura: 30, vazio: true }, { tipo: "linha", pontos: [[-8, 40], [48, 40]], traco: "eixo" }], cotas: [{ de: [0, 90], para: [40, 90] }], chamadas: [{ texto: "ferro fundido", em: [34, 18] }] },
+      { nome: "Corte A-A", coluna: 1, linha: 0, formas: [{ tipo: "retangulo", x: 0, y: 10, largura: 40, altura: 80, hachura: true }, { tipo: "retangulo", x: 0, y: 25, largura: 40, altura: 30, vazio: true }, { tipo: "linha", pontos: [[-8, 40], [48, 40]], traco: "eixo" }], cotas: [{ de: [0, 90], para: [40, 90] }], chamadas: [{ texto: "ferro fundido", em: [34, 18] }, { texto: "fora da peça", em: [60, 70] }] },
       { nome: "Superior", coluna: 0, linha: 1, formas: [{ tipo: "retangulo", x: 0, y: 0, largura: 120, altura: 40 }, { tipo: "retangulo", x: 30, y: 0, largura: 60, altura: 40 }, { tipo: "circulo", x: 15, y: 20, raio: 5 }, { tipo: "circulo", x: 105, y: 20, raio: 5 }, { tipo: "linha", pontos: [[60, -6], [60, 46]], traco: "corte" }], cotas: [{ em: [105, 20], raio: 5, texto: "2x Ø 10" }] },
     ],
     notas: ["tolerância geral ± 0,1"],

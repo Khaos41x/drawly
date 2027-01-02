@@ -198,6 +198,8 @@ PROGRAMAS.opencode = {
 /** O erro do programa em palavras que dizem o que fazer. */
 export function erroClaro(agente, texto) {
   const { nome } = PROGRAMAS[agente];
+  // Erro do sistema em outra codificação só atrapalha quem lê.
+  if (texto.includes("\uFFFD")) texto = texto.match(/saiu com o código \d+/)?.[0] ?? "parou no meio";
   if (/free.?(usage.?)?limit/i.test(texto)) return "Os modelos gratuitos do opencode chegaram ao limite por agora. Espere um pouco ou ligue um provedor com opencode auth login.";
   if (/usage limit|rate.?limit|quota|too many requests|\b429\b|hit your limit|limit reached/i.test(texto)) return `Sua conta no ${nome} chegou ao limite de uso. Espere renovar ou troque de IA no menu do modelo.`;
   if (/not logged in|log ?in|unauthorized|authentication|invalid.*(api key|token)|\b401\b/i.test(texto)) return `O ${nome} pediu para entrar na conta de novo. Abra ele no seu computador, entre e peça outra vez.`;

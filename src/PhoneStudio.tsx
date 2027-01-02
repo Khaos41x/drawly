@@ -554,7 +554,7 @@ export function PhoneStudio({
                 {busy.agente === "chave"
                   ? "neste celular, deixe aberto"
                   : ai.who.online
-                    ? "no seu computador"
+                    ? "no computador"
                     : "começa quando o computador ligar"}
               </span>
             </div>

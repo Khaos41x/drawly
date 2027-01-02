@@ -91,7 +91,7 @@ export async function desenharTecnico(elementos, { titulo, subtitulo, unidade = 
       const cor = f.destaque ? AZUL : (estilo.cor ?? TINTA);
       if (f.destaque && fechadas.includes(f)) linha(pontos, { cor: AZUL_CLARO, fundo: AZUL_CLARO, preenchimento: "solido", espessura: 1 });
       else if (f.vazio) linha(pontos, { cor: "#ffffff", fundo: "#ffffff", preenchimento: "solido", espessura: 1 });
-      if (f.hachura) for (const r of hachurar(pontos)) linha(r, { espessura: 1, cor: f.destaque ? AZUL : CINZA });
+      if (f.hachura) for (const r of hachurar(pontos)) linha(r, { espessura: 1, cor: f.destaque ? AZUL : CINZA, risco: true });
       for (const t of tracejado ? tracejar(pontos, tracejado) : [pontos]) linha(t, { ...estilo, cor });
       if (f.tipo === "circulo" && f.eixos !== false && f.raio * E > 7) {
         const [[cx, cy], r] = [px([f.x, f.y]), f.raio * E + 10];
@@ -132,11 +132,13 @@ export async function desenharTecnico(elementos, { titulo, subtitulo, unidade = 
       const aperta = fim - ini < 30;
       for (const [q, sinal] of [[ini, -1], [fim, 1]]) { const z = aperta ? -sinal : sinal; linha(seta(p(q, d), [r[0] * z, r[1] * z]), { espessura: 1, cor: CINZA, fundo: CINZA, preenchimento: "solido" }); if (aperta) linha([p(q, d), p(q + sinal * 22, d)], { espessura: 1.25, cor: CINZA }); }
       const meio = (ini + fim) / 2;
-      const centro = p(meio, d - (deitada ? 1 : 1) * (c.m.altura / 2 + 3));
-      const caixa = deitada ? { x: centro[0] - c.m.largura / 2, y: centro[1] - c.m.altura / 2, largura: c.m.largura, altura: c.m.altura } : { x: centro[0] - c.m.altura / 2, y: centro[1] - c.m.largura / 2, largura: c.m.altura, altura: c.m.largura };
+      // Sem espaço entre as setas, o número vertical fica de pé, do lado de fora.
+      const fora_ = !deitada && !cabe;
+      const centro = fora_ ? [d + s * (c.m.largura / 2 + 12), meio] : p(meio, d - (c.m.altura / 2 + 3));
+      const caixa = deitada || fora_ ? { x: centro[0] - c.m.largura / 2, y: centro[1] - c.m.altura / 2, largura: c.m.largura, altura: c.m.altura } : { x: centro[0] - c.m.altura / 2, y: centro[1] - c.m.largura / 2, largura: c.m.altura, altura: c.m.largura };
       ocupado.push(caixa);
       if (!cabe && fim - ini < c.m.largura && deitada && nivel > 3) avisos.push(`A cota ${c.texto} está apertada na vista ${v.nome}.`);
-      pecas.push({ tipo: "texto", grupo, x: centro[0] - c.m.largura / 2, y: centro[1] - c.m.altura / 2, texto: c.texto, tamanho_fonte: 18, ...(!deitada && { angulo: -90 }) });
+      pecas.push({ tipo: "texto", grupo, x: centro[0] - c.m.largura / 2, y: centro[1] - c.m.altura / 2, texto: c.texto, tamanho_fonte: 18, ...(!deitada && !fora_ && { angulo: -90 }) });
     });
     const beira = (lado) => 38 + Math.max(0, ...pilhas[lado].map((o) => o.nivel + 1)) * 40;
     // Raio, diâmetro e chamadas saem em diagonal, para o lado livre mais perto.
@@ -144,9 +146,24 @@ export async function desenharTecnico(elementos, { titulo, subtitulo, unidade = 
       ...(v.cotas ?? []).filter((c) => c.raio).map((c, i) => ({ alvo: px(c.em ?? c.de), raio: c.raio * E, m: medidas[cotas.length + i], texto: c.texto ?? `${c.diametro === false ? "R" : "Ø"} ${numero(c.diametro === false ? c.raio : c.raio * 2)}` })),
       ...(v.chamadas ?? []).map((c, i) => ({ alvo: px(c.em), raio: 0, m: medidas[medidas.length - 1 - (v.chamadas.length - i)], texto: equilibrar(c.texto, 200, 18), chamada: true })),
     ];
-    const tracos = pecas.filter((p) => p.tipo === "linha" && p.espessura >= 1.25).flatMap((p) => p.pontos.slice(1).map((q, i) => ({ x: Math.min(q[0], p.pontos[i][0]), y: Math.min(q[1], p.pontos[i][1]), largura: Math.abs(q[0] - p.pontos[i][0]), altura: Math.abs(q[1] - p.pontos[i][1]) })));
+    const tracos = pecas.filter((p) => p.tipo === "linha" && !p.risco).flatMap((p) => p.pontos.slice(1).map((q, i) => ({ x: Math.min(q[0], p.pontos[i][0]), y: Math.min(q[1], p.pontos[i][1]), largura: Math.abs(q[0] - p.pontos[i][0]), altura: Math.abs(q[1] - p.pontos[i][1]) })));
     const bordas = v.formas.map((f) => f.pontos.map(px));
     const riscadas = v.formas.flatMap((f, i) => (f.hachura ? [bordas[i]] : []));
+    // Chamada que caiu fora das peças vai para a borda mais próxima.
+    const cheias = v.formas.flatMap((f, i) => (f.tipo === "linha" || f.tipo === "arco" ? [] : [bordas[i]]));
+    for (const s of soltas) {
+      if (!s.chamada || cheias.some((b) => dentro(s.alvo, b))) continue;
+      let perto = Infinity;
+      const alvo = s.alvo;
+      for (const b of bordas)
+        for (let i = 1; i < b.length; i++) {
+          const [[ax, ay], [dx, dy]] = [b[i - 1], [b[i][0] - b[i - 1][0], b[i][1] - b[i - 1][1]]];
+          const t = Math.max(0, Math.min(1, ((alvo[0] - ax) * dx + (alvo[1] - ay) * dy) / (dx * dx + dy * dy || 1)));
+          const q = [ax + t * dx, ay + t * dy];
+          const longe = Math.hypot(alvo[0] - q[0], alvo[1] - q[1]);
+          if (longe < perto) [perto, s.alvo] = [longe, q];
+        }
+    }
     for (const s of soltas) {
       let melhor;
       const noVazio = (p) => s.raio && !bordas.some((b) => b.some((q, i) => i && distancia(p, b[i - 1], q) < 2));
@@ -198,7 +215,7 @@ export async function desenharTecnico(elementos, { titulo, subtitulo, unidade = 
   const adicionar = [...inicio.pecas];
   for (const v of montadas) {
     const [ox, oy] = [inicio.x + colunas.get(v.coluna), inicio.y + linhas.get(v.linha)];
-    for (const p of v.pecas) adicionar.push(p.pontos ? { ...p, pontos: p.pontos.map(([a, b]) => [arredondar(a + ox), arredondar(b + oy)]) } : { ...p, x: arredondar(p.x + ox), y: arredondar(p.y + oy) });
+    for (const { risco: _, ...p } of v.pecas) adicionar.push(p.pontos ? { ...p, pontos: p.pontos.map(([a, b]) => [arredondar(a + ox), arredondar(b + oy)]) } : { ...p, x: arredondar(p.x + ox), y: arredondar(p.y + oy) });
   }
   const rodape = [`medidas em ${unidade}`, ...notas];
   rodape.forEach((texto, i) => adicionar.push({ tipo: "texto", x: inicio.x, y: inicio.y + alto + 56 + i * 32, texto, tamanho_fonte: 20, cor: CINZA }));

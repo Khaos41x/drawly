@@ -43,3 +43,7 @@ Calculadora e timer: botões no canto superior direito do quadro, um painel por 
 Amigos: uma coluna de leitura, sem cartões nem medalhas. A barra fina compara com quem está na frente; avatar preenchido quer dizer "estudando agora". No timer em grupo, os botões valem para todos e a chave vale só para a pessoa.
 
 Peças comuns: `ActionMenu` (reticências e botão direito abrem o mesmo menu), `Select` no lugar do seletor do navegador, `Dialog` para toda janela. Botão principal é uma cápsula preta. Barra de rolagem é uma pílula fina, igual em todo lugar. Excluir cartão não pergunta: acontece e oferece Desfazer. Movimento só com `--ease-out`, até 250 ms, e nunca em ação repetida pelo teclado.
+
+Tabela, esquema elétrico, desenho técnico e planta (`mcp/tabela.mjs`, `circuito.mjs`, `tecnico.mjs`, `planta.mjs`) abrem com o mesmo cabeçalho (`mcp/folha.mjs`): título à mão, risco azul na última palavra, meia frase em cinza. Preto é o desenho, cinza é a medida e o apoio, azul é uma coisa só: a coluna recomendada, a peça principal, a chamada. Símbolo técnico e cota saem retos; o resto, à mão.
+
+Imagem copiada é a exceção: mantém as cores dela nos dois temas. Cor terminada em `fe` não é invertida no escuro.

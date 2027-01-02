@@ -554,6 +554,7 @@
 }
 .side-panel > footer .ai-composer,
 .ai-composer {
+  min-width: 0;
   display: block;
   padding: 12px 8px 8px 14px;
   border: 1px solid var(--line);
@@ -623,6 +624,7 @@
   border-radius: 50%;
 }
 .ai-bar {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -643,6 +645,7 @@
   fill: currentColor;
 }
 .ai-model {
+  flex: 0 1 auto;
   min-width: 0;
   min-height: 34px;
   margin-left: auto;
@@ -1077,4 +1080,14 @@
   :is(.ai-steps li, .ai-thread, .ai-asked, .ai-sent, .ai-change, .ai-photo) {
     animation: none;
   }
+}
+
+.ai-model > .truncate {
+  min-width: 0;
+}
+
+/* Always a circle, also where buttons grow for the finger. */
+.ai-bar .ai-send {
+  height: 34px;
+  min-height: 34px;
 }

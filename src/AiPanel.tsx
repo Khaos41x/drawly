@@ -575,7 +575,7 @@ export function AiPanel({ ai }: { ai: Ai }) {
   const field = useRef<FieldHandle>(null);
   const back = useRef<HTMLButtonElement>(null);
   const pinned = useRef(true);
-  const lastTop = useRef(0);
+  const moved = useRef(0);
   const [away, setAway] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [, writeDraft] = useDraft(board.id);
@@ -604,6 +604,9 @@ export function AiPanel({ ai }: { ai: Ai }) {
       top: shown === "papo" ? list.current.scrollHeight : 0,
     });
   }, [last?.id, ai.chat, shown]);
+  const touchTalk = () => {
+    moved.current = Date.now();
+  };
   // It follows the words as they grow; whoever went up to read stays there.
   useEffect(() => {
     if (shown !== "papo" || !thread.current) return;
@@ -752,12 +755,15 @@ export function AiPanel({ ai }: { ai: Ai }) {
       <div
         className="ai-talk"
         ref={list}
+        onWheel={touchTalk}
+        onTouchMove={touchTalk}
+        onPointerDown={touchTalk}
+        onKeyDown={touchTalk}
         onScroll={(event) => {
           const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
           const low = scrollHeight - scrollTop - clientHeight < 60;
-          // Only who goes up stops following: the talk also grows by itself.
-          if (low || scrollTop < lastTop.current - 1) pinned.current = low;
-          lastTop.current = scrollTop;
+          // Only a person stops it from following: the talk also moves by itself.
+          if (low || Date.now() - moved.current < 1200) pinned.current = low;
           setAway(shown === "papo" && !pinned.current);
         }}
       >

@@ -2803,7 +2803,7 @@ button.doc-people:hover {
 }
 .editor-canvas:has(.proposal-drawing > svg, .live-ink)
   .excalidraw
-  [class*="welcome-screen"] {
+  :is([class*="welcome-screen"], .scroll-back-to-content) {
   display: none;
 }
 .proposal-cursor {

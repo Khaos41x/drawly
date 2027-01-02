@@ -501,7 +501,7 @@ export function whoAnswers(
     agent,
     online: !!computer,
     name: locals[agent],
-    where: computer ? "no seu computador" : "computador desligado",
+    where: computer ? "no computador" : "computador desligado",
     model,
     models,
     efforts,

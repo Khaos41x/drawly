@@ -176,12 +176,32 @@ function tracar(de, para, rede, bloqueado, uso, area) {
   return null;
 }
 
+/** Entrada, saída, terra e alimentação ficam na reta do pino que servem: o fio sai sem degrau. */
+function alinhar(porId, ligacoes) {
+  const donoDe = (onde) => porId.get(onde.split(".")[0]);
+  for (const c of porId.values()) {
+    if (!["terminal", "terra", "alimentacao"].includes(c.tipo)) continue;
+    const meus = ligacoes.filter((l) => donoDe(l.de) === c || donoDe(l.para) === c);
+    if (meus.length !== 1) continue;
+    const outro = donoDe(meus[0].de) === c ? meus[0].para : meus[0].de;
+    const alvo = donoDe(outro)?.pinos[outro.slice(outro.indexOf(".") + 1)];
+    if (!alvo?.fora || donoDe(outro) === c) continue;
+    const [dx, dy] = [alvo.ponto[0] - c.x, alvo.ponto[1] - c.y];
+    const deitado = alvo.fora[0] && c.tipo === "terminal" && dy && Math.abs(dy) <= 3 * U && Math.abs(dx) > 2 * U;
+    const emPe = alvo.fora[1] && dx && Math.abs(dx) <= 3 * U && Math.abs(dy) > 2 * U;
+    if (!deitado && !emPe) continue;
+    const novo = situar({ ...c, coluna: (c.x + (emPe ? dx : 0)) / PASSO.coluna, linha: (c.y + (deitado ? dy : 0)) / PASSO.linha });
+    if ([...porId.values()].every((o) => o === c || !cruzam(novo.caixa, o.caixa, 16))) porId.set(c.id, novo);
+  }
+}
+
 export async function desenharCircuito(elementos, { titulo, subtitulo, pecas: pedidas, fios: ligacoes, notas = [], x, y }, medir) {
   const porId = new Map();
   for (const c of pedidas) {
     if (porId.has(c.id)) throw new Error(`Há duas peças com o id ${c.id}.`);
     porId.set(c.id, situar(c));
   }
+  alinhar(porId, ligacoes);
   const pecas = [...porId.values()];
   const problemas = [];
   const avisos = [];
