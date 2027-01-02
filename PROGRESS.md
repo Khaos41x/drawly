@@ -588,3 +588,7 @@ Tipos, lint (0 erros), build, 156 testes unitários, 61 do MCP e o PostgreSQL lo
 ### Não verificado
 
 Chaves de verdade e os modelos padrão dos outros provedores, celular físico, Safari e Firefox.
+
+### Publicação
+
+Publicado pela `main`, com autorização do usuário, antes da migração `202701010001_drawly_43.sql`, que segue **pendente no Supabase remoto** (sem acesso ao painel na hora). O site não depende dela; só os pedidos pelo opencode. Ordem obrigatória: aplicar a migração e só depois publicar o `drawly-mcp` 0.5.0 no npm.
