@@ -163,4 +163,4 @@ export function comRascunho(pedido, gravada, base, chamadas) {
     .filter((m) => m.bloco && m.texto && m.acao);
   return { ...proposta, blocos: [...proposta.blocos, ...escritos], ...(mao && { mao }) };
 }
-const DESENHOS = new Set(["desenhar", "diagrama", "wireframe", "planta", "transcrever", "arrumar", "criar_kanban", "tabela", "circuito", "desenho_tecnico", "pintar"]);
+const DESENHOS = new Set(["desenhar", "diagrama", "wireframe", "planta", "transcrever", "arrumar", "criar_kanban", "tabela", "design_system", "circuito", "desenho_tecnico", "pintar"]);

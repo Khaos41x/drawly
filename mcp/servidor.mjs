@@ -18,7 +18,7 @@ import { compor, contornar, decompor, dimensoes, fecharEditor, fotografar, gerar
 import { abrirNoNavegador, iniciarEntrada } from "./entrar.mjs";
 import { roteiro } from "./documento.mjs";
 import { GUIAS, lerGuia, LISTA_DE_GUIAS } from "./guia.mjs";
-import { arquivoDoIcone, buscarIcones } from "./icones.mjs";
+import { achar, arquivoDoIcone, buscarIcones } from "./icones.mjs";
 import { alturaDe, arquivoDoDesenho, buscarDesenhos, ehDesenho, marcar, MARCAS } from "./identidade.mjs";
 import { comPessoas, novasColunas, prepararMudancas } from "./kanban.mjs";
 import { comEstilo, comoTexto, lerEstilo } from "./leitura.mjs";
@@ -31,6 +31,7 @@ import { leitor } from "./repositorio.mjs";
 import { juntarPecas, resumir, revisar } from "./revisao.mjs";
 import { desenharTabela } from "./tabela.mjs";
 import { desenharTecnico, TRACOS_TECNICOS } from "./tecnico.mjs";
+import { desenharVitrine } from "./vitrine.mjs";
 import { desenharTelas, TIPOS_DE_BLOCO } from "./wireframe.mjs";
 
 const SITE = "https://usedrawly.vercel.app/";
@@ -53,6 +54,7 @@ QUAL FERRAMENTA
 - copiar uma imagem: leia guia copiar
 - foto vira pintura: pintar
 - linhas e colunas: tabela
+- cores, letras, botões, campos: design_system
 - elétrica e eletrônica: circuito
 - vistas, cortes e cotas: desenho_tecnico
 - caderno ou lousa: transcrever
@@ -245,19 +247,24 @@ const copiasDe = (id) => [lerJson(copiaDe(id)) ?? []].flat();
 
 // Num pedido feito pelo site: só o quadro do pedido, e nada de arquivos do computador.
 const EM_PROPOSTA = new Set([
-  "guia", "ler_quadro", "ver_quadro", "ler_como_texto", "desenhar", "arrumar", "diagrama", "transcrever", "planta", "wireframe", "tabela", "circuito", "desenho_tecnico", "pintar", "buscar_icones", "ver_foto", "separar_foto",
+  "guia", "ler_quadro", "ver_quadro", "ler_como_texto", "desenhar", "arrumar", "diagrama", "transcrever", "planta", "wireframe", "tabela", "design_system", "circuito", "desenho_tecnico", "pintar", "buscar_icones", "ver_foto", "separar_foto",
   "listar_kanbans", "ler_kanban", "criar_kanban", "mudar_kanban", "ler_documento", "escrever_documento", "mudar_documento", "organizar_quadro",
   "ler_comentarios", "ler_github",
 ]);
 
-export function criarServidor({ nuvem, entrar, proposta = false }) {
+// No modo Fast o quadro já vai no pedido, o ícone se acha pelo nome e ninguém para para tirar foto do que fez.
+const semEnsaio = ({ simular: _, escuro: __, ...entrada }) => entrada;
+const FORA_DO_RAPIDO = new Set(["guia", "ver_quadro", "ler_como_texto", "buscar_icones"]);
+
+export function criarServidor({ nuvem, entrar, proposta = false, rapido = false }) {
   const servidor = new McpServer({ name: "drawly", version: VERSAO }, { instructions: INSTRUCOES });
 
   const ferramenta = (nome, descricao, entrada, anotacoes, executar) =>
     (!proposta || EM_PROPOSTA.has(nome)) &&
+    !(rapido && FORA_DO_RAPIDO.has(nome)) &&
     servidor.registerTool(
       nome,
-      { description: descricao, inputSchema: entrada, annotations: { openWorldHint: false, ...anotacoes } },
+      { description: descricao, inputSchema: rapido ? semEnsaio(entrada) : entrada, annotations: { openWorldHint: false, ...anotacoes } },
       async (argumentos) => {
         try {
           const { imagem, imagens = [], ...dados } = await executar(argumentos);
@@ -310,7 +317,7 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
         refs: cena.refs,
         avisos: [...(relatorio?.avisos ?? []), ...cena.avisos, ...(semRevisao ? [] : revisar(cena.elementos, cena.tocados))],
       };
-      const imagem = await foto(quadro, cena.elementos, { escuro }, arquivos);
+      const imagem = rapido ? undefined : await foto(quadro, cena.elementos, { escuro }, arquivos);
       if (simular || reprovado) return { ...resposta, imagem };
       let salvo;
       try {
@@ -327,6 +334,7 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
       ]);
       return {
         ...resposta,
+        ...(rapido && { proximo: "Já está no quadro da pessoa. Não desenhe de novo." }),
         link: linkDo(id),
         aparece: proposta
           ? "Na hora, na tela da pessoa. Ela pode desfazer."
@@ -482,6 +490,12 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
     async ({ quadro: id, adicionar, editar, apagar, simular, escuro, tema }) => {
       if (!adicionar?.length && !editar?.length && !apagar?.length)
         throw new Error("Informe o que adicionar, editar ou apagar.");
+      if (rapido)
+        adicionar = adicionar?.flatMap((i) => {
+          if (i.tipo !== "icone" || ehDesenho(i.icone)) return [i];
+          const icone = achar(i.icone);
+          return icone ? [{ ...i, icone }] : [];
+        });
       const itens = adicionar?.flatMap(expandir).map((item) => noTema(item, tema));
       if (itens?.length > LIMITE_ITENS) throw new Error(`O desenho viraria ${itens.length} peças; o limite é ${LIMITE_ITENS}.`);
       const icones = new Set(adicionar?.filter((i) => i.tipo === "icone").map((i) => i.icone));
@@ -762,6 +776,30 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
     },
     { destructiveHint: false },
     ({ quadro, simular, escuro, ...pedido }) => gravar(quadro, { simular, escuro, semRevisao: true }, ({ elements }) => desenharTabela(elements, pedido, medir)),
+  );
+
+  const hexCheio = z.string().regex(/^#[0-9a-f]{6}$/i, "Use cor hexadecimal de seis dígitos");
+  const curtinho = z.string().trim().min(1).max(60);
+  ferramenta(
+    "design_system",
+    "Desenha um design system inteiro numa chamada: cores, tipografia, botões, campos, espaços, cantos, cartões e regras. Você diz o que tem; lugar, tamanho e contraste são calculados. Serve também para refazer um que já está no quadro: passe em apagar o que ele substitui e traga TUDO que o antigo tinha.",
+    {
+      quadro: idQuadro,
+      titulo: nomeCurto,
+      subtitulo: z.string().trim().min(1).max(90).optional().describe("A ideia por trás, em meia frase"),
+      apagar: z.array(z.string()).max(500).optional().describe('ids do que este desenho substitui, ou ["tudo"] quando o quadro é só o design system antigo'),
+      cores: z.array(z.object({ nome: curtinho, hex: hexCheio, principal: z.boolean().optional().describe("Uma só: a da marca, que pinta o botão principal e o foco") })).max(13).optional(),
+      tipografia: z.array(z.object({ nome: curtinho.describe("Título, Subtítulo, Texto, Legenda"), tamanho: z.number().min(8).max(120), negrito: z.boolean().optional() })).max(8).optional().describe("Do maior para o menor"),
+      botoes: z.array(z.object({ texto: z.string().trim().min(1).max(24), tipo: z.enum(["primario", "secundario", "perigo", "texto", "desativado"]), nome: curtinho.optional().describe("Legenda embaixo: Primário, Secundário") })).max(12).optional(),
+      campos: z.array(z.object({ texto: z.string().trim().min(1).max(30), estado: z.enum(["normal", "foco", "erro", "desativado"]).optional(), ajuda: z.string().trim().min(1).max(90).optional() })).max(8).optional(),
+      espacos: z.array(z.number().min(1).max(200)).max(10).optional(),
+      cantos: z.array(z.number().min(0).max(100)).max(4).optional(),
+      cartoes: z.array(z.object({ titulo: curtinho, texto: z.string().trim().min(1).max(24).optional(), botao: z.string().trim().min(1).max(18).optional() })).max(4).optional(),
+      regras: z.array(z.string().trim().min(1).max(160)).max(5).optional().describe("De 2 a 4 regras de uso, concretas: 'um botão primário por tela'"),
+      ...lugar,
+    },
+    { destructiveHint: true },
+    ({ quadro, simular, escuro, ...pedido }) => gravar(quadro, { simular, escuro, semRevisao: true }, ({ elements }) => desenharVitrine(elements, pedido, medir)),
   );
 
   ferramenta(
@@ -1300,9 +1338,10 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
 
 export async function iniciar() {
   const cliente = criarCliente();
-  const { DRAWLY_PEDIDO: pedido, DRAWLY_QUADRO: quadro } = process.env;
+  const { DRAWLY_PEDIDO: pedido, DRAWLY_QUADRO: quadro, DRAWLY_RAPIDO: rapido } = process.env;
   const servidor = criarServidor({
     proposta: Boolean(pedido),
+    rapido: Boolean(rapido),
     nuvem: pedido ? new NuvemProposta(cliente, quadro, pedido) : new Nuvem(cliente),
     entrar: async () => {
       const { endereco } = await iniciarEntrada(cliente);
@@ -1319,6 +1358,8 @@ export async function iniciar() {
   process.on("SIGTERM", sair);
   process.on("SIGINT", sair);
   await servidor.connect(transporte);
+  // O motor de desenho abre enquanto a IA lê o pedido.
+  if (rapido) medir([{ texto: "a", tamanho: 20 }]).catch(() => undefined);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await iniciar();

@@ -26,6 +26,7 @@ import {
   claudeModels,
   connectKey,
   effortsOf,
+  firstModel,
   prettyModel,
   serviceOf,
   services,
@@ -133,6 +134,8 @@ export interface AiContext {
   modelo?: string;
   esforco?: Effort;
   web?: boolean;
+  /** Draw at once: no planning, no reading before. */
+  rapido?: boolean;
   vendo?: string;
   repositorio?: string;
   /** JPEG in base64: a sheet of paper to turn into pieces. */
@@ -441,9 +444,9 @@ export interface Who {
   /** The program on the computer is from before the choice of models. */
   outdated: boolean;
 }
-/** Fast thinks less, unless someone asked for more. */
+/** Fast thinks as little as the model can. */
 const effortOf = ({ effort, fast }: Choice, efforts: Effort[]) =>
-  [effort, fast ? ("low" as const) : undefined].find(
+  [fast ? ("low" as const) : undefined, effort].find(
     (item): item is Effort => !!item && efforts.includes(item),
   );
 export function whoAnswers(
@@ -469,7 +472,8 @@ export function whoAnswers(
     const models = modelsOf(service);
     const picked = choice.models?.[service.id];
     const model =
-      models.find((item) => item.id === picked)?.id ?? models[0]?.id ?? "";
+      models.find((item) => item.id === picked)?.id ??
+      firstModel(models, service.preferidos);
     const efforts = effortsOf(model, service.esforcos);
     return {
       agent,
@@ -490,8 +494,7 @@ export function whoAnswers(
     agent === "claude" ? claudeModels : (computer?.modelos?.[agent] ?? []);
   const model =
     models.find((item) => item.id === choice.models?.[agent])?.id ??
-    models[0]?.id ??
-    "";
+    firstModel(models, agent === "codex" ? [/-luna$/] : []);
   const efforts =
     agent === "claude"
       ? effortsOf(model, allEfforts)

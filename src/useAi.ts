@@ -168,8 +168,16 @@ export function useAi({
         try {
           if (request.quadro_id !== board.id)
             throw new Error("O quadro foi fechado antes da resposta.");
-          const { foto, camadas, servico, modelo, esforco, web, repositorio } =
-            request.contexto ?? {};
+          const {
+            foto,
+            camadas,
+            servico,
+            modelo,
+            esforco,
+            web,
+            rapido,
+            repositorio,
+          } = request.contexto ?? {};
           const service = serviceOf(servico);
           const steps: string[] = [];
           let words = "";
@@ -179,9 +187,10 @@ export function useAi({
           const ways: Ways = {
             service,
             key: readKey(userId, service.id),
-            model: modelo ?? "claude-opus-5-6",
+            model: modelo ?? "claude-haiku-5-5",
             effort: esforco,
             web: !!web && service.web,
+            fast: !!rapido,
             signal: control.signal,
             onText: (text) => {
               words = text;
@@ -235,6 +244,7 @@ export function useAi({
             continue;
           }
           const ready = new Map<string, ExcalidrawElement[]>();
+          const gone = new Map<string, string[]>();
           const { drawingTools } = await import("./lib/aiDrawings");
           const draft = await askWithKey(
             ways,
@@ -243,7 +253,7 @@ export function useAi({
             open,
             text.data?.texto ?? "",
             [
-              ...drawingTools(elements, ready, ways.onStep, foto),
+              ...drawingTools(elements, ready, ways.onStep, foto, gone),
               ...(repositorio
                 ? [await codeTool(repositorio, ways.onStep)]
                 : []),
@@ -251,6 +261,9 @@ export function useAi({
             title.current,
           );
           draft.prontos = [...ready.values()].flat();
+          draft.apagar = [
+            ...new Set([...draft.apagar, ...[...gone.values()].flat()]),
+          ];
           const proposal = await proposalFrom(draft, elements, open);
           const changes = describe(
             proposal,
@@ -288,6 +301,7 @@ export function useAi({
           modelo: who.model || undefined,
           esforco: who.effort,
           web,
+          ...(settings.choice.fast && { rapido: true }),
           vendo: {
             documento: "só o documento",
             // Said to every version of the program on the computer.
@@ -340,6 +354,7 @@ export function useAi({
       board.id,
       who,
       web,
+      settings.choice.fast,
       mine,
       chat,
       mode,

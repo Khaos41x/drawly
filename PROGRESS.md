@@ -571,3 +571,20 @@ Uso real no site local, olhando cada imagem: Claude Code com Haiku 5.5 (esquema 
 ### Não verificado
 
 opencode com um modelo de empresa (os gratuitos estavam no limite), Codex e chaves de verdade com as ferramentas novas, celular físico, Safari e Firefox. A exportação avisa que o worker de fontes do Excalidraw não carrega no site compilado e faz o mesmo trabalho na própria página.
+
+## Fast que começa na hora e modelos padrão (02/01/2027)
+
+- Fast antes passava uns 40 s olhando o quadro, procurando ícones e pensando. Agora o quadro vai junto com o pedido, as ferramentas de olhar e de buscar ícones ficam de fora, o esforço é o menor e o pensamento fica desligado nos modelos que aceitam (Haiku 5.5, Sonnet 5, Opus 5, 4.8 e 4.7). Escolher um esforço maior desliga o Fast.
+- Ferramenta nova `design_system` (`mcp/vitrine.mjs`), no conector e com chave própria: a IA diz cores, letras, botões, campos, espaços, cantos, cartões e regras; lugar e contraste são calculados. Refaz um que já existe no mesmo lugar.
+- Modelo padrão é o rápido de cada casa: Haiku 5.5, GPT-6 Luna (Codex e chave), Gemini Helium, DeepSeek Flash, Mistral Flash, Llama 4 Scout, Qwen Flash, Kimi Flash, GLM Flash e, na OpenRouter, Haiku 5.5. O Grok não tem um menor atual: fica o mais novo. Quem já tinha escolhido um modelo continua com ele.
+- Entra no `drawly-mcp` 0.5.0, ainda não publicado. Conector antigo ignora o Fast novo e segue funcionando.
+
+Medido com Haiku 5.5: redesign de um design system, primeira peça de 44,3 s para 6,4 s no conector. Pelo site, cursor em 4,2 s, primeiro traço em 8 s e tudo desenhado em 19 s. Dois pedidos ao mesmo tempo no mesmo computador: primeiro traço em 22 a 27 s.
+
+### Verificado localmente
+
+Tipos, lint (0 erros), build, 156 testes unitários, 61 do MCP e o PostgreSQL local. No Chrome, com serviços substitutos: as 9 rotas de `scripts/test-ao-vivo.mjs`, as 16 partes de `scripts/test-estudio.mjs` e as 15 de `scripts/test-documento.mjs` (`ia`, `celular` e `pessoas` repetidas em separado depois de falharem com tudo junto). Uso real: Claude Code com Haiku 5.5 e Codex com GPT-6 Luna.
+
+### Não verificado
+
+Chaves de verdade e os modelos padrão dos outros provedores, celular físico, Safari e Firefox.

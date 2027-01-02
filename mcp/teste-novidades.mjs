@@ -3,7 +3,10 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import * as Y from "yjs";
-import { montarPedido, passoDe } from "./conectar.mjs";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { cenaCurta, montarPedido, passoDe, sistema } from "./conectar.mjs";
+import { criarServidor } from "./servidor.mjs";
 import { acrescentar, blocosDe, textoDe } from "./documento.mjs";
 import { diferenca } from "./proposta.mjs";
 import { cena, guardar, instrucoes, usar, vivos } from "./teste-base.mjs";
@@ -91,4 +94,30 @@ test("guia: todo exemplo é uma chamada que funciona, e o essencial cabe no come
     if (resposta.imagem) guardar(`guia-${assunto}`, resposta.imagem);
   }
   assert.ok(instrucoes().length < 2000, `${instrucoes().length} letras`);
+});
+
+test("Fast: o quadro vai junto com o pedido e as ferramentas de olhar somem", async () => {
+  const ferramentas = async (rapido) => {
+    const [aqui, la] = InMemoryTransport.createLinkedPair();
+    const cliente = new Client({ name: "teste", version: "1" });
+    await Promise.all([criarServidor({ nuvem: {}, entrar: async () => {}, proposta: true, rapido }).connect(la), cliente.connect(aqui)]);
+    const { tools } = await cliente.listTools();
+    await cliente.close();
+    return tools;
+  };
+  const [normal, rapido] = await Promise.all([ferramentas(false), ferramentas(true)]);
+  const nomes = rapido.map((f) => f.name);
+  for (const fora of ["guia", "ver_quadro", "buscar_icones"]) {
+    assert.ok(normal.some((f) => f.name === fora));
+    assert.ok(!nomes.includes(fora), fora);
+  }
+  assert.ok(nomes.includes("design_system"));
+  assert.ok(!rapido.some((f) => f.inputSchema.properties?.simular));
+  assert.ok(normal.some((f) => f.inputSchema.properties?.simular));
+  assert.match(sistema({ rapido: true }), /Modo Fast/);
+  assert.doesNotMatch(sistema({}), /Modo Fast/);
+  const cena = cenaCurta({ titulo: "Loja", conteudo: { elements: [{ id: "a", type: "text", x: 0, y: 0, width: 50, height: 20, text: "Cores", originalText: "Cores", groupIds: [] }] } });
+  const pedido = montarPedido({ quadro_id: "q", texto: "Refaça", contexto: {} }, cena);
+  assert.match(pedido, /"Cores"/);
+  assert.match(pedido, /Pedido: Refaça$/);
 });

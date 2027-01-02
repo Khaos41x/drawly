@@ -34,17 +34,17 @@ export interface Service {
   /** The three ways these companies talk. */
   fala: "anthropic" | "responses" | "chat";
   base: string;
-  /** The first ones to offer, when the account has them. */
+  /** The first ones to offer, when the account has them. The first of all is the default: the quick one of the house. */
   preferidos: RegExp[];
   so?: RegExp;
   esforcos: Effort[];
   web: boolean;
 }
 export const claudeModels: Model[] = [
-  { id: "claude-opus-5-6", nome: "Opus 5.6" },
-  { id: "claude-sonnet-5-6", nome: "Sonnet 5.6" },
-  { id: "claude-fable-5-2", nome: "Fable 5.2" },
   { id: "claude-haiku-5-5", nome: "Haiku 5.5" },
+  { id: "claude-sonnet-5-6", nome: "Sonnet 5.6" },
+  { id: "claude-opus-5-6", nome: "Opus 5.6" },
+  { id: "claude-fable-5-2", nome: "Fable 5.2" },
   { id: "claude-opus-5-5", nome: "Opus 5.5" },
   { id: "claude-sonnet-5-5", nome: "Sonnet 5.5" },
   { id: "claude-fable-5-1", nome: "Fable 5.1" },
@@ -81,7 +81,7 @@ export const services: Service[] = [
     exemplo: "sk-ant-…",
     fala: "anthropic",
     base: "https://api.anthropic.com",
-    preferidos: [],
+    preferidos: [/^claude-haiku-5-5$/],
     esforcos: allEfforts,
     web: true,
   },
@@ -93,7 +93,7 @@ export const services: Service[] = [
     exemplo: "sk-…",
     fala: "responses",
     base: "https://api.openai.com/v1",
-    preferidos: [/^gpt-[\d.]+-sol$/, /^gpt-[\d.]+-astra$/, /^gpt-[\d.]+-luna$/],
+    preferidos: [/^gpt-[\d.]+-luna$/, /^gpt-[\d.]+-sol$/, /^gpt-[\d.]+-astra$/],
     esforcos: ["low", "medium", "high", "xhigh"],
     web: true,
   },
@@ -105,7 +105,11 @@ export const services: Service[] = [
     exemplo: "AIza…",
     fala: "chat",
     base: "https://generativelanguage.googleapis.com/v1beta/openai",
-    preferidos: [/^gemini-helium$/, /^gemini-[\d.]+-flash$/],
+    preferidos: [
+      /^gemini-helium$/,
+      /^gemini-[\d.]+-flash-lite$/,
+      /^gemini-[\d.]+-flash$/,
+    ],
     esforcos: ["low", "medium", "high"],
     web: false,
   },
@@ -117,7 +121,7 @@ export const services: Service[] = [
     exemplo: "sk-…",
     fala: "chat",
     base: "https://api.deepseek.com",
-    preferidos: [/^deepseek-flash$/, /pro/],
+    preferidos: [/^deepseek-flash$/, /flash/, /pro/],
     esforcos: ["low", "high", "max"],
     web: false,
   },
@@ -141,7 +145,12 @@ export const services: Service[] = [
     exemplo: "sua chave",
     fala: "chat",
     base: "https://api.mistral.ai/v1",
-    preferidos: [/^mistral-large-latest$/, /^mistral-medium-latest$/],
+    preferidos: [
+      /^mistral-([\d-]+-)?flash(-latest)?$/,
+      /^mistral-small-latest$/,
+      /^mistral-medium-latest$/,
+      /^mistral-large-latest$/,
+    ],
     esforcos: [],
     web: false,
   },
@@ -153,7 +162,7 @@ export const services: Service[] = [
     exemplo: "gsk_…",
     fala: "chat",
     base: "https://api.groq.com/openai/v1",
-    preferidos: [/llama-4/, /llama-3\.3/],
+    preferidos: [/llama-4-scout/, /llama-4/, /llama-3\.3/],
     esforcos: [],
     web: false,
   },
@@ -165,7 +174,7 @@ export const services: Service[] = [
     exemplo: "sk-…",
     fala: "chat",
     base: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
-    preferidos: [/^qwen4-max$/, /^qwen[\d.]+-max$/, /^qwen[\d.]+-plus$/],
+    preferidos: [/^qwen[\d.]+-flash$/, /^qwen[\d.]+-plus$/, /^qwen[\d.]+-max$/],
     so: /^qw/,
     esforcos: [],
     web: false,
@@ -178,7 +187,7 @@ export const services: Service[] = [
     exemplo: "sk-…",
     fala: "chat",
     base: "https://api.moonshot.ai/v1",
-    preferidos: [/^kimi-k[\d.]+-pro$/, /^kimi-k[\d.]+/],
+    preferidos: [/^kimi-k[\d.]+-flash$/, /^kimi-k[\d.]+-pro$/, /^kimi-k[\d.]+/],
     esforcos: [],
     web: false,
   },
@@ -186,7 +195,7 @@ export const services: Service[] = [
     id: "glm",
     nome: "GLM",
     nota: "Z.ai, pela OpenRouter",
-    preferidos: [/^z-ai\/glm-[\d.]+$/],
+    preferidos: [/^z-ai\/glm-[\d.]+-flash$/, /^z-ai\/glm-[\d.]+$/],
     so: /^z-ai\//,
     ...openRouter,
   },
@@ -195,15 +204,24 @@ export const services: Service[] = [
     nome: "OpenRouter",
     nota: "Uma chave para quase todos os modelos",
     preferidos: [
+      /^anthropic\/claude-haiku-5\.5$/,
+      /^openai\/gpt-[\d.]+-luna$/,
+      /^google\/gemini-helium$/,
       /^anthropic\/claude-opus-5\.6$/,
-      /^openai\/gpt-[\d.]+-sol$/,
-      /^google\/gemini-[\d.]+-flash$/,
     ],
     ...openRouter,
   },
 ];
 export const serviceOf = (id: string | undefined) =>
   services.find((service) => service.id === id) ?? services[0];
+
+/** A list saved long ago comes in another order: the default is found by name. */
+export const firstModel = (models: Model[], preferidos: RegExp[]) =>
+  preferidos
+    .map((pattern) => models.find((item) => pattern.test(item.id)))
+    .find(Boolean)?.id ??
+  models[0]?.id ??
+  "";
 
 const notForTalking =
   /embed|tts|whisper|audio|realtime|image|imagine|video|dall|moderation|transcri|sora|guard|ocr|speech|voxtral|lyria|veo|banana|omni|live|rerank|asr|translate|babbage|davinci|instruct-0914|computer-use|search-api|cyber|:batch/i;

@@ -89,7 +89,7 @@ it("escolhe quem pensa pelo Otto", () => {
   });
   expect(whoAnswers({}, ["anthropic"], [])).toMatchObject({
     agent: "chave",
-    model: "claude-opus-5-6",
+    model: "claude-haiku-5-5",
   });
   expect(whoAnswers({ agent: "codex" }, [], [])).toMatchObject({
     agent: "codex",
@@ -111,6 +111,32 @@ it("escolhe quem pensa pelo Otto", () => {
     effort: undefined,
     outdated: true,
   });
+});
+
+it("começa no modelo rápido de cada casa", () => {
+  const pc = [
+    {
+      computador: "pc",
+      agentes: ["codex" as const],
+      web: true,
+      modelos: {
+        codex: ["gpt-6.2-sol", "gpt-6-luna", "gpt-5.6-luna"].map((id) => ({
+          id,
+          nome: id,
+          esforcos: ["low" as const, "high" as const],
+        })),
+      },
+    },
+  ];
+  expect(whoAnswers({}, [], pc).model).toBe("gpt-6-luna");
+  // What the person picked stays; Fast thinks as little as it can.
+  expect(
+    whoAnswers(
+      { models: { codex: "gpt-6.2-sol" }, effort: "high", fast: true },
+      [],
+      pc,
+    ),
+  ).toMatchObject({ model: "gpt-6.2-sol", effort: "low" });
 });
 
 it("pensa com o opencode e os provedores dele", () => {

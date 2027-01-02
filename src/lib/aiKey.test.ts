@@ -309,8 +309,28 @@ it("mostra primeiro os modelos bons e tira o que não conversa", () => {
     { id: "gpt-6.2-sol", created: 7 },
     { id: "gpt-6-luna", created: 5 },
   ]).map((model) => model.nome);
-  expect(names).toEqual(["GPT-6.2 Sol", "GPT-6 Luna", "GPT-6.2 Pro"]);
+  expect(names).toEqual(["GPT-6 Luna", "GPT-6.2 Sol", "GPT-6.2 Pro"]);
   expect(
     sortModels(serviceOf("gemini"), [{ id: "models/gemini-3.8-flash" }]),
   ).toEqual([{ id: "gemini-3.8-flash", nome: "Gemini 3.8 Flash" }]);
+  const first = (id: ServiceId, ...ids: string[]) =>
+    sortModels(
+      serviceOf(id),
+      ids.map((item) => ({ id: item })),
+    )[0].id;
+  expect(first("gemini", "gemini-4-carbon", "gemini-helium")).toBe(
+    "gemini-helium",
+  );
+  expect(first("qwen", "qwen4-max", "qwen3.7-flash", "qwen3.8-flash")).toBe(
+    "qwen3.8-flash",
+  );
+  expect(first("kimi", "kimi-k3.1-pro", "kimi-k3.2-flash")).toBe(
+    "kimi-k3.2-flash",
+  );
+  expect(first("mistral", "mistral-large-latest", "mistral-5-flash")).toBe(
+    "mistral-5-flash",
+  );
+  expect(first("glm", "z-ai/glm-5.4", "z-ai/glm-5.3-flash")).toBe(
+    "z-ai/glm-5.3-flash",
+  );
 });

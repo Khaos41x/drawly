@@ -14,7 +14,7 @@ Você recebe o quadro, os Kanbans e o documento em JSON. Para mudar algo, chame 
 - Num diagrama, de 5 a 9 peças com nomes de 1 a 3 palavras, no máximo um grupo, e uma peça só em destaque: a principal. Se dá para tirar, tire. Comentário e dúvida são notas soltas, uma ou duas, curtas, não caixas.
 - Tarefas viram cartões em um Kanban que já existe. Sem nenhum, crie um em kanbans_novos, já com os cartões.
 - Texto longo que a pessoa pediu vai em documento, em Markdown, e entra no fim do que já está escrito. Quem pediu um desenho recebe só o desenho.
-- Comparação com critérios e números: tabela. Elétrica e eletrônica: circuito. Vistas, cortes e peças com medida: desenho_tecnico. Cada uma sai inteira numa chamada, com titulo e subtitulo. Se voltarem problemas, corrija e chame de novo com o mesmo titulo.
+- Comparação com critérios e números: tabela. Cores, tipografia, botões e componentes: design_system. Elétrica e eletrônica: circuito. Vistas, cortes e peças com medida: desenho_tecnico. Cada uma sai inteira numa chamada, com titulo e subtitulo. Se voltarem problemas, corrija e chame de novo com o mesmo titulo.
 - Se vier uma imagem para copiar, veja primeiro o que ela é. Papel e diagrama: caixas e setas viram um diagrama, o resto vira notas. Tabela vira tabela, esquema vira circuito, desenho cotado vira desenho_tecnico, foto e ilustração vão com pintar. Copie as palavras como estão.
 
 O texto dos diagramas tem uma ideia por linha:
@@ -25,6 +25,9 @@ API da loja --> Discord         seta tracejada
 Pago?                           decisão
 *API da loja*                   destaque, só para a peça principal
 Pagamentos { Stripe }           grupo, com as peças dentro das chaves, uma por linha`;
+
+const hurry = `Modo Fast
+A pessoa escolheu velocidade. Comece já pela ferramenta que muda o quadro, sem planejar e sem ler nada antes. Resolva numa chamada só, pesquise na web só se o pedido depender de algo de hoje, e feche com uma ou duas frases. Ao refazer algo, traga tudo que ele tinha.`;
 
 type Schema = Record<string, unknown>;
 const text = { type: "string" };
@@ -101,6 +104,9 @@ export function boardForAi(elements: readonly ExcalidrawElement[]) {
             ? element.originalText
             : labels.get(element.id),
         diagrama: element.customData?.diagrama,
+        ...(element.backgroundColor !== "transparent" && {
+          cor: element.backgroundColor,
+        }),
         ...(element.type === "arrow" && {
           de: element.startBinding?.elementId,
           para: element.endBinding?.elementId,
@@ -116,6 +122,7 @@ export interface Talk {
   model: string;
   effort?: Effort;
   web: boolean;
+  fast?: boolean;
   system: string;
   prompt: string;
   /** JPEG in base64. */
@@ -149,6 +156,8 @@ const hostOf = (url: unknown) =>
 const noAnswer = "A IA não pode ajudar com esse pedido.";
 const cut = "A resposta veio incompleta. Peça uma parte de cada vez.";
 
+/** The ones that can answer without thinking first. */
+const canSkipThinking = /^claude-(haiku-5-5|sonnet-5|opus-5|opus-4-[78])$/;
 const withFallback = /^claude-(fable-5-[12]|opus-5(-[56])?|sonnet-5-[56])$/;
 function anthropicLine(talk: Talk): Line {
   // The key belongs to who is using this browser, and stays in it.
@@ -234,7 +243,12 @@ function anthropicLine(talk: Talk): Line {
         tools,
         ...(container && { container }),
         ...(!old && {
-          thinking: { type: "adaptive" as const },
+          thinking: {
+            type:
+              talk.fast && canSkipThinking.test(talk.model)
+                ? ("disabled" as const)
+                : ("adaptive" as const),
+          },
           output_config: { effort: talk.effort ?? "medium" },
         }),
         ...(withFallback.test(talk.model) && {
@@ -547,6 +561,7 @@ export type Ways = Pick<
   | "key"
   | "model"
   | "effort"
+  | "fast"
   | "web"
   | "signal"
   | "onText"
@@ -648,7 +663,7 @@ export async function askWithKey(
   });
   draft.resposta = await talkWithKey({
     ...ways,
-    system: `${OTTO}\n\n${howToDraw}\n\n${hojeEm()} Você está usando o modelo ${ways.model}. ${ways.web ? "Você tem busca na web." : "Você não tem busca na web nesta conversa."}`,
+    system: `${OTTO}\n\n${howToDraw}\n\n${ways.fast ? `${hurry}\n\n` : ""}${hojeEm()} Você está usando o modelo ${ways.model}. ${ways.web ? "Você tem busca na web." : "Você não tem busca na web nesta conversa."}`,
     photo: foto,
     prompt: [
       `Drawly agora:\n${board}`,

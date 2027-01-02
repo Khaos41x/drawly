@@ -70,7 +70,7 @@ const iconOf = (step: string): LucideIcon =>
         ? CircuitBoard
         : /planta|técnico/.test(step)
           ? Ruler
-          : /^Pintou/.test(step)
+          : /^Pintou|design system/.test(step)
             ? Palette
             : /^(Pesquisou|Procurou)/.test(step)
               ? Search
@@ -527,8 +527,8 @@ function AiComposer({
             aria-pressed={ai.fast}
             title={
               ai.fast
-                ? "Modo Fast ligado: vários Ottos desenham ao mesmo tempo"
-                : "Modo Fast: vários Ottos desenham ao mesmo tempo"
+                ? "Modo Fast ligado: começa na hora, com vários Ottos desenhando"
+                : "Modo Fast: começa na hora, com vários Ottos desenhando"
             }
             onClick={() => ai.choose({ fast: !ai.fast })}
           >

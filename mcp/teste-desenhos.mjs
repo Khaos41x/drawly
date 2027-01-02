@@ -110,3 +110,27 @@ test("desenho técnico: peça em três vistas e detalhe de obra", async () => {
   guardar("tecnico-sapata", obra.imagem);
   limpo(obra);
 });
+
+test("design system: refaz o antigo no mesmo lugar, sem sobrepor nada e com letra que se lê", async () => {
+  const quadro = await novo();
+  await usar("desenhar", { quadro, adicionar: [{ tipo: "texto", x: 40, y: 60, texto: "Cores antigas" }, { tipo: "retangulo", x: 40, y: 100, largura: 90, altura: 60, texto: "Azul" }] });
+  const pedido = {
+    quadro, titulo: "Design system da Loja", subtitulo: "uma cor manda, o resto apoia", apagar: ["tudo"],
+    cores: [{ nome: "Primária", hex: "#1971c2", principal: true }, { nome: "Erro", hex: "#e03131" }, { nome: "Sucesso", hex: "#2f9e44" }, { nome: "Aviso", hex: "#f08c00" }, { nome: "Fundo", hex: "#f5f5f7" }, { nome: "Cinza", hex: "#868e96" }],
+    tipografia: [{ nome: "Título", tamanho: 40, negrito: true }, { nome: "Subtítulo", tamanho: 24 }, { nome: "Texto corrido", tamanho: 16 }, { nome: "Legenda", tamanho: 12 }],
+    botoes: [{ texto: "Comprar", tipo: "primario", nome: "Primário" }, { texto: "Cancelar", tipo: "secundario", nome: "Secundário" }, { texto: "Excluir", tipo: "perigo", nome: "Perigo" }, { texto: "Ver mais", tipo: "texto", nome: "Texto" }, { texto: "Comprar", tipo: "desativado", nome: "Desativado" }],
+    campos: [{ texto: "Seu e-mail" }, { texto: "ana@loja.com", estado: "foco" }, { texto: "ana@loja", estado: "erro", ajuda: "Falta o final, como .com" }],
+    espacos: [4, 8, 16, 24, 32, 64], cantos: [0, 8, 12, 24], cartoes: [{ titulo: "Camiseta gato", texto: "R$ 79", botao: "Comprar" }, { titulo: "Camiseta do gato astronauta", texto: "R$ 89", botao: "Comprar" }],
+    regras: ["Um botão primário por tela", "Erro sempre em vermelho, com a frase que diz como corrigir"],
+  };
+  const r = await usar("design_system", pedido);
+  guardar("design-system", r.imagem);
+  limpo(r);
+  assert.equal(r.apagadas, 3);
+  const pecas = vivos(await cena(quadro));
+  assert.ok(!pecas.some((e) => e.text === "Cores antigas"));
+  const textos = pecas.filter((e) => e.type === "text");
+  for (const a of textos) for (const b of textos) if (a.id < b.id) assert.ok(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1, `"${a.text}" em cima de "${b.text}"`);
+  assert.equal(textos.find((e) => e.text === "Excluir").strokeColor, "#fffffffe");
+  assert.equal(Math.min(...pecas.map((e) => e.x)), 40);
+});

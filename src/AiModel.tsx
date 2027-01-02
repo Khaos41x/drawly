@@ -172,11 +172,12 @@ export function AiModel({ ai, onConnect }: { ai: Ai; onConnect: () => void }) {
           <>
             {back("Esforço")}
             {option("padrao", "Padrão", !who.effort, () =>
-              choose({ effort: undefined }),
+              choose({ effort: undefined, fast: false }),
             )}
             {who.efforts.map((effort) =>
               option(effort, effortNames[effort], who.effort === effort, () =>
-                choose({ effort }),
+                // Thinking more is the opposite of Fast.
+                choose({ effort, ...(effort !== "low" && { fast: false }) }),
               ),
             )}
           </>

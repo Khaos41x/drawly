@@ -159,6 +159,27 @@ Cores de uma imagem copiada com desenhar: escreva com fe no fim (#d94f2bfe) e el
       nota: "tempos estimados, servidor pequeno",
     }],
   },
+  design_system: {
+    para: "cores, tipografia, botões, campos, espaços e regras de uma marca ou app",
+    texto: `Use design_system. Ela põe cada parte no lugar, escolhe a cor de letra que se lê e dá destaque à cor da marca.
+- Mande tudo numa chamada: cores com nome e hex, tipografia do maior para o menor, botões com o tipo, campos com o estado.
+- principal em uma cor só. Erro, sucesso e aviso têm o nome do que dizem.
+- Botões: primário, secundário, perigo, desativado. Campos: normal, foco, erro com a frase de ajuda.
+- Refazer um que já existe: apagar recebe os ids dele, e o novo traz tudo que o antigo tinha.
+- Feche com 2 a 4 regras que alguém consiga seguir: "um botão primário por tela".`,
+    exemplo: ["design_system", {
+      titulo: "Design system da Loja",
+      subtitulo: "uma cor manda, o resto apoia",
+      cores: [{ nome: "Marca", hex: "#2b6cff", principal: true }, { nome: "Tinta", hex: "#1e1e1e" }, { nome: "Erro", hex: "#d92d20" }, { nome: "Sucesso", hex: "#2f9e44" }, { nome: "Fundo", hex: "#f5f5f7" }],
+      tipografia: [{ nome: "Título", tamanho: 40, negrito: true }, { nome: "Subtítulo", tamanho: 24 }, { nome: "Texto", tamanho: 16 }, { nome: "Legenda", tamanho: 12 }],
+      botoes: [{ texto: "Comprar", tipo: "primario", nome: "Primário" }, { texto: "Cancelar", tipo: "secundario", nome: "Secundário" }, { texto: "Excluir", tipo: "perigo", nome: "Perigo" }],
+      campos: [{ texto: "Seu e-mail" }, { texto: "ana@loja", estado: "erro", ajuda: "Falta o final, como .com" }],
+      espacos: [4, 8, 16, 24, 32],
+      cantos: [8, 12],
+      cartoes: [{ titulo: "Camiseta gato", texto: "R$ 79", botao: "Comprar" }],
+      regras: ["Um botão primário por tela", "Erro sempre diz como corrigir"],
+    }],
+  },
   circuito: {
     para: "esquema elétrico e eletrônico, comando de motor, lógica digital, ligação de Arduino e sensores",
     texto: `Use circuito. Você escolhe as peças, a posição na grade e os pinos que se ligam; os fios se desenham sozinhos.

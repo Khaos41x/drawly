@@ -7,6 +7,7 @@ import {
   desenharCircuito,
   desenharTabela,
   desenharTecnico,
+  desenharVitrine,
   itensDaPintura,
   lugarLivre,
   PINOS,
@@ -55,7 +56,8 @@ export function piecesOf(items: Item[]): ExcalidrawElement[] {
         y: item.y,
         text: item.texto,
         fontSize: item.tamanho_fonte,
-        fontFamily: FONT_FAMILY.Excalifont,
+        fontFamily:
+          FONT_FAMILY[item.fonte === "titulo" ? "Lilita One" : "Excalifont"],
       };
     if (item.tipo === "linha") {
       const [x, y] = item.pontos![0];
@@ -145,6 +147,67 @@ const drawings: {
       ["titulo", "colunas", "linhas"],
     ),
     draw: desenharTabela,
+  },
+  {
+    name: "design_system",
+    step: "Montou o design system",
+    description:
+      'Design system inteiro numa chamada: cores, tipografia, botões, campos, espaços, cantos, cartões e de 2 a 4 regras de uso. Lugar e contraste são calculados. Para refazer um que já está no quadro, passe em apagar os ids dele, ou ["tudo"] se o quadro é só ele, e traga tudo que o antigo tinha. hex com seis dígitos; principal em uma cor só, a da marca.',
+    schema: shape(
+      {
+        ...head,
+        apagar: list(text),
+        cores: list(
+          shape({ nome: text, hex: text, principal: flag }, ["nome", "hex"]),
+        ),
+        tipografia: list(
+          shape({ nome: text, tamanho: number, negrito: flag }, [
+            "nome",
+            "tamanho",
+          ]),
+        ),
+        botoes: list(
+          shape(
+            {
+              texto: text,
+              tipo: {
+                type: "string",
+                enum: [
+                  "primario",
+                  "secundario",
+                  "perigo",
+                  "texto",
+                  "desativado",
+                ],
+              },
+              nome: text,
+            },
+            ["texto", "tipo"],
+          ),
+        ),
+        campos: list(
+          shape(
+            {
+              texto: text,
+              estado: {
+                type: "string",
+                enum: ["normal", "foco", "erro", "desativado"],
+              },
+              ajuda: text,
+            },
+            ["texto"],
+          ),
+        ),
+        espacos: list(number),
+        cantos: list(number),
+        cartoes: list(
+          shape({ titulo: text, texto: text, botao: text }, ["titulo"]),
+        ),
+        regras: list(text),
+      },
+      ["titulo"],
+    ),
+    draw: desenharVitrine,
   },
   {
     name: "circuito",
@@ -280,6 +343,8 @@ export function drawingTools(
   ready: Map<string, ExcalidrawElement[]>,
   onStep: (step: string) => void,
   photo?: string,
+  /** What the new drawings take the place of. */
+  gone = new Map<string, string[]>(),
 ): Tool[] {
   const around = (name: string) => [
     ...current,
@@ -296,6 +361,7 @@ export function drawingTools(
         const key = `${name} ${request.titulo}`;
         const made = await draw(around(key), request, measureAll);
         ready.set(key, piecesOf(made.adicionar));
+        gone.set(key, made.apagar ?? []);
         onStep(step);
         return {
           feito: true,

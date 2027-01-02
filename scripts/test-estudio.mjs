@@ -407,9 +407,12 @@ const partes = {
         diagramas: [{ id: "", texto: "Site > API: pedido\nAPI > Postgres" }],
         notas: [{ texto: "Pix cai na hora", tamanho: "normal", perto_de: "" }],
       });
+      const vitrine = JSON.stringify({ titulo: "Design system da Loja", apagar: ["tudo"], cores: [{ nome: "Marca", hex: "#1971c2", principal: true }, { nome: "Erro", hex: "#e03131" }], botoes: [{ texto: "Comprar", tipo: "primario" }], tipografia: [{ nome: "Título", tamanho: 32, negrito: true }] });
       const [bloco, pedaco, parada] = recebido.messages.length > 1
         ? [{ type: "text", text: "" }, { type: "text_delta", text: "Desenhei o caminho do pedido." }, "end_turn"]
-        : [{ type: "tool_use", id: "t1", name: "mudar_quadro", input: {} }, { type: "input_json_delta", partial_json: mudanca }, "tool_use"];
+        : /Pedido: .*design system/.test(JSON.stringify(recebido.messages))
+          ? [{ type: "tool_use", id: "t1", name: "design_system", input: {} }, { type: "input_json_delta", partial_json: vitrine }, "tool_use"]
+          : [{ type: "tool_use", id: "t1", name: "mudar_quadro", input: {} }, { type: "input_json_delta", partial_json: mudanca }, "tool_use"];
       const eventos = [
         { type: "message_start", message: { id: "m", type: "message", role: "assistant", model: recebido.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } },
         { type: "content_block_start", index: 0, content_block: bloco },
@@ -426,7 +429,7 @@ const partes = {
     await ana.keyboard.press("Enter");
     await ana.locator(".ai-offer").getByText("colocou 4 peças e 2 setas").waitFor();
     await ana.getByText("Desenhei o caminho do pedido.").waitFor();
-    assert.equal(recebido.model, "claude-opus-5-6");
+    assert.equal(recebido.model, "claude-haiku-5-5");
     assert.ok(recebido.tools.some((t) => t.name === "mudar_quadro") && recebido.tools.some((t) => /^web_search/.test(t.type ?? "")));
     await ana.waitForTimeout(700);
     await ana.screenshot({ path: "outputs/estudio-chave.png" });
@@ -442,6 +445,17 @@ const partes = {
     await ana.locator(".ai-change").getByText("colocou 4 peças e 2 setas").waitFor();
     await ana.waitForTimeout(3000);
     assert.ok((await lerConta(ana, `quadros?select=conteudo&id=eq.${quadro.id}`))[0].conteudo.elements.some((e) => e.text === "Postgres"));
+    assert.equal(recebido.thinking.type, "adaptive");
+    // Fast: sem pensar antes, e o novo toma o lugar do antigo.
+    await ana.getByRole("button", { name: /Fast/ }).click();
+    await ana.getByLabel("Mensagem para o Otto").fill("Refaz como design system");
+    await ana.keyboard.press("Enter");
+    await ana.locator(".ai-change").nth(1).waitFor();
+    await ana.waitForTimeout(3000);
+    assert.equal(recebido.thinking.type, "disabled");
+    const vivos = (await lerConta(ana, `quadros?select=conteudo&id=eq.${quadro.id}`))[0].conteudo.elements.filter((e) => !e.isDeleted);
+    assert.ok(vivos.some((e) => e.text === "Comprar") && !vivos.some((e) => e.text === "Postgres"), vivos.map((e) => e.text).join());
+    await ana.screenshot({ path: "outputs/estudio-chave-fast.png" });
   },
   async celular(loja) {
     const { ana, foto, falar } = await celular();

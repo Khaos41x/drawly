@@ -15,6 +15,7 @@ export interface Item {
   espessura?: number;
   rugosidade?: number;
   arredondado?: boolean;
+  fonte?: "titulo";
   angulo?: number;
 }
 export type Medir = (
@@ -26,10 +27,13 @@ export type Desenhar = (
   medir: Medir,
 ) => Promise<{
   adicionar: Item[];
+  /** Pieces this one takes the place of. */
+  apagar?: string[];
   problemas?: string[];
   relatorio: { avisos?: string[] };
 }>;
 export const desenharTabela: Desenhar;
+export const desenharVitrine: Desenhar;
 export const desenharCircuito: Desenhar;
 export const desenharTecnico: Desenhar;
 export const PINOS: string;
