@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { ArrowUpRight, Check, Copy, LoaderCircle } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Copy,
+  LoaderCircle,
+} from "lucide-react";
 import { AgentLogo } from "./AgentLogo";
 import {
   whoAnswers,
@@ -17,6 +23,11 @@ const plans: { agent: Agent; name: string; note: string }[] = [
     note: "Pro, Max ou Team, pelo Claude Code",
   },
   { agent: "codex", name: "ChatGPT", note: "Plus, Pro ou Team, pelo Codex" },
+  {
+    agent: "opencode",
+    name: "opencode",
+    note: "Qualquer provedor que você ligou nele, e os modelos grátis",
+  },
 ];
 
 /** Every way of giving Otto something to think with, in one place. */
@@ -34,9 +45,16 @@ export function AiConnect({
 }) {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState<Service["id"] | null>(null);
+  const [all, setAll] = useState(!!onlyKeys);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const who = whoAnswers(settings.choice, settings.connected, computers);
+  // What is connected comes first; the rest waits behind one button.
+  const [first] = useState(settings.connected);
+  const ordered = services.toSorted(
+    (a, b) => +first.includes(b.id) - +first.includes(a.id),
+  );
+  const listed = all ? ordered : ordered.slice(0, Math.max(3, first.length));
   const attempt = (work: () => void) => {
     try {
       work();
@@ -65,10 +83,10 @@ export function AiConnect({
     <div className="ai-connect">
       {!onlyKeys && (
         <section>
-          <h3>Com a assinatura que você já paga</h3>
+          <h3>Com a IA do seu computador</h3>
           <p>
-            Rode no seu computador e deixe a janela aberta. Sua conta fica lá, o
-            Drawly só manda os pedidos.
+            Rode no terminal e deixe a janela aberta. Vale a assinatura que você
+            já paga, e a sua conta não sai daí.
           </p>
           <div className="ai-command">
             <code>{command}</code>
@@ -78,7 +96,10 @@ export function AiConnect({
               onClick={() =>
                 void navigator.clipboard
                   .writeText(command)
-                  .then(() => setCopied(true))
+                  .then(() => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1800);
+                  })
                   .catch(() =>
                     setError("Não deu para copiar. Selecione o texto."),
                   )
@@ -100,13 +121,14 @@ export function AiConnect({
                     <span>
                       {places.length
                         ? `Ligado em ${places.map((item) => item.computador).join(" e ")}`
-                        : computers.length
-                          ? "Não encontrei neste computador"
-                          : note}
+                        : note}
                     </span>
                   </div>
-                  {places.length > 0 &&
-                    state(who.agent === agent, () => use({ agent }))}
+                  {places.length > 0
+                    ? state(who.agent === agent, () => use({ agent }))
+                    : computers.length > 0 && (
+                        <span className="ai-off">Não instalado</span>
+                      )}
                 </li>
               );
             })}
@@ -132,7 +154,7 @@ export function AiConnect({
           dela, que cobra pelo uso.
         </p>
         <ul className="ai-list">
-          {services.map((service) => {
+          {listed.map((service) => {
             const has = settings.connected.includes(service.id);
             const editing = open === service.id;
             return (
@@ -233,6 +255,16 @@ export function AiConnect({
             );
           })}
         </ul>
+        {!all && (
+          <button
+            type="button"
+            className="text-button ai-more"
+            onClick={() => setAll(true)}
+          >
+            Mais {ordered.length - listed.length} opções
+            <ChevronDown size={15} aria-hidden="true" />
+          </button>
+        )}
       </section>
       {error && !open && (
         <p className="ai-note error" role="alert">

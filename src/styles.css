@@ -2862,6 +2862,17 @@ button.doc-people:hover {
   left: 0;
   z-index: 1;
   animation: live-in 0.18s ease-out;
+  will-change: transform;
+}
+.live-cursor b {
+  animation: live-name 0.42s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  transform-origin: 0 0;
+}
+@keyframes live-name {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
 }
 .live-cursor.leaving {
   opacity: 0;
@@ -2885,7 +2896,8 @@ button.doc-people:hover {
 .live-cursor.down svg {
   transform: scale(0.86);
 }
-.live-ink {
+.live-ink,
+.live-ready {
   position: absolute;
   top: 0;
   left: 0;

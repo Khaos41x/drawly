@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { place } from "./ActionMenu";
 import { AgentLogo } from "./AgentLogo";
+import { locals, type Local } from "./lib/ai";
 import { effortNames, services } from "./lib/services";
 import type { Ai } from "./useAi";
 
@@ -19,6 +20,7 @@ export function AiModel({ ai, onConnect }: { ai: Ai; onConnect: () => void }) {
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [page, setPage] = useState<Page>("");
+  const [term, setTerm] = useState("");
   const { who, choice, choose, connected, computers } = ai;
   const name = who.models.find((model) => model.id === who.model)?.nome;
   const slot = who.service?.id ?? who.agent;
@@ -114,6 +116,7 @@ export function AiModel({ ai, onConnect }: { ai: Ai; onConnect: () => void }) {
         onBeforeToggle={(event) => {
           if (event.newState !== "open") return;
           setPage("");
+          setTerm("");
           requestAnimationFrame(settle);
         }}
         onToggle={(event) => {
@@ -181,22 +184,39 @@ export function AiModel({ ai, onConnect }: { ai: Ai; onConnect: () => void }) {
         {page === "modelos" && (
           <>
             {back("Mais modelos")}
-            {who.models.slice(4).map(model)}
+            {who.models.length > 16 && (
+              <input
+                type="search"
+                className="menu-search"
+                aria-label="Buscar modelo"
+                placeholder="Buscar modelo"
+                value={term}
+                onChange={(event) => setTerm(event.target.value)}
+              />
+            )}
+            {(who.models.length > 16
+              ? who.models.filter((item) =>
+                  `${item.nome} ${item.id}`
+                    .toLowerCase()
+                    .includes(term.trim().toLowerCase()),
+                )
+              : who.models.slice(4)
+            ).map(model)}
           </>
         )}
         {page === "ias" && (
           <>
             {back("Trocar de IA")}
-            {(["claude", "codex"] as const)
+            {(Object.keys(locals) as Local[])
               .filter((agent) => agents.has(agent))
               .map((agent) =>
                 option(
                   agent,
-                  agent === "claude" ? "Claude" : "Codex",
+                  locals[agent],
                   who.agent === agent,
                   () => choose({ agent }),
                   <AgentLogo id={agent} size={16} />,
-                  "assinatura",
+                  agent === "opencode" ? "seus provedores" : "assinatura",
                 ),
               )}
             {services

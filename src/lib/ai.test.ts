@@ -112,3 +112,31 @@ it("escolhe quem pensa pelo Otto", () => {
     outdated: true,
   });
 });
+
+it("pensa com o opencode e os provedores dele", () => {
+  const pc = [
+    {
+      computador: "pc",
+      agentes: ["opencode" as const],
+      web: true,
+      modelos: {
+        opencode: [
+          { id: "", nome: "Padrão do opencode" },
+          { id: "openai/gpt-5", nome: "GPT 5" },
+        ],
+      },
+    },
+  ];
+  expect(whoAnswers({}, [], pc)).toMatchObject({
+    agent: "opencode",
+    name: "opencode",
+    online: true,
+    model: "",
+    efforts: [],
+  });
+  expect(
+    whoAnswers({ models: { opencode: "openai/gpt-5" } }, [], pc).model,
+  ).toBe("openai/gpt-5");
+  // A model that was taken out of there does not stay picked.
+  expect(whoAnswers({ models: { opencode: "x/y" } }, [], pc).model).toBe("");
+});

@@ -68,4 +68,11 @@ await test("Otto: guarda a conversa sem a foto e cada um só apaga a própria", 
   assert.equal(Number(await val("select count(*) from public.pedidos_ia where id=$1", [pedido])), 0);
   await user(null); await negado("select public.drawly_ia_apagar_conversa($1)", [papo]);
 });
+await test("Otto: aceita o opencode e continua recusando quem não conhece", async () => {
+  await user(A);
+  const pedido = id();
+  await sql("select public.drawly_ia_pedir($1,$2,'oi','opencode')", [pedido, Q]);
+  assert.equal(await val("select id from public.drawly_ia_pegar(array['opencode'])"), pedido);
+  await negado("select public.drawly_ia_pedir($1,$2,'oi','outro')", [id(), Q], "23514");
+});
 console.log(`${count} testes passaram (PostgreSQL local).`);

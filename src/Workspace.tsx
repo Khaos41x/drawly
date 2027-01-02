@@ -211,6 +211,18 @@ export function Workspace({
     startWith({ board: id, text, photo });
     onOpen(id);
   };
+  /** Asked on Otto's page: a new board, which he names himself. */
+  const beginOtto = async (text: string, photo: string) => {
+    try {
+      const { id } = await createBoard("Sem título", null);
+      startWith({ board: id, text, photo: photo || undefined });
+      onOpen(id);
+      return true;
+    } catch (cause) {
+      setError(friendlyError(cause));
+      return false;
+    }
+  };
   const places = [
     {
       items: [
@@ -564,7 +576,7 @@ export function Workspace({
             {aiOn && (
               <span className="nav-count nav-on">
                 <span className="online-dot" />
-                ligada
+                ligado
               </span>
             )}
           </button>
@@ -648,7 +660,7 @@ export function Workspace({
         {showFriends ? (
           <Friends userId={userId} data={friends} themeButton={themeButton} />
         ) : showAi ? (
-          <AiPage userId={userId} onOpenBoard={onOpen} />
+          <AiPage userId={userId} onOpenBoard={onOpen} onBegin={beginOtto} />
         ) : showInbox ? (
           <InboxPage
             inbox={inbox}

@@ -41,7 +41,6 @@ const nothing: Proposal = {
   kanbans: [],
   documento: "",
 };
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** What Otto did in one request, and the way back. */
 export interface Done {
@@ -77,6 +76,22 @@ const inView = (
     box.bottom < -scrollY + (height - 60) / zoom.value
   );
 };
+/** The camera got there: a hand that starts before would be dragged along. */
+async function settled(api: ExcalidrawImperativeAPI) {
+  if (calm() || document.hidden) return;
+  const read = () => {
+    const { scrollX, scrollY, zoom } = api.getAppState();
+    return `${scrollX} ${scrollY} ${zoom.value}`;
+  };
+  const end = Date.now() + 900;
+  let last = "";
+  for (let same = 0; same < 3 && Date.now() < end;) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const now = read();
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
+}
 /** What the outlines cover, when they already say where they go. */
 function placeOf(sketch: Sketch[]) {
   const spots = sketch.flatMap(({ x, y, largura, altura, tamanho }) =>
@@ -260,11 +275,13 @@ export function useLive({
           ...all.mudar.map((change) => change.elemento),
           ...seen,
         ]);
-        await sleep(calm() ? 0 : 350);
+        await settled(api);
       }
       await stage.perform(tasks, {
         fast: latest.current.fast,
         files: [...Object.values(api.getFiles()), ...pictures],
+        enter: (drawn) =>
+          enter({ adicionar: drawn.flatMap((task) => task.elements) }, "later"),
       });
       // Links come after both ends exist, and close everything as one step.
       enter({ mudar: quiet }, "step");

@@ -59,6 +59,7 @@ let waiting: Start | null = null;
 export const startWith = (start: Start) => {
   waiting = start;
 };
+export const hasStart = (board: string) => waiting?.board === board;
 export function takeStart(board: string) {
   if (waiting?.board !== board) return null;
   const start = waiting;

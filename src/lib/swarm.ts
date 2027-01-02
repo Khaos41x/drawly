@@ -77,7 +77,7 @@ export function timeFor({ elements, way }: Pick<Task, "elements" | "way">) {
 /** Speeds everybody up when the drawing is big, so that nobody waits long. */
 export function paceOf(tasks: readonly Task[], hands: number) {
   const total = tasks.reduce((sum, task) => sum + timeFor(task) + 260, 0);
-  const most = hands > 1 ? 5000 : 14_000;
+  const most = hands > 1 ? 4600 : 9500;
   return Math.max(0.16, Math.min(1, most / (total / hands)));
 }
 

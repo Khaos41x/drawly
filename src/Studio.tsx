@@ -44,7 +44,7 @@ import { paperOf } from "./lib/paper";
 import type { Blocks } from "./lib/document";
 import type { Board } from "./lib/model";
 import { colorOf } from "./lib/people";
-import { usePhone } from "./lib/phone";
+import { hasStart, usePhone } from "./lib/phone";
 import { fold, type Target } from "./lib/search";
 import {
   StudioContext,
@@ -132,7 +132,11 @@ export function Studio({
         ? "quadro"
         : chosen;
   const [panel, setPanel] = useState<PanelName | null>(
-    target?.kind === "comment" ? "comentarios" : null,
+    target?.kind === "comment"
+      ? "comentarios"
+      : hasStart(board.id)
+        ? "ia"
+        : null,
   );
   const [commenting, setCommenting] = useState(false);
   const [openThread, setOpenThread] = useState<string | null>(

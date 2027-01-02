@@ -1,8 +1,15 @@
 import { AiFace } from "./Art";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import {
+  ArrowDown,
   ArrowLeft,
-  ArrowUp,
   Check,
   ChevronRight,
   Copy,
@@ -19,7 +26,6 @@ import {
   RotateCcw,
   Search,
   Shapes,
-  Square,
   SquareDashedMousePointer,
   SquareKanban,
   SquarePen,
@@ -28,7 +34,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AiConnect } from "./AiConnect";
+import { AiField, type FieldHandle } from "./AiField";
 import { AiHistory } from "./AiHistory";
+import { AiIdeas } from "./AiIdeas";
+import { ideasFor } from "./lib/ideas";
 import { AiModel } from "./AiModel";
 import { Markdown } from "./Markdown";
 import {
@@ -37,10 +46,14 @@ import {
   leaveChat,
   modelOf,
   moodOf,
+  sentPhotos,
   type AiRequest,
 } from "./lib/ai";
+import { pictureOf, toJpeg, useDraft } from "./lib/draft";
 import { showElements } from "./lib/diagramScene";
 import type { Ai } from "./useAi";
+import { takeStart } from "./lib/phone";
+import { useFlow } from "./useFlow";
 import { useStudio } from "./studioContext";
 import "./ai.css";
 
@@ -282,10 +295,12 @@ function Answer({
   request,
   ai,
   last,
+  onConnect,
 }: {
   request: AiRequest;
   ai: Ai;
   last: boolean;
+  onConnect: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   // The last pieces are still going into place.
@@ -293,13 +308,27 @@ function Answer({
   const busy = isBusy(request) || settling;
   const failed = request.situacao === "erro";
   const now = request.passos.at(-1);
+  const words = useFlow(request.resposta, isBusy(request));
+  const photo = sentPhotos.get(request.id);
+  const again = () =>
+    void ai.askFor(request.texto, [], {
+      rotulo: request.contexto?.rotulo,
+      ...(photo && { foto: photo }),
+    });
   return (
     <article className="ai-turn">
+      {photo && (
+        <img
+          className="ai-sent"
+          src={`data:image/jpeg;base64,${photo}`}
+          alt="A imagem que você mandou"
+        />
+      )}
       <p className="ai-asked" title={request.texto}>
         {request.contexto?.rotulo ?? request.texto}
       </p>
       <Steps request={request} open={busy} />
-      {request.resposta && !failed && <Markdown text={request.resposta} />}
+      {words && !failed && <Markdown text={words} />}
       {busy && (
         <p className="ai-now" role="status">
           <AiFace
@@ -342,11 +371,21 @@ function Answer({
         </p>
       )}
       {failed && (
-        <p className="ai-note error" role="alert">
-          {request.resposta}
-        </p>
+        <div className="ai-failed" role="alert">
+          <p>{request.resposta}</p>
+          {last && (
+            <div>
+              <button type="button" className="secondary" onClick={again}>
+                Tentar de novo
+              </button>
+              <button type="button" className="text-button" onClick={onConnect}>
+                Trocar de IA
+              </button>
+            </div>
+          )}
+        </div>
       )}
-      {!busy && (
+      {!busy && !failed && (
         <footer className="ai-after">
           {request.resposta && !failed && (
             <>
@@ -384,11 +423,7 @@ function Answer({
               className="icon-button"
               aria-label="Pedir de novo"
               title="Pedir de novo"
-              onClick={() =>
-                void ai.askFor(request.texto, [], {
-                  rotulo: request.contexto?.rotulo,
-                })
-              }
+              onClick={again}
             >
               <RotateCcw size={15} />
             </button>
@@ -400,265 +435,118 @@ function Answer({
   );
 }
 
-/** The biggest side goes down to what every service accepts. */
-async function toJpeg(file: File) {
-  const picture = await createImageBitmap(file);
-  const scale = Math.min(1, 1568 / Math.max(picture.width, picture.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(picture.width * scale);
-  canvas.height = Math.round(picture.height * scale);
-  const pen = canvas.getContext("2d")!;
-  pen.fillStyle = "#fff";
-  pen.fillRect(0, 0, canvas.width, canvas.height);
-  pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.82).split(",")[1];
-}
-
-function AiComposer({ ai, onConnect }: { ai: Ai; onConnect: () => void }) {
-  const { setPanel, api } = useStudio();
-  const [text, setText] = useState("");
-  const [photo, setPhoto] = useState("");
-  const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState("");
+function AiComposer({
+  ai,
+  onConnect,
+  handle,
+}: {
+  ai: Ai;
+  onConnect: () => void;
+  handle: RefObject<FieldHandle | null>;
+}) {
+  const { setPanel, api, board } = useStudio();
   const selected = useSelection();
-  const field = useRef<HTMLTextAreaElement>(null);
-  const file = useRef<HTMLInputElement>(null);
   const running = ai.talk.findLast(isBusy);
-  useLayoutEffect(() => {
-    if (!field.current) return;
-    field.current.style.height = "auto";
-    field.current.style.height = `${Math.min(220, field.current.scrollHeight)}px`;
-  }, [text]);
-  useEffect(() => field.current?.focus(), [ai.chat]);
-  const send = async () => {
-    if (!text.trim() || sending) return;
-    setSending(true);
-    if (
-      await ai.askFor(
-        text.trim().slice(0, 8000),
-        selected,
-        photo ? { foto: photo } : {},
-      )
-    ) {
-      setText("");
-      setPhoto("");
-    }
-    setSending(false);
-    field.current?.focus();
-  };
-  const attach = (picture?: File | null) => {
-    if (!picture) return;
-    setProblem("");
-    toJpeg(picture)
-      .then(setPhoto)
-      .catch(() => setProblem("Não consegui abrir essa imagem."));
-  };
+  useEffect(() => handle.current?.focus(), [ai.chat, handle]);
   return (
-    <form
-      className="ai-composer"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void send();
-      }}
-      onPaste={(event) => {
-        const picture = [...event.clipboardData.files].find((item) =>
-          item.type.startsWith("image/"),
-        );
-        if (!picture) return;
-        event.preventDefault();
-        attach(picture);
-      }}
-    >
-      {(selected.length > 0 || ai.repo || photo) && (
-        <div className="ai-context">
-          {photo && (
-            <span className="ai-photo">
-              <img src={`data:image/jpeg;base64,${photo}`} alt="Sua imagem" />
+    <AiField
+      place={board.id}
+      handle={handle}
+      placeholder={
+        ai.talk.length ? "Continue a conversa" : "Pergunte ou peça algo"
+      }
+      onRecall={() => ai.talk.at(-1)?.texto}
+      onStop={running && (() => void ai.cancel(running))}
+      onSend={(text, photo) =>
+        ai.askFor(text, selected, photo ? { foto: photo } : {})
+      }
+      context={
+        (selected.length > 0 || ai.repo) && (
+          <>
+            {selected.length > 0 && (
               <button
                 type="button"
-                aria-label="Tirar imagem"
-                onClick={() => setPhoto("")}
+                title="Falar do quadro inteiro"
+                onClick={() => api?.selection.clear()}
               >
-                <X size={12} />
+                <SquareDashedMousePointer size={14} aria-hidden="true" />
+                {selected.length === 1 ? "1 peça" : `${selected.length} peças`}
+                <X size={12} aria-hidden="true" />
               </button>
-            </span>
-          )}
-          {selected.length > 0 && (
-            <button
-              type="button"
-              title="Falar do quadro inteiro"
-              onClick={() => api?.selection.clear()}
-            >
-              <SquareDashedMousePointer size={14} aria-hidden="true" />
-              {selected.length === 1 ? "1 peça" : `${selected.length} peças`}
-              <X size={12} aria-hidden="true" />
-            </button>
-          )}
-          {ai.repo && (
-            <button
-              type="button"
-              title="Ver o repositório"
-              onClick={() => setPanel("github")}
-            >
-              <GitBranch size={14} aria-hidden="true" />
-              <span className="truncate">{ai.repo}</span>
-            </button>
-          )}
-        </div>
-      )}
-      <textarea
-        ref={field}
-        rows={1}
-        maxLength={8000}
-        aria-label={`Mensagem para o ${AI_NAME}`}
-        placeholder={
-          ai.talk.length ? "Continue a conversa" : "Pergunte ou peça algo"
-        }
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (
-            event.key !== "Enter" ||
-            event.shiftKey ||
-            event.nativeEvent.isComposing
-          )
-            return;
-          event.preventDefault();
-          void send();
-        }}
-      />
-      {problem && (
-        <p className="ai-note error" role="alert">
-          {problem}
-        </p>
-      )}
-      <div className="ai-bar">
-        <input
-          ref={file}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(event) => {
-            attach(event.target.files?.[0]);
-            event.target.value = "";
-          }}
-        />
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Mandar uma imagem"
-          title="Mandar uma imagem"
-          onClick={() => file.current?.click()}
-        >
-          <ImagePlus size={17} />
-        </button>
-        <button
-          type="button"
-          className="icon-button ai-web"
-          aria-label="Pesquisar na web"
-          aria-pressed={ai.web}
-          disabled={!ai.who.web}
-          title={
-            ai.who.web
-              ? ai.web
-                ? "Pesquisa na web ligada"
-                : "Pesquisa na web desligada nesta conversa"
-              : ai.who.outdated
-                ? "Rode o comando de novo no computador para pesquisar na web"
-                : `${ai.who.name} não pesquisa na web por aqui`
-          }
-          onClick={() => ai.setWeb(!ai.web)}
-        >
-          <Globe size={17} />
-          {ai.who.web && !ai.web && <span>Sem web</span>}
-        </button>
-        <button
-          type="button"
-          className="icon-button ai-fast"
-          aria-label="Modo Fast"
-          aria-pressed={ai.fast}
-          title={
-            ai.fast
-              ? "Modo Fast ligado: vários Ottos desenham ao mesmo tempo"
-              : "Modo Fast: vários Ottos desenham ao mesmo tempo"
-          }
-          onClick={() => ai.choose({ fast: !ai.fast })}
-        >
-          <Zap size={17} />
-          {ai.fast && <span>Fast</span>}
-        </button>
-        <AiModel ai={ai} onConnect={onConnect} />
-        {running && !text.trim() ? (
+            )}
+            {ai.repo && (
+              <button
+                type="button"
+                title="Ver o repositório"
+                onClick={() => setPanel("github")}
+              >
+                <GitBranch size={14} aria-hidden="true" />
+                <span className="truncate">{ai.repo}</span>
+              </button>
+            )}
+          </>
+        )
+      }
+      tools={
+        <>
           <button
             type="button"
-            className="ai-send"
-            aria-label="Parar"
-            title="Parar"
-            onClick={() => void ai.cancel(running)}
+            className="icon-button ai-web"
+            aria-label="Pesquisar na web"
+            aria-pressed={ai.web}
+            disabled={!ai.who.web}
+            title={
+              ai.who.web
+                ? ai.web
+                  ? "Pesquisa na web ligada"
+                  : "Pesquisa na web desligada nesta conversa"
+                : ai.who.outdated
+                  ? "Rode o comando de novo no computador para pesquisar na web"
+                  : `${ai.who.name} não pesquisa na web por aqui`
+            }
+            onClick={() => ai.setWeb(!ai.web)}
           >
-            <Square size={13} fill="currentColor" aria-hidden="true" />
+            <Globe size={17} />
           </button>
-        ) : (
           <button
-            className="ai-send"
-            aria-label="Enviar"
-            disabled={!text.trim() || sending}
+            type="button"
+            className="icon-button ai-fast"
+            aria-label="Modo Fast"
+            aria-pressed={ai.fast}
+            title={
+              ai.fast
+                ? "Modo Fast ligado: vários Ottos desenham ao mesmo tempo"
+                : "Modo Fast: vários Ottos desenham ao mesmo tempo"
+            }
+            onClick={() => ai.choose({ fast: !ai.fast })}
           >
-            <ArrowUp size={18} aria-hidden="true" />
+            <Zap size={17} />
+            {ai.fast && <span>Fast</span>}
           </button>
-        )}
-      </div>
-    </form>
+          <AiModel ai={ai} onConnect={onConnect} />
+        </>
+      }
+    />
   );
 }
 
-function Welcome({ ai }: { ai: Ai }) {
+function Welcome({ ai, onPhoto }: { ai: Ai; onPhoto: () => void }) {
   const { mode } = useStudio();
   const name = ai.who.models.find((item) => item.id === ai.who.model)?.nome;
-  const ideas: [LucideIcon, string][] = [
-    ...(ai.repo
-      ? ([
-          [GitBranch, "Desenhe a arquitetura deste repositório"],
-          [Search, "Procure vulnerabilidades no código e diga como corrigir"],
-        ] as [LucideIcon, string][])
-      : []),
-    ...(ai.web
-      ? ([
-          [
-            Globe,
-            "Pesquise as notícias de tecnologia das últimas 48 horas e escreva um relatório no documento",
-          ],
-        ] as [LucideIcon, string][])
-      : []),
-    ...((mode === "documento"
-      ? [
-          [FileText, "Resuma este documento em cinco linhas"],
-          [SquareKanban, "Transforme este documento em tarefas"],
-        ]
-      : [
-          [Eye, "Explique este quadro para quem nunca viu"],
-          [Shapes, "Desenhe a arquitetura de um app de entregas"],
-        ]) as [LucideIcon, string][]),
-  ];
   return (
     <div className="ai-welcome">
       <AiFace size={84} />
       <h3>Oi, eu sou o {AI_NAME}.</h3>
       <p>
         {ai.who.online
-          ? `Estou pensando com o ${name ?? ai.who.name}, ${ai.who.agent === "chave" ? "com a sua chave" : "pela sua assinatura"}.`
+          ? `Estou pensando com o ${ai.who.model && name ? name : ai.who.name}. O que vamos fazer?`
           : "Pode pedir. Eu começo quando o seu computador ligar."}
       </p>
-      <ul>
-        {ideas.slice(0, 4).map(([Icon, idea]) => (
-          <li key={idea}>
-            <button type="button" onClick={() => void ai.askFor(idea)}>
-              <Icon size={16} strokeWidth={1.7} aria-hidden="true" />
-              <span>{idea}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <AiIdeas
+        ideas={ideasFor({ document: mode === "documento", repo: !!ai.repo })}
+        onPick={(idea) => void ai.askFor(idea)}
+        onPhoto={onPhoto}
+      />
     </div>
   );
 }
@@ -671,16 +559,52 @@ export function AiPanel({ ai }: { ai: Ai }) {
   const [wide, setWide] = useState(false);
   const shown = view === "papo" && never ? "ia" : view;
   const list = useRef<HTMLDivElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+  const field = useRef<FieldHandle>(null);
+  const back = useRef<HTMLButtonElement>(null);
   const pinned = useRef(true);
+  const [away, setAway] = useState(false);
+  const [dropping, setDropping] = useState(false);
+  const [, writeDraft] = useDraft(board.id);
   const last = ai.talk.at(-1);
-  useLayoutEffect(() => {
-    // Whoever went up to read stays where they are.
-    if (pinned.current && shown === "papo")
-      list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [last?.situacao, last?.passos.length, last?.resposta, ai.chat, shown]);
+  // What was asked on Otto's page arrives with the new board.
+  const { api } = useStudio();
+  const { askFor } = ai;
+  const begun = useRef<ReturnType<typeof takeStart>>(null);
   useEffect(() => {
+    begun.current ??= takeStart(board.id);
+    if (!api || !begun.current) return;
+    // The computer takes a moment to show up.
+    const timer = setTimeout(
+      () => {
+        const { text, photo } = begun.current!;
+        begun.current = null;
+        void askFor(text, [], photo ? { foto: photo } : {});
+      },
+      ai.who.online ? 0 : 3000,
+    );
+    return () => clearTimeout(timer);
+  }, [api, board.id, askFor, ai.who.online]);
+  useLayoutEffect(() => {
     pinned.current = true;
-  }, [last?.id, ai.chat]);
+    list.current?.scrollTo({
+      top: shown === "papo" ? list.current.scrollHeight : 0,
+    });
+  }, [last?.id, ai.chat, shown]);
+  // It follows the words as they grow; whoever went up to read stays there.
+  useEffect(() => {
+    if (shown !== "papo" || !thread.current) return;
+    const watch = new ResizeObserver(() => {
+      if (pinned.current) list.current!.scrollTop = list.current!.scrollHeight;
+    });
+    watch.observe(thread.current);
+    return () => watch.disconnect();
+  }, [shown]);
+  // The button that was pressed is gone: the keyboard goes on from here.
+  useEffect(() => {
+    if (view === "papo") field.current?.focus();
+    else back.current?.focus();
+  }, [view]);
   // On a narrow screen it leaves room to see what he is making.
   const making =
     !!ai.sketch ||
@@ -702,7 +626,37 @@ export function AiPanel({ ai }: { ai: Ai }) {
       onPaste={(event) => event.stopPropagation()}
       onCopy={(event) => event.stopPropagation()}
       onCut={(event) => event.stopPropagation()}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = "copy";
+        if (!dropping) setDropping(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+          setDropping(false);
+      }}
+      onDrop={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setDropping(false);
+        const picture = pictureOf(event.dataTransfer.files);
+        if (!picture) return;
+        setView("papo");
+        void toJpeg(picture)
+          .then((photo) => writeDraft({ photo }))
+          .then(() => field.current?.focus())
+          .catch(() => undefined);
+      }}
     >
+      {dropping && (
+        <div className="ai-drop">
+          <ImagePlus size={22} strokeWidth={1.7} aria-hidden="true" />
+          Solte a imagem aqui
+        </div>
+      )}
       <header>
         {view === "papo" ? (
           <div className="ai-who">
@@ -727,6 +681,7 @@ export function AiPanel({ ai }: { ai: Ai }) {
           <div className="ai-who">
             <button
               type="button"
+              ref={back}
               className="icon-button"
               aria-label="Voltar para a conversa"
               onClick={() => setView("papo")}
@@ -786,56 +741,76 @@ export function AiPanel({ ai }: { ai: Ai }) {
         onScroll={(event) => {
           const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
           pinned.current = scrollHeight - scrollTop - clientHeight < 60;
+          setAway(shown === "papo" && !pinned.current);
         }}
       >
-        {shown === "ia" ? (
-          <>
-            {never && view === "papo" && (
-              <div className="ai-welcome">
-                <AiFace size={84} />
-                <h3>Oi, eu sou o {AI_NAME}.</h3>
-                <p>Escolha com que IA eu penso. Leva um minuto.</p>
-              </div>
-            )}
-            <AiConnect
-              settings={ai}
-              computers={ai.computers}
-              onReady={() => setView("papo")}
+        <div className="ai-thread" ref={thread} key={shown}>
+          {shown === "ia" ? (
+            <>
+              {never && view === "papo" && (
+                <div className="ai-welcome">
+                  <AiFace size={84} />
+                  <h3>Oi, eu sou o {AI_NAME}.</h3>
+                  <p>Escolha com que IA eu penso. Leva um minuto.</p>
+                </div>
+              )}
+              <AiConnect
+                settings={ai}
+                computers={ai.computers}
+                onReady={() => setView("papo")}
+              />
+            </>
+          ) : shown === "conversas" ? (
+            <AiHistory
+              board={board.id}
+              current={ai.chat}
+              onOpen={(chat) => {
+                if (chat.quadro === board.id) {
+                  ai.openChat(chat.papo);
+                  setView("papo");
+                } else {
+                  leaveChat(chat.papo);
+                  onOpenBoard(chat.quadro);
+                }
+              }}
+              onRemoved={(chat) => {
+                void ai.reload();
+                if (chat.papo === ai.chat) ai.newChat();
+              }}
             />
-          </>
-        ) : shown === "conversas" ? (
-          <AiHistory
-            board={board.id}
-            current={ai.chat}
-            onOpen={(chat) => {
-              if (chat.quadro === board.id) {
-                ai.openChat(chat.papo);
-                setView("papo");
-              } else {
-                leaveChat(chat.papo);
-                onOpenBoard(chat.quadro);
-              }
-            }}
-            onRemoved={(chat) => {
-              void ai.reload();
-              if (chat.papo === ai.chat) ai.newChat();
-            }}
-          />
-        ) : ai.talk.length ? (
-          ai.talk.map((request) => (
-            <Answer
-              key={request.id}
-              request={request}
-              ai={ai}
-              last={request === last}
-            />
-          ))
-        ) : (
-          <Welcome ai={ai} />
-        )}
+          ) : ai.talk.length ? (
+            ai.talk.map((request) => (
+              <Answer
+                key={request.id}
+                request={request}
+                ai={ai}
+                last={request === last}
+                onConnect={() => setView("ia")}
+              />
+            ))
+          ) : (
+            <Welcome ai={ai} onPhoto={() => field.current?.pickPhoto()} />
+          )}
+        </div>
       </div>
       {shown === "papo" && (
         <footer>
+          {away && (
+            <button
+              type="button"
+              className="ai-latest"
+              aria-label="Ir para o fim da conversa"
+              title="Ir para o fim"
+              onClick={() =>
+                list.current?.scrollTo({
+                  top: list.current.scrollHeight,
+                  behavior: "smooth",
+                })
+              }
+            >
+              <ArrowDown size={16} aria-hidden="true" />
+            </button>
+          )}
           {!ai.who.online && (
             <div className="ai-offline" role="status">
               <span>Seu computador está desligado. O pedido espera.</span>
@@ -853,7 +828,7 @@ export function AiPanel({ ai }: { ai: Ai }) {
               {ai.problem}
             </p>
           )}
-          <AiComposer ai={ai} onConnect={() => setView("ia")} />
+          <AiComposer ai={ai} handle={field} onConnect={() => setView("ia")} />
         </footer>
       )}
     </aside>

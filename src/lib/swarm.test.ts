@@ -105,7 +105,7 @@ it("mais mãos só quando há trabalho, e desenho grande anda mais depressa", ()
   expect(paceOf(chain, 1)).toBe(1);
   expect(paceOf(many, 1)).toBeLessThan(1);
   const total = many.reduce((sum, task) => sum + timeFor(task) + 260, 0);
-  expect((total * paceOf(many, 1)) / 1000).toBeLessThanOrEqual(14.01);
+  expect((total * paceOf(many, 1)) / 1000).toBeLessThanOrEqual(10.01);
 });
 it("a linha aparece aos poucos, também a tracejada", () => {
   expect(dashesFor(12, [])).toBe("12 99999");

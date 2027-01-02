@@ -1,5 +1,5 @@
 // Deixa a IA instalada neste computador atender os pedidos feitos no site.
-import { execFileSync, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, hostname, tmpdir } from "node:os";
 import path from "node:path";
@@ -70,9 +70,9 @@ const FRASES = {
 };
 const curto = (texto, limite = 70) => String(texto ?? "").replace(/\s+/g, " ").trim().slice(0, limite);
 export function passoDe(ferramenta, dados = {}) {
-  const nome = ferramenta.replace(/^mcp__drawly__/, "");
-  if (nome === "WebSearch") return `Pesquisou “${curto(dados.query)}”`;
-  if (nome === "WebFetch") return `Abriu ${URL.canParse(dados.url) ? new URL(dados.url).hostname.replace(/^www\./, "") : "uma página"}`;
+  const nome = ferramenta.replace(/^(mcp__drawly__|drawly_)/, "");
+  if (nome === "WebSearch" || nome === "websearch") return `Pesquisou “${curto(dados.query)}”`;
+  if (nome === "WebFetch" || nome === "webfetch") return `Abriu ${URL.canParse(dados.url) ? new URL(dados.url).hostname.replace(/^www\./, "") : "uma página"}`;
   if (nome === "ler_github")
     return dados.caminhos?.length
       ? `Leu ${dados.caminhos.length > 1 ? `${dados.caminhos.length} arquivos do código` : curto(dados.caminhos[0])}`
@@ -164,6 +164,44 @@ const PROGRAMAS = {
   },
 };
 
+// Só o que o Otto usa: as ferramentas do Drawly e, com a busca ligada, a web. Arquivos e terminal ficam fora.
+const PERMITIDO = (web) => [["*", "deny"], ["drawly_*", "allow"], ...(web === false ? [] : [["webfetch", "allow"], ["websearch", "allow"]])].map(([action, effect]) => ({ action, resource: "*", effect }));
+PROGRAMAS.opencode = {
+  nome: "opencode",
+  argumentos: ({ pasta, ambiente, modelo, web }) => {
+    writeFileSync(
+      path.join(pasta, "opencode.json"),
+      JSON.stringify({
+        $schema: "https://opencode.ai/config.json",
+        mcp: { servers: { drawly: { type: "local", command: [process.execPath, BIN], environment: ambiente, codemode: false } } },
+        agents: { otto: { description: "Otto, do Drawly", mode: "primary", system: sistema({ modelo: modelo?.split("/").pop(), web }), permissions: PERMITIDO(web) } },
+      }),
+    );
+    return ["run", "--standalone", "--format", "json", "--agent", "otto", "--title", "Drawly", "--archived", "--auto", ...(modelo ? ["--model", modelo] : [])];
+  },
+  entrada: (pedido) => pedido,
+  ler: ({ type, part, error }) => {
+    if (type === "step_start") return { recomeca: true };
+    if (type === "text") return { pedaco: part.text };
+    if (type === "tool_use") return { ferramentas: [[part.tool, part.state?.input ?? {}]] };
+    // O que foi dito depois da última ferramenta é a resposta.
+    if (type === "step_finish") return { acabou: part.reason !== "tool-calls" };
+    if (type === "error") return { erro: [error?.type, error?.message ?? error?.data?.message].filter(Boolean).join(": ") || "parou no meio" };
+    return {};
+  },
+};
+
+/** O erro do programa em palavras que dizem o que fazer. */
+export function erroClaro(agente, texto) {
+  const { nome } = PROGRAMAS[agente];
+  if (/free.?(usage.?)?limit/i.test(texto)) return "Os modelos gratuitos do opencode chegaram ao limite por agora. Espere um pouco ou ligue um provedor com opencode auth login.";
+  if (/usage limit|rate.?limit|quota|too many requests|\b429\b|hit your limit|limit reached/i.test(texto)) return `Sua conta no ${nome} chegou ao limite de uso. Espere renovar ou troque de IA no menu do modelo.`;
+  if (/not logged in|log ?in|unauthorized|authentication|invalid.*(api key|token)|\b401\b/i.test(texto)) return `O ${nome} pediu para entrar na conta de novo. Abra ele no seu computador, entre e peça outra vez.`;
+  if (/model.{0,40}(not found|not exist|not supported|unavailable)|unknown model|no such model/i.test(texto)) return "Esse modelo não está disponível na sua conta. Escolha outro no menu do modelo.";
+  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|fetch failed|network|overloaded|\b(502|503|529)\b/i.test(texto)) return `O ${nome} não conseguiu falar com a empresa da IA. Confira a internet e peça de novo.`;
+  return texto;
+}
+
 const citar = (a) => (/^[\w@%+=:,./\\-]+$/.test(a) ? a : `"${a.replaceAll('"', '\\"')}"`);
 function abrirPrograma(caminho, argumentos, cwd) {
   const env = { ...process.env };
@@ -196,6 +234,31 @@ export function modelosDoCodex(arquivo = path.join(process.env.CODEX_HOME ?? pat
     return [];
   }
 }
+
+const CONSOANTES = /^(gpt|glm|ai|llm|vl|oss)$/i;
+const nomeDoModelo = (id) =>
+  id
+    .split("/")
+    .pop()
+    .split("-")
+    .map((p) => (CONSOANTES.test(p) ? p.toUpperCase() : /^v?\d/.test(p) ? p : p[0]?.toUpperCase() + p.slice(1)))
+    .join(" ")
+    .replace(/ Free$/, ", grátis");
+/** Os modelos dos provedores que a pessoa ligou no opencode. O primeiro é o que ela já usa lá. */
+export const lerModelosDoOpencode = (saida) => [
+  { id: "", nome: "Padrão do opencode" },
+  ...saida
+    .split(/\r?\n/)
+    .map((linha) => linha.trim())
+    .filter((linha) => /^[\w.-]+\/[\w.:/@-]{1,80}$/.test(linha))
+    .slice(0, 150)
+    .map((id) => ({ id, nome: nomeDoModelo(id) })),
+];
+export const modelosDoOpencode = (caminho) =>
+  new Promise((resolver) => {
+    const cmd = /\.cmd$/i.test(caminho);
+    execFile(cmd ? citar(caminho) : caminho, ["models"], { encoding: "utf8", timeout: 20_000, windowsHide: true, shell: cmd }, (_, saida) => resolver(lerModelosDoOpencode(saida ?? "")));
+  });
 
 /** Roda um pedido até o fim. `avisar(passos, texto, proposta)` devolve false quando a pessoa cancelou. */
 export async function atender(pedido, caminho, avisar, sinal) {
@@ -277,6 +340,7 @@ export async function atender(pedido, caminho, avisar, sinal) {
       if (lido.json && chamadas.length) chamadas.at(-1).json += lido.json;
       if (lido.fecha && chamadas.length) chamadas.at(-1).completa = true;
       if (lido.pedaco) texto += lido.pedaco;
+      if (lido.acabou && texto) resposta = texto;
       mudou ||= novos.length > 0 || Boolean(lido.pedaco);
     }
     const saida = await fim;
@@ -286,7 +350,7 @@ export async function atender(pedido, caminho, avisar, sinal) {
     sinal?.removeEventListener("abort", cancelar);
     if (saida && !resposta) erro ||= `${programa.nome} ${saida}. ${ruido.trim().split("\n").at(-1) ?? ""}`.trim();
     const proposta = lerJson(arquivoDaProposta(pedido.id));
-    return { passos, resposta, erro: resposta ? "" : erro, proposta: temProposta(proposta) ? { ...proposta, versao: versao + 1 } : null };
+    return { passos, resposta, erro: resposta || !erro ? "" : erroClaro(pedido.agente, erro), proposta: temProposta(proposta) ? { ...proposta, versao: versao + 1 } : null };
   } finally {
     rmSync(pasta, { recursive: true, force: true });
     rmSync(path.join(PASTA, arquivoDaProposta(pedido.id)), { force: true });
@@ -320,7 +384,7 @@ export async function conectar() {
   );
   const agentes = Object.keys(programas);
   if (!agentes.length) {
-    console.error("Não encontrei o Claude Code nem o Codex neste computador. Instale um deles, entre na sua conta e rode de novo.");
+    console.error("Não encontrei o Claude Code, o Codex nem o opencode neste computador. Instale um deles, entre na sua conta e rode de novo.");
     process.exit(1);
   }
   let { data } = await cliente.auth.getSession();
@@ -342,6 +406,10 @@ export async function conectar() {
   };
 
   const chaves = chavesDoAviso();
+  const modelos = {
+    codex: programas.codex ? modelosDoCodex() : [],
+    opencode: programas.opencode ? await modelosDoOpencode(programas.opencode) : [],
+  };
   let atual;
   let ocupado = false;
   async function puxar() {
@@ -393,7 +461,7 @@ export async function conectar() {
     })
     .subscribe((situacao) => {
       if (situacao !== "SUBSCRIBED") return;
-      void canal.track({ computador: hostname(), agentes, aviso: chaves.publicKey, web: true, modelos: { codex: programas.codex ? modelosDoCodex() : [] } });
+      void canal.track({ computador: hostname(), agentes, aviso: chaves.publicKey, web: true, modelos });
       void puxar();
     });
   // A sessão é renovada aqui, e os pedidos perdidos numa queda de rede são buscados.
@@ -407,7 +475,7 @@ export async function conectar() {
     void puxar();
   }, 30_000);
 
-  console.log(`Drawly ligado a: ${agentes.map((a) => PROGRAMAS[a].nome).join(" e ")}.`);
+  console.log(`Drawly ligado a: ${new Intl.ListFormat("pt-BR").format(agentes.map((a) => PROGRAMAS[a].nome))}.`);
   console.log("Deixe esta janela aberta e peça pelo site. Ctrl+C desliga.");
   const sair = async () => {
     atual?.controle.abort();

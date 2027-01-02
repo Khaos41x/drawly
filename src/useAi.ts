@@ -4,6 +4,7 @@ import {
   askAi,
   describe,
   readKey,
+  sentPhotos,
   setRequest,
   takeRequest,
   useAiLink,
@@ -308,6 +309,7 @@ export function useAi({
             },
           }),
         });
+        if (extra?.foto) sentPhotos.set(request.id, extra.foto);
         const next = new Set([...mine, request.id].slice(-30));
         setMine(next);
         try {

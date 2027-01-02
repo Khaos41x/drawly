@@ -36,7 +36,15 @@ import {
 } from "./services";
 import { client, friendlyError } from "./supabase";
 
-export type Agent = "claude" | "codex" | "chave";
+export type Agent = "claude" | "codex" | "opencode" | "chave";
+/** The programs that run on the person's computer. */
+export type Local = Exclude<Agent, "chave">;
+export const locals: Record<Local, string> = {
+  claude: "Claude",
+  codex: "Codex",
+  opencode: "opencode",
+};
+const localIds = Object.keys(locals) as Local[];
 export const AI_NAME = "Otto";
 /** The same words mcp/kanban.mjs uses. */
 export type KanbanEdit =
@@ -361,7 +369,9 @@ export interface Computer {
   aviso?: string;
   /** Older versions of the program do not choose a model nor search. */
   web?: boolean;
-  modelos?: { codex?: (Model & { esforcos?: Effort[] })[] };
+  modelos?: Partial<
+    Record<"codex" | "opencode", (Model & { esforcos?: Effort[] })[]>
+  >;
 }
 type News = { id: string; count: number };
 type Link = { computers: Computer[]; news: News };
@@ -447,12 +457,11 @@ export function whoAnswers(
     wanted === "chave"
       ? connected.length
         ? "chave"
-        : here.has("claude") || !here.size
-          ? "claude"
-          : "codex"
+        : (localIds.find((item) => here.has(item)) ?? "claude")
       : here.has(wanted)
         ? wanted
-        : ([...here][0] ?? (connected.length ? "chave" : wanted));
+        : (localIds.find((item) => here.has(item)) ??
+          (connected.length ? "chave" : wanted));
   if (agent === "chave") {
     const service = serviceOf(
       connected.includes(choice.service!) ? choice.service : connected[0],
@@ -478,7 +487,7 @@ export function whoAnswers(
   }
   const computer = computers.find((item) => item.agentes.includes(agent));
   const models =
-    agent === "claude" ? claudeModels : (computer?.modelos?.codex ?? []);
+    agent === "claude" ? claudeModels : (computer?.modelos?.[agent] ?? []);
   const model =
     models.find((item) => item.id === choice.models?.[agent])?.id ??
     models[0]?.id ??
@@ -486,13 +495,13 @@ export function whoAnswers(
   const efforts =
     agent === "claude"
       ? effortsOf(model, allEfforts)
-      : (computer?.modelos?.codex?.find((item) => item.id === model)
+      : (computer?.modelos?.[agent]?.find((item) => item.id === model)
           ?.esforcos ?? []);
   return {
     agent,
     online: !!computer,
-    name: agent === "claude" ? "Claude" : "Codex",
-    where: computer ? `em ${computer.computador}` : "computador desligado",
+    name: locals[agent],
+    where: computer ? "no seu computador" : "computador desligado",
     model,
     models,
     efforts,
@@ -501,15 +510,15 @@ export function whoAnswers(
     outdated: !!computer && !computer.web,
   };
 }
+/** The pictures sent in this tab: the cloud forgets them when the work ends. */
+export const sentPhotos = new Map<string, string>();
 /** "Opus 5.6", the way it was when the request was made. */
 export const modelOf = (request: AiRequest) =>
   request.contexto?.modelo
     ? prettyModel(request.contexto.modelo)
-    : request.agente === "codex"
-      ? "Codex"
-      : request.agente === "chave"
-        ? serviceOf(request.contexto?.servico).nome
-        : "Claude";
+    : request.agente === "chave"
+      ? serviceOf(request.contexto?.servico).nome
+      : locals[request.agente];
 
 // ---------- Requests
 export const askAi = (

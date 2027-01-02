@@ -2,6 +2,10 @@
 .side-panel.ai-panel {
   width: 400px;
 }
+/* Holds the place to drop a picture, in any position the panel takes. */
+.ai-panel {
+  contain: layout;
+}
 .side-panel.ai-panel.wide {
   width: min(760px, 62vw);
 }
@@ -58,6 +62,7 @@
   padding: 6px;
 }
 .ai-talk {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -65,6 +70,15 @@
   padding: 20px 20px 28px;
   font-size: 15px;
   line-height: 1.6;
+}
+.ai-thread {
+  animation: ai-view 260ms var(--ease-out);
+}
+@keyframes ai-view {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
 }
 .ai-panel.wide .ai-talk > *,
 .ai-panel.wide > footer > * {
@@ -89,6 +103,26 @@
   background: var(--tint);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  animation: ai-sent 320ms var(--ease-out);
+  transform-origin: 100% 100%;
+}
+.ai-sent {
+  align-self: flex-end;
+  max-width: 62%;
+  max-height: 180px;
+  margin-bottom: -6px;
+  border-radius: 14px;
+  outline: 1px solid #0000000f;
+  outline-offset: -1px;
+  animation: ai-sent 320ms var(--ease-out);
+  transform-origin: 100% 100%;
+}
+@keyframes ai-sent {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.97;
+  }
 }
 .ai-steps {
   list-style: none;
@@ -105,10 +139,13 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  animation: ai-in 220ms var(--ease-out);
+  animation: ai-in 320ms var(--ease-out);
 }
 .ai-steps svg {
   flex: none;
+}
+.ai-steps.live li {
+  transition: color 300ms;
 }
 .ai-steps.live li:last-child {
   color: var(--ink);
@@ -158,15 +195,80 @@
   font-size: 13px;
   color: var(--muted);
 }
+/* A light that goes over the words, always at the same pace. */
 .ai-now span {
-  animation: ai-breathe 1.8s ease-in-out infinite;
+  background: linear-gradient(
+      100deg,
+      var(--muted) 38%,
+      var(--ink) 50%,
+      var(--muted) 62%
+    )
+    0 0 / 240px 100%;
+  background-clip: text;
+  color: transparent;
+  animation: ai-shine 1.9s linear infinite;
 }
 .ai-now time {
   font-variant-numeric: tabular-nums;
 }
-@keyframes ai-breathe {
-  50% {
-    opacity: 0.5;
+@keyframes ai-shine {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 240px 0;
+  }
+}
+.ai-failed {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ai-failed p {
+  margin: 0;
+}
+.ai-failed > div {
+  display: flex;
+  gap: 4px;
+}
+.ai-latest {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  animation: ai-in 200ms var(--ease-out);
+}
+.ai-latest:hover {
+  background: var(--tint);
+}
+.ai-drop {
+  position: absolute;
+  inset: 10px;
+  z-index: 6;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--accent);
+  pointer-events: none;
+  animation: ai-fade 140ms ease-out;
+}
+@keyframes ai-fade {
+  from {
+    opacity: 0;
   }
 }
 .ai-after {
@@ -201,6 +303,7 @@
   border-radius: 12px;
   font-size: 13px;
   line-height: 1.45;
+  animation: ai-in 360ms var(--ease-out);
 }
 .ai-change p {
   flex: 1;
@@ -398,13 +501,13 @@
   margin: 0;
   color: var(--muted);
 }
-.ai-welcome ul {
+.ai-ideas {
   width: 100%;
   list-style: none;
   margin: 18px 0 0;
   padding: 0;
 }
-.ai-welcome li button,
+.ai-ideas li button,
 .repo-otto li button {
   width: 100%;
   justify-content: flex-start;
@@ -420,17 +523,18 @@
   text-align: left;
   white-space: normal;
 }
-.ai-welcome li button:hover,
+.ai-ideas li button:hover,
 .repo-otto li button:hover {
   background: var(--tint);
 }
-.ai-welcome li svg,
+.ai-ideas li svg,
 .repo-otto li svg {
   color: var(--muted);
 }
 
 /* Where the words are typed */
 .side-panel.ai-panel > footer {
+  position: relative;
   border-top: 0;
   gap: 10px;
   padding: 4px 14px 14px;
@@ -455,10 +559,13 @@
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--panel);
-  transition: border-color 150ms;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
 }
 .ai-composer:focus-within {
   border-color: var(--focus);
+  box-shadow: 0 4px 20px #0000000f;
 }
 .ai-composer textarea {
   display: block;
@@ -497,11 +604,12 @@
 }
 .ai-photo {
   position: relative;
+  animation: ai-sent 260ms var(--ease-out);
 }
 .ai-photo img {
   display: block;
-  width: 52px;
-  height: 52px;
+  width: 60px;
+  height: 60px;
   border-radius: 10px;
   object-fit: cover;
 }
@@ -561,6 +669,27 @@
   margin-left: 4px;
   padding: 0;
   border-radius: 50%;
+  transition:
+    background 160ms,
+    opacity 160ms,
+    scale 160ms var(--ease-out);
+}
+.ai-send:active:not(:disabled) {
+  scale: 0.92;
+}
+.ai-composer .ai-bar > .ai-send:only-of-type,
+.ai-start .ai-send {
+  margin-left: auto;
+}
+.menu-search {
+  width: 100%;
+  min-height: 34px;
+  margin: 2px 0 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--tint);
+  font-size: 13px;
 }
 .ai-model-menu {
   width: 250px;
@@ -699,6 +828,17 @@
   font-size: 13px;
   color: #2f9461;
 }
+.ai-off {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ai-more {
+  min-height: 34px;
+  margin: 6px 0 0 -10px;
+  padding: 6px 10px;
+  gap: 5px;
+  font-size: 13px;
+}
 .ai-waiting {
   display: flex;
   align-items: center;
@@ -762,16 +902,26 @@
 .ai-history li > button:first-child {
   flex: 1;
   min-width: 0;
-  justify-content: flex-start;
-  gap: 11px;
-  padding: 11px 6px 11px 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  justify-items: start;
+  gap: 1px;
+  padding: 9px 6px 9px 10px;
   color: var(--ink);
   font-weight: 400;
+  text-align: left;
+}
+.ai-history li > button:first-child > * {
+  max-width: 100%;
 }
 .ai-history li > button:first-child small {
-  flex: none;
-  max-width: 46%;
-  margin-left: auto;
+  font-size: 12px;
+  line-height: 18px;
+}
+.ai-history > .ai-more {
+  justify-self: start;
+  margin-top: -8px;
 }
 .ai-history li > button:last-child {
   padding: 8px 10px;
@@ -791,40 +941,76 @@
 .ai-page {
   max-width: 660px;
   margin: 0 auto;
-  padding: 36px 0 72px;
+  padding: 28px 0 72px;
+}
+.ai-page header {
+  display: grid;
+  justify-items: center;
+  text-align: center;
 }
 .ai-page h1 {
-  margin: 0 0 10px;
-  font-size: 38px;
-  line-height: 1.1;
+  margin: 14px 0 8px;
+  font-size: 34px;
+  line-height: 1.15;
   letter-spacing: -0.03em;
-}
-.ai-page header p {
-  max-width: 34em;
-  margin: 0;
-  font-size: 17px;
-  line-height: 1.5;
-  color: var(--muted);
 }
 .ai-page header .ai-state {
   display: flex;
   align-items: center;
-  gap: 9px;
-  margin: 16px 0 40px;
+  gap: 8px;
+  margin: 0;
   font-size: 14px;
-  color: var(--ink);
+  color: var(--muted);
 }
-.ai-page .ai-connect h3,
-.ai-past h2 {
-  font-size: 17px;
-  letter-spacing: -0.015em;
+.ai-start {
+  margin: 28px 0 0;
 }
-.ai-past {
-  margin-top: 18px;
+.ai-start .ai-composer {
+  padding: 16px 10px 10px 18px;
+  border-radius: 24px;
+  box-shadow: 0 6px 30px #0000000d;
 }
-.ai-past h2 {
+.ai-start .ai-composer textarea {
+  min-height: 48px;
+  font-size: 16px;
+}
+.ai-start .ai-bar {
+  margin-left: -10px;
+}
+.ai-start .ai-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.ai-start .ai-ideas li button {
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 7px 14px 7px 11px;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  font-size: 13px;
+}
+.ai-start[aria-busy="true"] {
+  opacity: 0.6;
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+.ai-past,
+.ai-mind {
+  margin-top: 52px;
+}
+:is(.ai-past, .ai-mind) > h2 {
   margin: 0 0 14px;
+  font-size: 20px;
   font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.ai-mind > h2 {
+  margin-bottom: 20px;
 }
 
 /* ---------- Otto and the code */
@@ -883,8 +1069,12 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-now span,
-  .ai-steps li {
+  .ai-now span {
+    animation: none;
+    background: none;
+    color: inherit;
+  }
+  :is(.ai-steps li, .ai-thread, .ai-asked, .ai-sent, .ai-change, .ai-photo) {
     animation: none;
   }
 }
