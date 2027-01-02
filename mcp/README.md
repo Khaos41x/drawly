@@ -40,12 +40,15 @@ O login abre em `http://127.0.0.1:5173/`, endereço já autorizado no Supabase; 
 | `ler_comentarios`, `comentar` | Conversas presas ao quadro |
 | `buscar` | Palavras em quadros, documentos, Kanbans e comentários |
 | `ler_github` | Repositório: resumo, arquivos e vulnerabilidades conhecidas das dependências (OSV). Privado usa GITHUB_TOKEN ou o `gh` deste computador |
-| `ver_foto`, `separar_foto` | Só em pedidos do site: papel fotografado e foto em camadas |
+| `tabela` | Linhas finas, colunas do tamanho do texto, uma coluna em destaque |
+| `circuito` | Esquema elétrico e eletrônico: 42 símbolos, placas com os pinos que você disser e fios traçados sem passar por cima de peça |
+| `desenho_tecnico` | Vistas, cortes e fachadas em medida real, com cotas, hachura, eixos e chamadas |
+| `ver_foto`, `separar_foto` | Só em pedidos do site: a imagem que a pessoa mandou e foto em camadas |
 | `desfazer` | Volta até cinco desenhos feitos pelo MCP, se ninguém mudou o quadro depois |
 
 ## Sua IA dentro do site
 
-`node mcp/bin.mjs conectar` (ou `npx -y drawly-mcp@latest conectar`) deixa este computador atender o Otto, a IA do site, com o Claude Code ou o Codex já instalados. Cada pedido abre o MCP em modo proposta: só o quadro do pedido, sem arquivos do computador, e nada é gravado antes de a pessoa aceitar.
+`node mcp/bin.mjs conectar` (ou `npx -y drawly-mcp@latest conectar`) deixa este computador atender o Otto, a IA do site, com o Claude Code, o Codex ou o opencode já instalados. Cada pedido abre o MCP em modo proposta: só o quadro do pedido, sem arquivos do computador, e nada é gravado antes de a pessoa aceitar.
 
 ## Como funciona
 
@@ -56,9 +59,10 @@ O login abre em `http://127.0.0.1:5173/`, endereço já autorizado no Supabase; 
 - `identidade.mjs` traz os desenhos de `public/identidade` e o risco azul da marca (tipo `marca`). As regras de uso estão em `guia` identidade e nas instruções do servidor.
 - `cursiva.mjs` escreve letra cursiva com traços de caneta (EMS Allure, SIL OFL). O resultado é desenho, não texto editável.
 
-- `pintura.mjs` alisa a textura da foto e une regiões vizinhas até sobrar o número de peças pedido (padrão 1.200). Cada peça é uma linha fechada do editor, empilhada da maior para a menor. A foto não é enviada nem guardada; só o desenho vai para o quadro.
+- `pintura.mjs` alisa a textura da foto e une regiões vizinhas até sobrar o número de peças pedido (padrão 2.000). Cada peça é uma linha fechada do editor, empilhada da maior para a menor. A foto não é enviada nem guardada; só o desenho vai para o quadro.
 - `luz.mjs` faz lâmpadas e fitas de LED com camadas quase transparentes.
-- `cores.mjs` compensa a inversão do tema escuro. Um desenho feito com `tema: "escuro"` aparece com cores trocadas no tema claro, e vice-versa.
+- Cor terminada em `fe` é fiel: o editor do Drawly não a inverte no tema escuro (`scripts/patch-editor-colors.mjs`). É o que faz uma foto copiada ficar igual nos dois temas.
+- `folha.mjs` tem o que todo desenho divide: título com risco azul, cinza, fio e azul claro. `desenhos.mjs` é a parte que também roda no site, para quem usa a própria chave.
 
 ## Limites
 

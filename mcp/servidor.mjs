@@ -10,7 +10,8 @@ import { z } from "zod";
 import { buscar, pegar, tipoDaImagem } from "./acervo.mjs";
 import { arrumar } from "./arrumar.mjs";
 import { caixaDe, empacotar, envolver, lugarLivre, quebrar } from "./composicao.mjs";
-import { corNoTemaEscuro, inverterTemaEscuro, paraHex } from "./cores.mjs";
+import { corNoTemaEscuro } from "./cores.mjs";
+import { itensDaPintura } from "./folha.mjs";
 import { escreverCursiva } from "./cursiva.mjs";
 import { diagramar, TIPOS_DE_NO, transcrever } from "./diagrama.mjs";
 import { compor, contornar, decompor, dimensoes, fecharEditor, fotografar, gerarPdf, medir } from "./editor.mjs";
@@ -23,14 +24,17 @@ import { comPessoas, novasColunas, prepararMudancas } from "./kanban.mjs";
 import { comEstilo, comoTexto, lerEstilo } from "./leitura.mjs";
 import { acender } from "./luz.mjs";
 import { criarCliente, gravarJson, lerJson, Nuvem } from "./nuvem.mjs";
+import { desenharCircuito, PINOS, TIPOS_DE_PECA } from "./circuito.mjs";
 import { desenharPlanta, TIPOS_DE_MOVEL } from "./planta.mjs";
 import { NuvemProposta } from "./proposta.mjs";
 import { leitor } from "./repositorio.mjs";
 import { juntarPecas, resumir, revisar } from "./revisao.mjs";
+import { desenharTabela } from "./tabela.mjs";
+import { desenharTecnico, TRACOS_TECNICOS } from "./tecnico.mjs";
 import { desenharTelas, TIPOS_DE_BLOCO } from "./wireframe.mjs";
 
 const SITE = "https://usedrawly.vercel.app/";
-export const VERSAO = "0.4.5";
+export const VERSAO = "0.5.0";
 
 // Alguns programas cortam este texto perto de 2 mil letras: aqui fica só o essencial, e o resto em guia.
 const INSTRUCOES = `Drawly é um quadro branco (editor Excalidraw) com documento e Kanban. Estas ferramentas leem e desenham na conta conectada.
@@ -46,7 +50,11 @@ QUAL FERRAMENTA
 - fluxo, arquitetura, ideias, brainstorm, resumo: diagrama
 - telas: wireframe
 - cômodo visto de cima: planta
+- copiar uma imagem: leia guia copiar
 - foto vira pintura: pintar
+- linhas e colunas: tabela
+- elétrica e eletrônica: circuito
+- vistas, cortes e cotas: desenho_tecnico
 - caderno ou lousa: transcrever
 - notas espalhadas: arrumar
 - tarefas: criar_kanban, mudar_kanban
@@ -177,8 +185,6 @@ const regiao = z.object({ x: numero, y: numero, largura: tamanho, altura: tamanh
 
 const fracao = z.number().min(0).max(1);
 const tema = z.enum(["claro", "escuro"]);
-// O tema escuro não mostra nada abaixo de #121212.
-const PRETO_ESCURO = 0.07;
 const LIMITE_FOTO = 25 * 1024 * 1024;
 const LIMITE_ITENS = 6000;
 
@@ -239,7 +245,7 @@ const copiasDe = (id) => [lerJson(copiaDe(id)) ?? []].flat();
 
 // Num pedido feito pelo site: só o quadro do pedido, e nada de arquivos do computador.
 const EM_PROPOSTA = new Set([
-  "guia", "ler_quadro", "ver_quadro", "ler_como_texto", "desenhar", "arrumar", "diagrama", "transcrever", "planta", "wireframe", "buscar_icones", "ver_foto", "separar_foto",
+  "guia", "ler_quadro", "ver_quadro", "ler_como_texto", "desenhar", "arrumar", "diagrama", "transcrever", "planta", "wireframe", "tabela", "circuito", "desenho_tecnico", "pintar", "buscar_icones", "ver_foto", "separar_foto",
   "listar_kanbans", "ler_kanban", "criar_kanban", "mudar_kanban", "ler_documento", "escrever_documento", "mudar_documento", "organizar_quadro",
   "ler_comentarios", "ler_github",
 ]);
@@ -433,7 +439,7 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
   );
 
   if (proposta && process.env.DRAWLY_FOTO)
-    ferramenta("ver_foto", "Mostra a foto do papel que a pessoa quer passar para o quadro.", {}, leitura, async () => ({
+    ferramenta("ver_foto", "Mostra a imagem que a pessoa mandou: foto, papel, print, desenho, planta, esquema. Veja antes de copiar. Leia guia copiar.", {}, leitura, async () => ({
       imagens: [{ bytes: await readFile(process.env.DRAWLY_FOTO), tipo: "image/jpeg" }],
     }));
 
@@ -489,16 +495,16 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
 
   ferramenta(
     "pintar",
-    "Reproduz uma foto do computador no quadro com peças de cor editáveis, sem colar a imagem. Separa as regiões sozinha. Devolve onde a pintura ficou, para desenhar detalhes por cima. Com simular=true nada é gravado. Leia antes guia pintura.",
+    "Copia uma foto, ilustração ou logo para o quadro com peças de cor editáveis, sem colar a imagem. Separa as regiões sozinha e as cores saem iguais às da imagem nos dois temas. Devolve onde a pintura ficou, para desenhar detalhes por cima. Com simular=true nada é gravado. Leia antes guia pintura.",
     {
       quadro: idQuadro,
-      imagem: z.string().describe("Caminho completo de um PNG, JPEG ou WebP"),
-      tema: tema.describe("Tema em que a pessoa usa o Drawly. No outro, as cores aparecem trocadas; na dúvida, pergunte"),
+      imagem: proposta ? z.string().optional().describe("Não precisa: é a imagem que a pessoa mandou") : z.string().describe("Caminho completo de um PNG, JPEG ou WebP"),
+      tema: tema.optional().describe("Só muda a imagem de conferência. As cores são as mesmas nos dois"),
       x: numero.optional(),
       y: numero.optional(),
       largura: z.number().min(50).max(10000).optional().describe("No quadro; padrão 1200. A altura segue a foto"),
-      pecas: z.number().int().min(20).max(2500).optional().describe("Padrão 1200. Menos fica mais abstrato e mais leve"),
-      claridade: z.number().min(0.5).max(3).optional().describe("1 mantém a luz da foto; acima abre as sombras. Sem informar, só fotos escuras são clareadas"),
+      pecas: z.number().int().min(20).max(2500).optional().describe("Padrão 2000. Menos fica mais abstrato e mais leve"),
+      claridade: z.number().min(0.5).max(3).optional().describe("Padrão 1, a luz da foto; acima abre as sombras"),
       foco: z
         .array(z.object({ x: fracao, y: fracao, largura: fracao, altura: fracao, peso: z.number().min(0.1).max(30).optional() }))
         .max(20)
@@ -516,32 +522,26 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
       simular: z.boolean().optional(),
     },
     { destructiveHint: false },
-    async ({ quadro: id, imagem, nome, foto = path.basename(imagem).slice(0, 60), tema, x = 0, y = 0, largura = 1200, pecas = 1200, claridade, foco, recorte, atras, simular }) => {
+    async ({ quadro: id, imagem: pedida, nome, foto: daFoto, tema, x, y, largura = 1200, pecas = 2000, claridade = 1, foco, recorte, atras, simular }) => {
+      // Num pedido do site só existe a imagem que a pessoa mandou: caminho do computador não vale.
+      const imagem = proposta ? process.env.DRAWLY_FOTO : pedida;
+      if (!imagem) throw new Error("A pessoa não mandou nenhuma imagem neste pedido.");
+      const foto = daFoto ?? (proposta ? "imagem" : path.basename(imagem).slice(0, 60));
+      if (x === undefined || y === undefined) {
+        const livre = lugarLivre((await nuvem.abrir(id)).conteudo.elements);
+        x ??= livre.x;
+        y ??= livre.y;
+      }
       const pintura = await decompor({
         base64: await lerFoto(imagem),
         pecas,
         claridade,
         foco,
         recorte,
-        piso: tema === "escuro" ? PRETO_ESCURO : 0,
       });
       if (!pintura.pecas.length) throw new Error("Não sobrou nada para pintar nessa área da foto.");
-      const escala = largura / pintura.largura;
-      const itens = pintura.pecas.map(({ pontos, cor }) => {
-        const hex = paraHex(tema === "escuro" ? inverterTemaEscuro(cor) : cor);
-        return {
-          tipo: "linha",
-          grupo: "pintura",
-          ...(nome && { camada: { camada: nome, foto } }),
-          atras,
-          pontos: pontos.map(([px, py]) => [Math.round((x + px * escala) * 10) / 10, Math.round((y + py * escala) * 10) / 10]),
-          cor: hex,
-          fundo: hex,
-          preenchimento: "solido",
-          espessura: Math.max(0.5, escala * 1.2),
-          rugosidade: 0,
-        };
-      });
+      const { itens, altura } = itensDaPintura(pintura, { x, y, largura, inteira: !recorte });
+      for (const item of itens) Object.assign(item, { atras, ...(nome && { camada: { camada: nome, foto } }) });
       const { gravado, link, aparece, imagem: retrato } = await gravar(
         id,
         { simular, escuro: tema === "escuro", semRevisao: true },
@@ -551,7 +551,7 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
         gravado,
         pecas: itens.length,
         claridade: Math.round(pintura.claridade * 100) / 100,
-        area: { x, y, largura, altura: Math.round(pintura.altura * escala) },
+        area: { x, y, largura, altura },
         link,
         aparece,
         imagem: retrato,
@@ -699,6 +699,7 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
     {
       quadro: idQuadro,
       titulo: nomeCurto.optional(),
+      subtitulo: z.string().trim().min(1).max(90).optional(),
       comodos: z
         .array(z.object({ nome: nomeCurto, largura: medida, profundidade: medida, x: metro.optional(), y: metro.optional() }))
         .min(1)
@@ -744,6 +745,122 @@ export function criarServidor({ nuvem, entrar, proposta = false }) {
     { destructiveHint: false },
     ({ quadro, simular, escuro, ...pedido }) =>
       gravar(quadro, { simular, escuro, semRevisao: true }, ({ elements }) => desenharPlanta(elements, pedido, medir)),
+  );
+
+  ferramenta(
+    "tabela",
+    "Desenha uma tabela de verdade: linhas finas, colunas do tamanho do texto, números alinhados à direita, sim e não viram sinais. Use para comparar opções, preços, especificações, horários. Leia guia tabela.",
+    {
+      quadro: idQuadro,
+      titulo: nomeCurto.optional().describe("De 2 a 5 palavras"),
+      subtitulo: z.string().trim().min(1).max(90).optional().describe("A conclusão da tabela, em meia frase"),
+      colunas: z.array(z.string().trim().max(60)).min(2).max(10).describe("A primeira é o nome de cada linha e pode ficar vazia"),
+      linhas: z.array(z.array(z.string().max(200))).min(1).max(40).describe("Uma lista por linha, com uma célula por coluna. Células curtas, com a unidade: 'R$ 79', '12 ms', 'sim'"),
+      destaque: z.string().optional().describe("Nome da coluna escolhida ou recomendada; ganha o azul"),
+      nota: z.string().trim().min(1).max(200).optional().describe("Fonte, data ou ressalva, embaixo"),
+      ...lugar,
+    },
+    { destructiveHint: false },
+    ({ quadro, simular, escuro, ...pedido }) => gravar(quadro, { simular, escuro, semRevisao: true }, ({ elements }) => desenharTabela(elements, pedido, medir)),
+  );
+
+  ferramenta(
+    "circuito",
+    "Esquema elétrico e eletrônico com símbolos de verdade. Você diz as peças numa grade e quais pinos se ligam; os fios saem retos, sem passar por cima de peça, com bolinha só nas emendas. Serve para eletrônica, comandos elétricos, lógica digital e ligação de placas (ci). Leia guia circuito.",
+    {
+      quadro: idQuadro,
+      titulo: nomeCurto.optional(),
+      subtitulo: z.string().trim().min(1).max(90).optional().describe("O que o circuito faz, em meia frase"),
+      pecas: z
+        .array(
+          z.object({
+            id: z.string().trim().regex(/^[^.\s]{1,20}$/, "Sem ponto nem espaço").describe("Referência do esquema: R1, C2, Q1, U1. Aparece ao lado da peça"),
+            tipo: z.enum(TIPOS_DE_PECA),
+            coluna: z.number().min(-20).max(40).describe("Cada coluna tem 180 de largura. Aceita meio: 1.5"),
+            linha: z.number().min(-20).max(40).describe("Cada linha tem 140 de altura. 0 é a de cima"),
+            giro: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional().describe("Horário. Em 90, o pino a fica em cima e o b embaixo"),
+            valor: z.string().trim().max(40).optional().describe("330 Ω, 100 nF, 9 V, 1N4007"),
+            nome: z.string().trim().max(40).optional().describe("No lugar do id, quando o nome diz mais: 'Botão de partida'"),
+            pinos: z
+              .object({ esquerda: z.array(z.string().min(1).max(14)).max(24), direita: z.array(z.string().min(1).max(14)).max(24), cima: z.array(z.string().min(1).max(14)).max(12), baixo: z.array(z.string().min(1).max(14)).max(12) })
+              .partial()
+              .optional()
+              .describe("Só no tipo ci: nomes dos pinos usados em cada lado, de cima para baixo"),
+            destaque: z.boolean().optional(),
+          }),
+        )
+        .min(1)
+        .max(80),
+      fios: z.array(z.object({ de: z.string().describe("peça.pino, como R1.b"), para: z.string() })).max(200).describe(`Pinos de cada tipo. ${PINOS}; ci: os que você criar`),
+      notas: z.array(z.string().trim().min(1).max(120)).max(4).optional(),
+      ...lugar,
+    },
+    { destructiveHint: false },
+    ({ quadro, simular, escuro, ...pedido }) => gravar(quadro, { simular, escuro, semRevisao: true }, ({ elements }) => desenharCircuito(elements, pedido, medir)),
+  );
+
+  const real = z.number().finite().min(-1e6).max(1e6);
+  const par = z.tuple([real, real]);
+  ferramenta(
+    "desenho_tecnico",
+    "Desenho de engenharia e arquitetura em medida real: vistas, cortes, fachadas, detalhes, peças, estruturas, com cotas, eixos, linhas ocultas e hachura. As cotas se organizam sozinhas por fora. Para planta baixa com móveis use planta. Leia guia tecnico.",
+    {
+      quadro: idQuadro,
+      titulo: nomeCurto.optional(),
+      subtitulo: z.string().trim().min(1).max(90).optional(),
+      unidade: z.enum(["mm", "cm", "m"]).optional().describe("De todos os números. Padrão mm"),
+      vistas: z
+        .array(
+          z.object({
+            nome: nomeCurto.describe("Vista frontal, Corte A-A, Fachada"),
+            coluna: z.number().int().min(0).max(8).optional(),
+            linha: z.number().int().min(0).max(8).optional().describe("Vistas na mesma coluna ou linha ficam alinhadas: superior embaixo da frontal, lateral ao lado"),
+            formas: z
+              .array(
+                z.object({
+                  tipo: z.enum(["retangulo", "circulo", "arco", "linha", "poligono"]),
+                  x: real.optional().describe("Canto de cima à esquerda; no círculo e no arco, o centro"),
+                  y: real.optional().describe("Cresce para baixo"),
+                  largura: z.number().positive().optional(),
+                  altura: z.number().positive().optional(),
+                  raio: z.number().positive().optional().describe("Do círculo ou do arco; no retângulo, dos cantos"),
+                  inicio: real.optional().describe("Arco: graus, 0 à direita e 90 embaixo"),
+                  fim: real.optional(),
+                  pontos: z.array(par).min(2).max(400).optional().describe("Linha e polígono"),
+                  traco: z.enum(TRACOS_TECNICOS).optional().describe("visivel é o contorno; fina, detalhe; oculta, o que está atrás; eixo, centro; corte, por onde corta"),
+                  hachura: z.boolean().optional().describe("Material cortado"),
+                  vazio: z.boolean().optional().describe("Furo ou vão: apaga a hachura por baixo"),
+                  eixos: z.boolean().optional().describe("false tira a cruz de centro do círculo"),
+                  destaque: z.boolean().optional(),
+                }),
+              )
+              .min(1)
+              .max(300),
+            cotas: z
+              .array(
+                z.object({
+                  de: par.optional(),
+                  para: par.optional(),
+                  sentido: z.enum(["horizontal", "vertical"]).optional(),
+                  lado: z.enum(["cima", "baixo", "esquerda", "direita"]).optional(),
+                  em: par.optional().describe("Com raio: o centro"),
+                  raio: z.number().positive().optional().describe("Cota de círculo ou canto"),
+                  diametro: z.boolean().optional().describe("false escreve R em vez de Ø"),
+                  texto: z.string().trim().min(1).max(30).optional().describe("Só para trocar o número, como '4x Ø 8'"),
+                }).refine((c) => (c.raio ? c.em || c.de : c.de && c.para), "Cota precisa de de e para, ou de em e raio"),
+              )
+              .max(60)
+              .optional(),
+            chamadas: z.array(z.object({ texto: z.string().trim().min(1).max(120), em: par })).max(20).optional().describe("Nome de uma parte, com linha até ela: material, acabamento, peça"),
+          }),
+        )
+        .min(1)
+        .max(12),
+      notas: z.array(z.string().trim().min(1).max(160)).max(6).optional(),
+      ...lugar,
+    },
+    { destructiveHint: false },
+    ({ quadro, simular, escuro, ...pedido }) => gravar(quadro, { simular, escuro, semRevisao: true }, ({ elements }) => desenharTecnico(elements, pedido, medir)),
   );
 
   const bloco = z.object({

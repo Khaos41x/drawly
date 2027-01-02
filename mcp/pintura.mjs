@@ -283,3 +283,43 @@ export function vetorizar(imagem, { pecas, tolerancia = 0.45 }) {
   }
   return saida.sort((a, b) => b.area - a.area);
 }
+
+/** Abre a foto e devolve as peças de cor, em pixels da imagem reduzida. Recorte e foco vêm em frações de 0 a 1. */
+export async function decompor({ base64, recorte, foco = [], pecas, claridade, piso = 0, lado = 1200 }) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const foto = await createImageBitmap(new Blob([bytes])).catch(() => {
+    throw new Error("Não consegui abrir a imagem. Use PNG, JPEG ou WebP.");
+  });
+  const escala = Math.min(1, lado / Math.max(foto.width, foto.height));
+  const largura = Math.max(1, Math.round(foto.width * escala));
+  const altura = Math.max(1, Math.round(foto.height * escala));
+  const quadro = new OffscreenCanvas(largura, altura).getContext("2d", { willReadFrequently: true });
+  quadro.imageSmoothingQuality = "high";
+  quadro.drawImage(foto, 0, 0, largura, altura);
+  const { data: dados } = quadro.getImageData(0, 0, largura, altura);
+
+  // Foto noturna perde tudo na penumbra: por padrão, abre as sombras até um meio-tom legível.
+  if (!claridade) {
+    const luzes = Float32Array.from({ length: largura * altura }, (_, i) =>
+      (dados[i * 4] * 0.3 + dados[i * 4 + 1] * 0.59 + dados[i * 4 + 2] * 0.11) / 255,
+    ).sort();
+    const mediana = Math.min(0.99, Math.max(0.01, luzes[luzes.length >> 1]));
+    claridade = Math.min(1.4, Math.max(1, Math.log(mediana) / Math.log(0.3)));
+  }
+  const tom = Uint8ClampedArray.from({ length: 256 }, (_, v) => 255 * (piso + (1 - piso) * (v / 255) ** (1 / claridade)));
+  for (let i = 0; i < dados.length; i++) if (i % 4 < 3) dados[i] = tom[dados[i]];
+
+  const mascara = new Uint8Array(largura * altura);
+  quadro.clearRect(0, 0, largura, altura);
+  quadro.beginPath();
+  for (const [x, y] of recorte ?? [[0, 0], [1, 0], [1, 1], [0, 1]]) quadro.lineTo(x * largura, y * altura);
+  quadro.fill();
+  const { data: dentro } = quadro.getImageData(0, 0, largura, altura);
+  for (let i = 0; i < mascara.length; i++) mascara[i] = dentro[i * 4 + 3] > 127 && dados[i * 4 + 3] > 127;
+
+  const peso = new Float32Array(largura * altura).fill(1);
+  for (const { x, y, largura: l, altura: a, peso: p = 6 } of foco)
+    for (let py = Math.floor(y * altura); py < Math.min(altura, (y + a) * altura); py++)
+      peso.fill(p, py * largura + Math.floor(x * largura), py * largura + Math.min(largura, Math.ceil((x + l) * largura)));
+  return { largura, altura, claridade, pecas: vetorizar({ dados, largura, altura, mascara, peso }, { pecas }) };
+}

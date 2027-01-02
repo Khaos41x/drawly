@@ -23,4 +23,7 @@ export function corNoTemaEscuro(hex) {
   return paraHex(inverterTemaEscuro(rgb)) + alfa;
 }
 
+/** Cor que não muda no tema escuro: o editor do Drawly reconhece esta transparência, que o olho não vê. */
+export const fiel = (rgb) => `${paraHex(rgb)}fe`;
+
 export const clarear = (hex, quanto) => paraHex(canais(hex).rgb.map((v) => v + (255 - v) * quanto));

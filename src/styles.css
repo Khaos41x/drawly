@@ -2801,7 +2801,7 @@ button.doc-people:hover {
 .proposal-drawing svg {
   display: block;
 }
-.editor-canvas:has(.proposal-drawing > svg)
+.editor-canvas:has(.proposal-drawing > svg, .live-ink)
   .excalidraw
   [class*="welcome-screen"] {
   display: none;

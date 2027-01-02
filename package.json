@@ -38,7 +38,7 @@
     "mcp": "node mcp/servidor.mjs",
     "mcp:entrar": "node mcp/entrar.mjs",
     "mcp:pacote": "node scripts/empacotar-mcp.mjs",
-    "test:mcp": "node --test --test-timeout=60000 --test-force-exit mcp/teste.mjs mcp/teste-funcoes.mjs mcp/teste-novidades.mjs mcp/teste-identidade.mjs mcp/teste-repositorio.mjs mcp/teste-ao-vivo.mjs mcp/teste-opencode.mjs",
+    "test:mcp": "node --test --test-timeout=60000 --test-force-exit mcp/teste.mjs mcp/teste-funcoes.mjs mcp/teste-novidades.mjs mcp/teste-identidade.mjs mcp/teste-repositorio.mjs mcp/teste-ao-vivo.mjs mcp/teste-opencode.mjs mcp/teste-desenhos.mjs",
     "prebuild": "node scripts/patch-editor-reserve.mjs && node scripts/patch-editor-colors.mjs && node scripts/patch-editor-words.mjs"
   },
   "dependencies": {

@@ -66,6 +66,10 @@ if (/ver_foto/.test(pedido) && /papel para o quadro/.test(pedir)) {
   if (imagem?.mimeType !== "image/jpeg") throw new Error("a foto do papel não chegou");
   result = "Vi a foto. O papel está em branco.";
 }
+if (/Copie esta imagem/.test(pedir)) {
+  await usar("pintar", { quadro, pecas: 2000 });
+  result = "Copiei a imagem.";
+}
 if (/em camadas/.test(pedir)) {
   await usar("separar_foto", { objetos: [{ nome: "Bola", contorno: Array.from({ length: 24 }, (_, i) => [0.36 + 0.16 * Math.cos((i * Math.PI) / 12), 0.52 + 0.25 * Math.sin((i * Math.PI) / 12)]) }, { nome: "Quadrado", contorno: [[0.6, 0.42], [0.86, 0.42], [0.86, 0.82], [0.6, 0.82]] }] });
   result = "Separei a bola e o quadrado.";

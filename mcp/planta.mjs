@@ -1,7 +1,8 @@
-import { cruzam, encaixarPerto, envolver, lugarLivre } from "./composicao.mjs";
+import { cruzam, encaixarPerto, envolver } from "./composicao.mjs";
+import { AZUL, AZUL_CLARO, cabecalho, TINTA } from "./folha.mjs";
 
 const PAREDE = 0.12;
-const CINZA = "#495057";
+const CINZA = "#48484a";
 // Largura, profundidade e altura usuais, em metros.
 const MOVEIS = {
   mesa: [1.4, 0.7, 0.75], mesa_redonda: [1.1, 1.1, 0.75], cadeira: [0.6, 0.6, 1], sofa: [2, 0.9, 0.85],
@@ -269,7 +270,7 @@ function paredes(comodos, vaos) {
   return saida;
 }
 
-export async function desenharPlanta(elementos, { titulo, comodos, portas = [], janelas = [], moveis = [], pixels_por_metro: E = 120, x, y }, medir) {
+export async function desenharPlanta(elementos, { titulo, subtitulo, comodos, portas = [], janelas = [], moveis = [], pixels_por_metro: E = 120, x, y }, medir) {
   const porNome = new Map(comodos.map((c) => [c.nome, { ...c, x: c.x ?? 0, y: c.y ?? 0 }]));
   if (porNome.size < comodos.length) throw new Error("Há cômodos com o mesmo nome.");
   const achar = (nome) => {
@@ -293,22 +294,24 @@ export async function desenharPlanta(elementos, { titulo, comodos, portas = [], 
   const { problemas, avisos } = conferir(salas, portasProntas, janelasProntas, moveisProntos);
 
   const area = envolver(salas.map((c) => ({ x: c.x, y: c.y, largura: c.largura, altura: c.profundidade })));
-  const base = lugarLivre(elementos);
-  const [ox, oy] = [(x ?? base.x) + 90 - area.x * E, (y ?? base.y) + (titulo ? 190 : 90) - area.y * E];
+  const inicio = await cabecalho(elementos, { titulo, subtitulo, x, y }, medir, { folga: 30 });
+  const [ox, oy] = [inicio.x + 90 - area.x * E, inicio.y + 90 - area.y * E];
   const px = ([mx, my]) => [Math.round((ox + mx * E) * 10) / 10, Math.round((oy + my * E) * 10) / 10];
   const linha = (pontos, estilo) => ({ tipo: "linha", rugosidade: 0, cor: CINZA, espessura: 1.5, ...estilo, pontos: pontos.map(px) });
   const adicionar = [];
   const camada = (m) => (CHAO.has(m.tipo) ? 0 : PUXAVEL.has(m.tipo) ? 1 : EM_CIMA.has(m.tipo) ? 3 : 2);
   for (const m of [...moveisProntos].sort((a, b) => camada(a) - camada(b))) {
-    const fundo = CHAO.has(m.tipo) ? "#f8f0e3" : m.destaque ? "#ffe8cc" : "#f1f3f5";
+    const fundo = CHAO.has(m.tipo) ? "#f5f5f7" : m.destaque ? AZUL_CLARO : "#ffffff";
     simbolo(m.tipo, m.w, m.d).forEach((traco, i) => {
       const fechado = traco.length > 2;
       if (!fechado && m.nomeado && ["sofa", "estante"].includes(m.tipo)) return;
+      // A divisa das portas passaria por cima do nome.
+      if (m.nomeado && m.tipo === "armario" && traco.length === 2 && traco[0][1] === 0) return;
       adicionar.push(
         linha(traco.map(m.levar), {
           grupo: `movel-${m.nome}`,
           ...(fechado && { fundo: i ? "transparent" : fundo, preenchimento: "solido" }),
-          ...(m.destaque && { cor: "#e8590c" }),
+          ...(m.destaque && { cor: AZUL }),
         }),
       );
     });
@@ -317,7 +320,7 @@ export async function desenharPlanta(elementos, { titulo, comodos, portas = [], 
   for (const j of janelasProntas)
     for (const s of [-0.5, 0, 0.5])
       adicionar.push(linha([j.a, j.b].map((q) => andar(q, j.parede.dentro, s * PAREDE)), { espessura: 1.2 }));
-  for (const trecho of paredes(salas, [...portasProntas, ...janelasProntas])) adicionar.push(linha(trecho, { espessura: PAREDE * E, cor: "#343a40" }));
+  for (const trecho of paredes(salas, [...portasProntas, ...janelasProntas])) adicionar.push(linha(trecho, { espessura: PAREDE * E, cor: TINTA }));
 
   const nomeaveis = moveisProntos.filter((m) => m.nomeado && !PUXAVEL.has(m.tipo) && !EM_CIMA.has(m.tipo));
   const cota = (v) => metros(v);
@@ -369,25 +372,25 @@ export async function desenharPlanta(elementos, { titulo, comodos, portas = [], 
     ocupadas.push(melhor.lugar);
     adicionar.push(
       { tipo: "texto", x: melhor.lugar.x, y: melhor.lugar.y, texto: c.nome, tamanho_fonte: 24 },
-      { tipo: "texto", x: melhor.lugar.x, y: melhor.lugar.y + nome.altura, texto: `${cota(c.largura)} x ${cota(c.profundidade)}`, tamanho_fonte: 16, cor: "#868e96" },
+      { tipo: "texto", x: melhor.lugar.x, y: melhor.lugar.y + nome.altura, texto: `${cota(c.largura)} x ${cota(c.profundidade)}`, tamanho_fonte: 16, cor: "#6e6e73" },
     );
   });
   for (const m of semEspaco) {
     const c = envolver(m.poligono.map((q) => ({ x: px(q)[0], y: px(q)[1], largura: 0, altura: 0 })));
     const lugar = encaixarPerto(c, medidas[nomeaveis.indexOf(m)], ocupadas, [], 5);
     ocupadas.push(lugar);
-    adicionar.push({ tipo: "texto", x: lugar.x, y: lugar.y, texto: m.nome, tamanho_fonte: 16, cor: "#868e96" });
+    adicionar.push({ tipo: "texto", x: lugar.x, y: lugar.y, texto: m.nome, tamanho_fonte: 16, cor: "#6e6e73" });
   }
   const [x1, y1] = px([area.x, area.y]);
   const [x2, y2] = px([area.x + area.largura, area.y + area.altura]);
   const [largo, alto] = medidas.slice(-2);
-  const risco = (pontos) => ({ tipo: "linha", pontos, cor: "#868e96", espessura: 1, rugosidade: 0 });
+  const risco = (pontos) => ({ tipo: "linha", pontos, cor: "#6e6e73", espessura: 1, rugosidade: 0 });
   adicionar.push(
     risco([[x1, y1 - 42], [x2, y1 - 42]]), risco([[x1, y1 - 50], [x1, y1 - 34]]), risco([[x2, y1 - 50], [x2, y1 - 34]]),
     risco([[x1 - 42, y1], [x1 - 42, y2]]), risco([[x1 - 50, y1], [x1 - 34, y1]]), risco([[x1 - 50, y2], [x1 - 34, y2]]),
     { tipo: "texto", x: (x1 + x2 - largo.largura) / 2, y: y1 - 48 - largo.altura, texto: cota(area.largura), tamanho_fonte: 18 },
     { tipo: "texto", x: x1 - 52 - (alto.largura + alto.altura) / 2, y: (y1 + y2 - alto.altura) / 2, texto: cota(area.altura), tamanho_fonte: 18, angulo: -90 },
   );
-  if (titulo) adicionar.push({ tipo: "texto", x: x1, y: y1 - 180, texto: titulo, tamanho_fonte: 48 });
+  adicionar.unshift(...inicio.pecas);
   return { adicionar, problemas, relatorio: { area_total_m2: Math.round(salas.reduce((s, c) => s + c.largura * c.profundidade, 0) * 100) / 100, avisos } };
 }

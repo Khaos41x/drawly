@@ -105,6 +105,8 @@ export interface Draft {
     }[];
   }[];
   documento: string;
+  /** Tables, circuits and the like, already drawn. */
+  prontos?: ExcalidrawElement[];
 }
 export type OpenKanban = { id: string; titulo: string; colunas: Column[] };
 
@@ -168,6 +170,7 @@ export async function proposalFrom(
     );
     put(made.elements);
   }
+  put(draft.prontos ?? []);
   const stacked = new Map<string, number>();
   for (const note of draft.notas) {
     const near = scene.get(note.perto_de);

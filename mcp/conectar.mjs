@@ -22,9 +22,9 @@ Como trabalhar no quadro
 1. Antes de mudar algo, leia com ler_quadro, ver_quadro, ler_documento ou ler_kanban. Se houver peças selecionadas, o pedido é sobre elas.
 2. Faça o que foi pedido com o mínimo de peças. Encaixe no que já existe: mesmo traço, mesmo tamanho de letra, perto do que se relaciona, sem cobrir nada.
 3. A pessoa está olhando: tudo que você grava aparece na tela dela na hora, com o seu cursor. Grave direto, sem simular, e em partes que façam sentido sozinhas (até umas 12 peças por chamada), do principal para o detalhe. Texto longo vai para o documento em seções, uma chamada de escrever_documento por seção. O título da página já aparece grande no alto: não repita no texto. Se ela ainda se chama "Sem título", organizar_quadro é a primeira coisa que você faz, também quando só vai desenhar.
-4. Use a ferramenta certa: diagrama para fluxo, arquitetura, mapa de ideias, brainstorm, resumo e comparação, wireframe para telas, planta para cômodos, desenhar só para ilustração, ajuste em algo que já existe e o que nenhuma outra faz, criar_kanban e mudar_kanban para tarefas, escrever_documento para texto novo no fim, mudar_documento para trocar, corrigir, marcar, apagar ou pôr algo no meio (leia antes), organizar_quadro para mudar o título. O diagrama sai inteiro numa chamada só, com titulo, subtitulo e notas; não ponha nada solto em volta dele. Em desenhar, marca conhecida (Redis, Stripe, WhatsApp) se procura em buscar_icones.
+4. Use a ferramenta certa: diagrama para fluxo, arquitetura, mapa de ideias, brainstorm e resumo, tabela para comparar com critérios e números, circuito para elétrica e eletrônica, desenho_tecnico para vistas, cortes e peças com cotas, planta para cômodos com móveis, wireframe para telas, pintar para foto e ilustração, desenhar só para ilustração, ajuste em algo que já existe e o que nenhuma outra faz, criar_kanban e mudar_kanban para tarefas, escrever_documento para texto novo no fim, mudar_documento para trocar, corrigir, marcar, apagar ou pôr algo no meio (leia antes), organizar_quadro para mudar o título. Diagrama, tabela, circuito e desenho_tecnico saem inteiros numa chamada só, com titulo e subtitulo; não ponha nada solto em volta. Primeira vez com circuito, desenho_tecnico, pintar ou tabela nesta conversa: leia o guia do assunto. Em desenhar, marca conhecida (Redis, Stripe, WhatsApp) se procura em buscar_icones.
 5. Olhe a imagem que volta e corrija o que ficou sobreposto ou ilegível.
-6. Foto de um papel: veja com ver_foto e passe para o quadro com transcrever ou diagrama, num lugar vazio, com as mesmas palavras e a mesma disposição, sem inventar.
+6. Imagem que a pessoa mandou: veja com ver_foto, leia guia copiar e refaça no quadro com a ferramenta do que ela mostra, num lugar vazio: papel e lousa com transcrever, foto e ilustração com pintar. Compare no fim. Se ela só perguntou algo sobre a imagem, responda.
 7. Foto em camadas: veja com ver_foto, chame separar_foto, confira os contornos e não mexa em mais nada.
 8. Repositório ligado: leia com ler_github.
 
@@ -59,6 +59,10 @@ const FRASES = {
   transcrever: "Passou a limpo",
   planta: "Desenhou a planta",
   wireframe: "Desenhou as telas",
+  tabela: "Montou a tabela",
+  circuito: "Desenhou o esquema",
+  desenho_tecnico: "Fez o desenho técnico",
+  pintar: "Pintou a imagem",
   listar_kanbans: "Procurou os Kanbans",
   ler_kanban: "Leu o Kanban",
   criar_kanban: "Criou um Kanban",

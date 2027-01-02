@@ -276,7 +276,7 @@ it("guarda o que a IA preparou, mesmo com partes faltando", async () => {
     [],
     [],
     "",
-    null,
+    [],
   );
   expect(draft).toMatchObject({
     resposta: "Pronto",

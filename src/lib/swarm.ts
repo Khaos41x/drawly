@@ -53,9 +53,14 @@ export function waitsOf(groups: readonly (readonly ExcalidrawElement[])[]) {
   });
 }
 
+/** From here on a drawing is painted in layers, and not line by line. */
+export const manyPieces = 60;
+
 /** How long a careful hand takes, in milliseconds. */
 export function timeFor({ elements, way }: Pick<Task, "elements" | "way">) {
   if (way !== "draw") return 420;
+  if (elements.length > manyPieces)
+    return Math.min(6500, 1800 + elements.length * 5);
   const each = elements.map((element) => {
     if (element.type === "text")
       return Math.min(900, 120 + element.text.length * 24);

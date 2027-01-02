@@ -17,7 +17,14 @@ import {
   type Route,
   type Spot,
 } from "./route";
-import { handsFor, paceOf, pickTask, timeFor, type Task } from "./swarm";
+import {
+  handsFor,
+  manyPieces,
+  paceOf,
+  pickTask,
+  timeFor,
+  type Task,
+} from "./swarm";
 
 type Exported = Parameters<typeof exportScene>[0]["data"]["elements"];
 type State = ReturnType<Route["at"]>;
@@ -316,6 +323,57 @@ function beatsOf(svg: SVGSVGElement, corner: Spot): Beat[] {
     }
   }
   return beats;
+}
+
+/**
+ * A painting or a plan has hundreds of pieces: the hand sweeps the whole of
+ * it once, and the layers appear from what is behind to the last detail.
+ */
+function layersOf(
+  svg: SVGSVGElement,
+  { x, y, width, height }: ReturnType<typeof boxOf>,
+): Beat[] {
+  const nodes = [...svg.children].filter(
+    (node) => node instanceof SVGGElement || node instanceof SVGTextElement,
+  );
+  const count = Math.min(44, Math.ceil(nodes.length / 6));
+  const layers = Array.from({ length: count }, (_, index) => {
+    const layer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    const mine = nodes.slice(
+      Math.round((nodes.length * index) / count),
+      Math.round((nodes.length * (index + 1)) / count),
+    );
+    mine[0].before(layer);
+    layer.append(...mine);
+    layer.style.visibility = "hidden";
+    return layer;
+  });
+  const turns = 2.5;
+  const points = Array.from({ length: 121 }, (_, index) => {
+    const part = index / 120;
+    return {
+      x: x + width * (0.5 - 0.42 * Math.cos(part * turns * Math.PI * 2)),
+      y: y + height * (0.1 + 0.8 * part),
+    };
+  });
+  let first = 0;
+  return [
+    {
+      weight: 1,
+      even: true,
+      points,
+      show: (part) => {
+        // Three layers come in at the same time, each a little later.
+        for (let index = first; index < count; index++) {
+          const seen = part < 1 ? (part * (count + 3) - index) / 3 : 1;
+          if (seen <= 0) break;
+          layers[index].style.visibility = "";
+          layers[index].style.opacity = seen < 1 ? seen.toFixed(3) : "";
+          if (seen >= 1 && index === first) first++;
+        }
+      },
+    },
+  ];
 }
 
 const speedOf = ({ x, y }: Spot) => Math.hypot(x, y);
@@ -870,7 +928,13 @@ export class Stage {
     this.host!.insertBefore(svg, above);
     placed.push([order, svg]);
     placed.sort(([a], [b]) => a - b);
-    return { svg, beats: beatsOf(svg, { x, y }) };
+    return {
+      svg,
+      beats:
+        elements.length > manyPieces
+          ? layersOf(svg, boxOf(elements))
+          : beatsOf(svg, { x, y }),
+    };
   }
 
   /** Drags what moves and rubs out what leaves. */

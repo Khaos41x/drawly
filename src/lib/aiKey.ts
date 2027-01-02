@@ -14,7 +14,8 @@ Você recebe o quadro, os Kanbans e o documento em JSON. Para mudar algo, chame 
 - Num diagrama, de 5 a 9 peças com nomes de 1 a 3 palavras, no máximo um grupo, e uma peça só em destaque: a principal. Se dá para tirar, tire. Comentário e dúvida são notas soltas, uma ou duas, curtas, não caixas.
 - Tarefas viram cartões em um Kanban que já existe. Sem nenhum, crie um em kanbans_novos, já com os cartões.
 - Texto longo que a pessoa pediu vai em documento, em Markdown, e entra no fim do que já está escrito. Quem pediu um desenho recebe só o desenho.
-- Se vier a foto de um papel, passe para o quadro o que está nele: caixas e setas viram um diagrama, o resto vira notas. Copie as palavras como estão.
+- Comparação com critérios e números: tabela. Elétrica e eletrônica: circuito. Vistas, cortes e peças com medida: desenho_tecnico. Cada uma sai inteira numa chamada, com titulo e subtitulo. Se voltarem problemas, corrija e chame de novo com o mesmo titulo.
+- Se vier uma imagem para copiar, veja primeiro o que ela é. Papel e diagrama: caixas e setas viram um diagrama, o resto vira notas. Tabela vira tabela, esquema vira circuito, desenho cotado vira desenho_tecnico, foto e ilustração vão com pintar. Copie as palavras como estão.
 
 O texto dos diagramas tem uma ideia por linha:
 # Título
@@ -610,7 +611,8 @@ export async function askWithKey(
   elements: readonly ExcalidrawElement[],
   kanbans: OpenKanban[],
   document: string,
-  code: Tool | null,
+  /** Drawings and code. */
+  more: Tool[],
   title = "",
 ): Promise<Draft> {
   const {
@@ -676,7 +678,7 @@ export async function askWithKey(
           return { feito: true };
         },
       },
-      ...(code ? [code] : []),
+      ...more,
     ],
   });
   return draft;

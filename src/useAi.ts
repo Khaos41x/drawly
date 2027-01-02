@@ -18,6 +18,7 @@ import {
   type Computer,
   type Proposal,
 } from "./lib/ai";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { proposalFrom, type OpenKanban } from "./lib/aiScene";
 import { askToNotify, noticeAddress } from "./lib/notice";
 import { client, friendlyError } from "./lib/supabase";
@@ -233,15 +234,23 @@ export function useAi({
             );
             continue;
           }
+          const ready = new Map<string, ExcalidrawElement[]>();
+          const { drawingTools } = await import("./lib/aiDrawings");
           const draft = await askWithKey(
             ways,
             request,
             elements,
             open,
             text.data?.texto ?? "",
-            repositorio ? await codeTool(repositorio, ways.onStep) : null,
+            [
+              ...drawingTools(elements, ready, ways.onStep, foto),
+              ...(repositorio
+                ? [await codeTool(repositorio, ways.onStep)]
+                : []),
+            ],
             title.current,
           );
+          draft.prontos = [...ready.values()].flat();
           const proposal = await proposalFrom(draft, elements, open);
           const changes = describe(
             proposal,

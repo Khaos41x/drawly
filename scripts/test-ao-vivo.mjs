@@ -111,6 +111,29 @@ const partes = {
     const texto = await p.locator(".bn-editor").innerText();
     for (const trecho of ["O mercado hoje", "Fato 1,", "Fato 2 corrigido", "Fim do relatório"]) assert.equal(texto.split(trecho).length - 1, 1, trecho);
   },
+  // Uma foto vira perto de duas mil peças: entra em segundos, sem engasgar, e com as mesmas cores no escuro.
+  async copia(nome) {
+    const quadro = await novo(), p = await abrir(nome, quadro, "quadro", { "cloud-theme": "dark" });
+    const foto = process.env.FOTO ?? "outputs/ao-vivo-foto.png";
+    if (!process.env.FOTO) {
+      const c = await p.context().newPage();
+      await c.setContent(`<body style="margin:0;background:linear-gradient(#1b2a49,#e07a3f)">${Array.from({ length: 900 }, (_, i) => `<i style="position:absolute;left:${(i * 137) % 1200}px;top:${(i * 89) % 800}px;width:${14 + (i % 30)}px;height:${10 + (i % 22)}px;background:hsl(${(i * 47) % 360} 60% ${25 + (i % 50)}%)"></i>`).join("")}`);
+      await c.setViewportSize({ width: 1200, height: 800 }); await c.screenshot({ path: foto }); await c.close();
+    }
+    await p.locator(".ai-panel input[type=file]").first().setInputFiles(foto);
+    await p.locator(".ai-field img, .ai-shot img").first().waitFor().catch(() => undefined);
+    await p.getByRole("textbox", { name: "Mensagem para o Otto" }).press("Enter");
+    await p.locator(".live-ink").first().waitFor({ state: "attached", timeout: 50000 });
+    const inicio = Date.now();
+    const quadros = p.evaluate(async () => { const t = []; let a = performance.now(); while (document.querySelector(".live-ink")) { await new Promise(requestAnimationFrame); const b = performance.now(); t.push(b - a); a = b; } return t; });
+    await p.waitForTimeout(3000); await p.screenshot({ path: "outputs/ao-vivo-copia-meio.png" });
+    const t = (await quadros).toSorted((a, b) => a - b), entrou = Date.now() - inicio;
+    console.log(`  cópia entrou em ${(entrou / 1000).toFixed(1)} s; quadro típico ${t[t.length >> 1].toFixed(0)} ms, pior ${t.at(-1).toFixed(0)} ms`);
+    assert.ok(entrou < 20000, `demorou ${entrou}`);
+    await p.locator(".ai-change").waitFor({ timeout: 20000 });
+    await p.waitForTimeout(800); await p.screenshot({ path: "outputs/ao-vivo-copia.png" });
+    await espera(async () => (await ler(p, `quadros?id=eq.${quadro}&select=conteudo`))[0].conteudo.elements.filter((e) => e.strokeColor?.endsWith("fe")).length > 300, "a cópia ficou salva com as cores fiéis");
+  },
   async parar(nome) {
     const quadro = await novo(), p = await abrir(nome, quadro, "documento");
     await pedir(p, "Escreva o relatório com calma");

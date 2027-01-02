@@ -46,7 +46,7 @@ writeFileSync(
   `${destino}/README.md`,
   `# drawly-mcp
 
-A IA lê, desenha e pinta nos seus quadros do [Drawly](https://usedrawly.vercel.app/): diagramas, telas, plantas, rostos e cenas da identidade do Drawly, documento, Kanban e comentários.
+A IA lê, desenha e pinta nos seus quadros do [Drawly](https://usedrawly.vercel.app/): diagramas, tabelas, esquemas elétricos, desenhos técnicos, plantas, telas, cópias de fotos, rostos e cenas da identidade do Drawly, documento, Kanban e comentários.
 
 Requer Node 22.12 ou mais novo e Chrome ou Edge.
 
@@ -56,7 +56,7 @@ Requer Node 22.12 ou mais novo e Chrome ou Edge.
 npx -y drawly-mcp@latest conectar
 \`\`\`
 
-Deixe a janela aberta. O que você pedir ao **Otto**, a IA do site, é atendido pelo Claude Code ou pelo Codex deste computador, com a sua conta. Escolha o modelo e o esforço no site; a busca na web também usa a sua assinatura. O que ele escreve e desenha aparece no seu quadro na hora, e um clique desfaz.
+Deixe a janela aberta. O que você pedir ao **Otto**, a IA do site, é atendido pelo Claude Code, pelo Codex ou pelo opencode deste computador, com a sua conta. Escolha o modelo e o esforço no site; a busca na web também usa a sua assinatura. O que ele escreve e desenha aparece no seu quadro na hora, e um clique desfaz.
 
 ## Como ferramenta no Claude Code
 

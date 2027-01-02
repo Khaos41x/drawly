@@ -14,7 +14,7 @@ CORES
 - Preto #1e1e1e em quase tudo. Cinza #6e6e73 no texto de apoio. Fundo das caixas: nenhum.
 - Azul #2b6cff é um fio, não um tema: a caixa principal (com fundo #dfe8ff), o risco do título e a setinha das notas. Apareceu em outro lugar? Tire.
 - Vermelho #e03131 só para erro ou perigo. Hachura, cinza de enfeite, degradê, sombra, brilho e uma cor por grupo não fazem parte.
-- Escreva as cores do tema claro. O quadro se adapta sozinho ao escuro.
+- Escreva as cores do tema claro. O quadro se adapta sozinho ao escuro. Só cor copiada de uma imagem leva fe no fim (#d94f2bfe): essa não muda.
 
 TRAÇO E LETRA
 - espessura 2, rugosidade 1, letra mao. Cantos arredondados. Sem sombra.
@@ -58,7 +58,7 @@ CONFERIR: olhe a imagem com os olhos quase fechados. O que salta primeiro é o q
     }],
   },
   composicao: {
-    para: "quadro feito com desenhar, quando diagrama não serve: linha do tempo, tabela, explicação ilustrada",
+    para: "quadro feito com desenhar, quando diagrama não serve: linha do tempo, explicação ilustrada",
     texto: `O dono do Drawly não gosta de desenho simétrico e perfeito demais: fileiras de caixas iguais, colunas espelhadas, uma cor por coluna, tudo ligado por setas retas. Desenhe como alguém pensando num quadro.
 
 ANTES DE DESENHAR, decida três coisas: qual é a ideia principal (vai grande), o que só comenta (vai solto e pequeno) e o que tem relação de verdade (só isso ganha seta).
@@ -80,7 +80,7 @@ ESTRUTURA PELA IDEIA
 - Comparação: lados desiguais; o escolhido maior, o outro menor com o motivo.
 - Conceito: centro grande e notas em volta, a distâncias diferentes.
 - Linha do tempo: um traço longo; trechos cheios e trechos vazios, como na vida.
-- Tabela: só quando há linhas e colunas de verdade. Linhas finas, sem caixa por célula, primeira coluna mais forte.
+- Tabela: ferramenta tabela.
 - Resumo de aula: título grande, três ou quatro ideias, um desenho pequeno para a mais difícil.
 
 COORDENADAS: x cresce para a direita, y para baixo; x,y é o canto superior esquerdo. Letra de tamanho T ocupa T/2 de largura por caractere e T*1.25 por linha. Reserve esse espaço antes de pôr algo ao lado.
@@ -122,19 +122,97 @@ CONFERIR: leia os avisos e olhe a imagem. Algo sobreposto, cortado ou pequeno? C
       notas: [{ texto: "se cair, o pedido espera na fila", perto_de: "pagamento" }],
     }],
   },
+  copiar: {
+    para: "copiar uma imagem para o quadro: print, diagrama, tabela, planta, esquema, desenho, logo ou foto",
+    texto: `Copiar não é colar: cada parte vira peça que a pessoa pode mexer. O que decide a ferramenta é o que há na imagem.
+1. Olhe com calma e diga para você mesmo: o que é isto, quais são as partes, que textos existem, o que está ligado a quê, quais cores importam.
+2. Escolha:
+- Diagrama, fluxo, arquitetura, organograma: diagrama, com as mesmas peças, nomes e ligações. A disposição exata importa? transcrever.
+- Tabela, planilha, comparativo: tabela, com todas as linhas e colunas.
+- Esquema elétrico ou eletrônico: circuito, peça por peça e fio por fio.
+- Planta baixa: planta. Peça mecânica, corte, fachada, detalhe cotado: desenho_tecnico, com as medidas que estão escritas.
+- Tela de app ou site: wireframe; se for para ficar igual, desenhar com as cores da tela.
+- Papel, lousa, caderno: transcrever.
+- Foto, pintura, ilustração, logo, mapa: pintar, e por cima os textos que dão para ler.
+- Mistura (slide com foto e texto): cada parte com a ferramenta dela, nas mesmas posições.
+3. Conte as partes da imagem e as do desenho. Faltou uma caixa, uma linha, uma medida, um fio? Complete. Sobrou? Tire.
+4. Compare as duas imagens lado a lado: textos iguais letra por letra, mesma ordem, mesmas proporções.
+Ilegível fica de fora, e você conta na resposta. Nunca invente para completar.
+Cores de uma imagem copiada com desenhar: escreva com fe no fim (#d94f2bfe) e elas ficam iguais no tema claro e no escuro.`,
+    exemplo: ["pintar", { imagem: "FOTO", pecas: 500, foco: [{ x: 0.3, y: 0.2, largura: 0.35, altura: 0.5 }] }],
+  },
+  tabela: {
+    para: "comparação, preços, especificação, horários, qualquer coisa com linhas e colunas",
+    texto: `Use tabela. Ela mede o texto, alinha os números e desenha as linhas.
+- Comece pela conclusão: ela é o subtitulo ("o Redis ganha em velocidade, e só nisso").
+- De 3 a 6 colunas. A primeira é o nome da linha. Mais que isso, corte a que não muda a decisão.
+- Célula curta, de 1 a 5 palavras, com a unidade. Frase longa vai para o documento.
+- sim e não viram sinais. Coluna de número só tem número, para dar para comparar.
+- destaque na coluna recomendada, se houver uma. Uma só.
+- Ordene as linhas pelo que mais pesa na decisão. Números estimados: diga em nota.`,
+    exemplo: ["tabela", {
+      titulo: "Onde guardar os pedidos",
+      subtitulo: "o PostgreSQL resolve tudo que a loja precisa hoje",
+      colunas: ["Critério", "PostgreSQL", "MongoDB", "Redis"],
+      linhas: [["Guarda para sempre", "sim", "sim", "não"], ["Busca por vários campos", "sim", "sim", "não"], ["Leitura comum", "2 ms", "3 ms", "0,2 ms"], ["Custo por mês", "R$ 90", "R$ 140", "R$ 60"]],
+      destaque: "PostgreSQL",
+      nota: "tempos estimados, servidor pequeno",
+    }],
+  },
+  circuito: {
+    para: "esquema elétrico e eletrônico, comando de motor, lógica digital, ligação de Arduino e sensores",
+    texto: `Use circuito. Você escolhe as peças, a posição na grade e os pinos que se ligam; os fios se desenham sozinhos.
+LEITURA: a energia entra à esquerda ou em cima, a saída fica à direita, o terra embaixo. Siga isso e qualquer técnico lê.
+- Peça deitada (giro 0): a à esquerda, b à direita. Em pé (giro 90): a em cima, b embaixo.
+- a é o positivo na bateria, na fonte_cc e no capacitor_polarizado, e o anodo no diodo, no zener e no led.
+- Deixe uma coluna entre peças deitadas vizinhas e uma linha entre as de pé; não ponha duas no mesmo lugar.
+- terra e alimentacao: uma de cada por ponto que precisa, em vez de um fio dando a volta no desenho.
+- ci para placa, microcontrolador, regulador, 555, módulo: só os pinos usados, entradas à esquerda, saídas à direita, VCC em cima, GND embaixo.
+- valor sempre com unidade: 330 Ω, 100 nF, 9 V. Confira a conta antes: LED pede resistor, bobina pede diodo, entrada de botão pede resistor de pull-up ou pull-down.
+- Todo caminho fecha: da fonte, pela carga, de volta à fonte ou ao terra. Pino sem fio volta em avisos.
+- destaque em uma peça, a que o esquema explica.
+Rede elétrica (127 ou 220 V): desenhe o pedido, inclua a proteção e diga na resposta que um profissional confere antes de ligar.`,
+    exemplo: ["circuito", {
+      titulo: "LED com botão",
+      subtitulo: "aperta, fecha o caminho e acende",
+      pecas: [{ id: "B1", tipo: "bateria", coluna: 0, linha: 1, giro: 90, valor: "9 V" }, { id: "S1", tipo: "botao", coluna: 1, linha: 0 }, { id: "R1", tipo: "resistor", coluna: 2, linha: 0, valor: "330 Ω" }, { id: "D1", tipo: "led", coluna: 3, linha: 1, giro: 90, valor: "vermelho", destaque: true }],
+      fios: [{ de: "B1.a", para: "S1.a" }, { de: "S1.b", para: "R1.a" }, { de: "R1.b", para: "D1.a" }, { de: "D1.b", para: "B1.b" }],
+    }],
+  },
+  tecnico: {
+    para: "peça mecânica, corte, fachada, estrutura, detalhe construtivo, tudo que leva cota",
+    texto: `Use desenho_tecnico, com medidas reais. Planta com móveis é planta.
+- Decida as vistas: a frontal mostra a forma principal; superior embaixo dela (mesma coluna), lateral à direita (mesma linha). Só as que acrescentam algo.
+- Cada vista tem as próprias coordenadas, começando em 0,0. As medidas precisam bater entre as vistas: a largura da frontal é a da superior.
+- traco visivel no contorno, oculta no que está atrás, eixo nos centros, corte onde a faca passa, fina no resto.
+- Corte: hachura em todo material cortado, vazio nos furos e vãos.
+- Cotas: cada medida uma vez só. As totais e as que alguém precisa para fazer a peça: posição e tamanho de furo, espessura, raio. Diâmetro e raio com em e raio.
+- chamadas para material e acabamento: "chapa 3 mm", "concreto fck 25". De uma a quatro.
+- Medida que ninguém deu é suposição sua: diga em notas.
+- Estrutura, gás e elétrica de verdade: diga na resposta que um profissional habilitado confere.`,
+    exemplo: ["desenho_tecnico", {
+      titulo: "Suporte de parede",
+      subtitulo: "duas buchas de 8 seguram 12 kg",
+      unidade: "mm",
+      vistas: [
+        { nome: "Vista frontal", coluna: 0, linha: 0, formas: [{ tipo: "retangulo", x: 0, y: 0, largura: 120, altura: 80, raio: 8 }, { tipo: "circulo", x: 25, y: 25, raio: 4 }, { tipo: "circulo", x: 95, y: 25, raio: 4 }, { tipo: "linha", pontos: [[0, 68], [120, 68]], traco: "oculta" }], cotas: [{ de: [0, 0], para: [120, 0] }, { de: [25, 25], para: [95, 25], lado: "cima" }, { de: [120, 0], para: [120, 80] }, { em: [95, 25], raio: 4, texto: "2x Ø 8" }] },
+        { nome: "Corte lateral", coluna: 1, linha: 0, formas: [{ tipo: "poligono", pontos: [[0, 0], [6, 0], [6, 68], [90, 68], [90, 80], [0, 80]], hachura: true }], cotas: [{ de: [0, 80], para: [90, 80], lado: "baixo" }, { de: [0, 0], para: [6, 0], lado: "cima" }], chamadas: [{ texto: "aço 1020", em: [50, 74] }] },
+      ],
+    }],
+  },
   pintura: {
-    para: "reproduzir uma foto, um ambiente, um retrato ou uma paisagem no quadro",
-    texto: `A foto precisa estar no computador (caminho completo). Use pintar; não trace à mão.
+    para: "copiar uma foto, um ambiente, um retrato, uma paisagem ou uma ilustração",
+    texto: `Use pintar; não trace à mão. Num pedido do site a imagem é a que a pessoa mandou; fora dele, informe o caminho completo.
 1. Olhe a foto. O que faz alguém reconhecê-la? Rosto, objeto principal, letreiro. Isso vai em foco, com peso 8 a 15. Parede, céu e chão lisos vão com peso 0.3.
-2. Pergunte se a pessoa usa o tema claro ou escuro, ou descubra; no outro tema as cores aparecem trocadas.
-3. pintar com simular=true, pecas 1200. Foto escura? claridade 1.4 a 1.8.
-4. Compare com a foto. Rosto virou mancha? Mais foco nele e pecas 1800. Pesado demais? 700.
+2. pintar com simular=true e pecas 2000. As cores saem iguais às da foto nos dois temas. Claridade só se a pessoa pedir mais clara.
+3. Ponha em foco também as partes escuras ou finas que contam a história: cadeira, teclado, contorno de tela.
+4. Compare com a foto. Algo virou mancha? Mais foco ali e pecas 2500. Logo ou ilustração chapada? 150 a 500 bastam.
 5. Grave e guarde a "area" devolvida: ela diz onde cada parte da foto ficou. Um ponto (fx, fy) da foto está em x + fx*largura, y + fy*altura.
 6. Por cima, com desenhar: textos ilegíveis, contornos finos do que importa (olhos, borda da mesa) e tipo "luz" para lâmpada, janela e fita de LED.
 Para poder mexer em cada objeto depois, pinte um de cada vez, com recorte e nome; no site eles aparecem em Camadas da foto. Fundo primeiro, objetos da frente por último.
-Estilos: aquarela = pecas 300 a 500; pôster = 80 a 150; realista = 1500 a 2500.
+Estilos: aquarela = pecas 300 a 500; pôster = 80 a 150; realista = 2000 a 2500.
 Não invente o que a foto não mostra.`,
-    exemplo: ["pintar", { imagem: "FOTO", tema: "claro", pecas: 700, foco: [{ x: 0.3, y: 0.2, largura: 0.35, altura: 0.5, peso: 10 }] }],
+    exemplo: ["pintar", { imagem: "FOTO", pecas: 700, foco: [{ x: 0.3, y: 0.2, largura: 0.35, altura: 0.5, peso: 10 }] }],
   },
   ilustracao: {
     para: "desenhar à mão um objeto, um cenário ou um esquema sem foto",
@@ -214,7 +292,7 @@ Não invente o que a foto não mostra.`,
 As notas continuam sendo as da pessoa: nunca reescreva nem apague.`,
   },
   papel: {
-    para: "foto de caderno, lousa ou guardanapo",
+    para: "foto de caderno, lousa ou guardanapo, e diagrama que precisa manter a mesma disposição",
     texto: `Use transcrever. Olhe a foto e, para cada texto, dê a posição do canto superior esquerdo e o tamanho em frações da foto, de 0 a 1.
 - Mesmas palavras e mesma disposição. Não corrija, não complete.
 - O que não dá para ler, pergunte (ou deixe de fora e diga).

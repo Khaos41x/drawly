@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   Check,
   ChevronRight,
+  CircuitBoard,
   Copy,
   FilePlus2,
   FileText,
@@ -20,15 +21,18 @@ import {
   ImagePlus,
   Maximize2,
   Minimize2,
+  Palette,
   PencilLine,
   Eye,
   GitBranch,
   RotateCcw,
+  Ruler,
   Search,
   Shapes,
   SquareDashedMousePointer,
   SquareKanban,
   SquarePen,
+  Table2,
   X,
   Zap,
   type LucideIcon,
@@ -60,19 +64,27 @@ import "./ai.css";
 const iconOf = (step: string): LucideIcon =>
   /ícone/.test(step)
     ? Shapes
-    : /^(Pesquisou|Procurou)/.test(step)
-      ? Search
-      : /^Abriu/.test(step)
-        ? Globe
-        : /código|repositório|dependências/.test(step)
-          ? GitBranch
-          : /Kanban|cart/.test(step)
-            ? SquareKanban
-            : /documento/i.test(step)
-              ? FileText
-              : /^(Leu|Olhou)/.test(step)
-                ? Eye
-                : PencilLine;
+    : /tabela/.test(step)
+      ? Table2
+      : /esquema/.test(step)
+        ? CircuitBoard
+        : /planta|técnico/.test(step)
+          ? Ruler
+          : /^Pintou/.test(step)
+            ? Palette
+            : /^(Pesquisou|Procurou)/.test(step)
+              ? Search
+              : /^Abriu/.test(step)
+                ? Globe
+                : /código|repositório|dependências/.test(step)
+                  ? GitBranch
+                  : /Kanban|cart/.test(step)
+                    ? SquareKanban
+                    : /documento/i.test(step)
+                      ? FileText
+                      : /^(Leu|Olhou)/.test(step)
+                        ? Eye
+                        : PencilLine;
 const isBusy = (request?: AiRequest) =>
   request?.situacao === "fila" || request?.situacao === "fazendo";
 
@@ -563,6 +575,7 @@ export function AiPanel({ ai }: { ai: Ai }) {
   const field = useRef<FieldHandle>(null);
   const back = useRef<HTMLButtonElement>(null);
   const pinned = useRef(true);
+  const lastTop = useRef(0);
   const [away, setAway] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [, writeDraft] = useDraft(board.id);
@@ -598,6 +611,7 @@ export function AiPanel({ ai }: { ai: Ai }) {
       if (pinned.current) list.current!.scrollTop = list.current!.scrollHeight;
     });
     watch.observe(thread.current);
+    watch.observe(list.current!);
     return () => watch.disconnect();
   }, [shown]);
   // The button that was pressed is gone: the keyboard goes on from here.
@@ -740,7 +754,10 @@ export function AiPanel({ ai }: { ai: Ai }) {
         ref={list}
         onScroll={(event) => {
           const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
-          pinned.current = scrollHeight - scrollTop - clientHeight < 60;
+          const low = scrollHeight - scrollTop - clientHeight < 60;
+          // Only who goes up stops following: the talk also grows by itself.
+          if (low || scrollTop < lastTop.current - 1) pinned.current = low;
+          lastTop.current = scrollTop;
           setAway(shown === "papo" && !pinned.current);
         }}
       >
